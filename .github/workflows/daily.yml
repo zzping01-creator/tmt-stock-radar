@@ -41,7 +41,9 @@ jobs:
 
       - name: Build modules
         continue-on-error: true
+        timeout-minutes: 18
         env:
+          PYTHONUNBUFFERED: "1"
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
         run: python scripts/modules.py
 

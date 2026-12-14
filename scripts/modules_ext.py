@@ -98,12 +98,22 @@ def ccass_name(name):
     return "某中资机构" if MASK.search(name or "") else (name or "")
 
 
+_VS = {}
+
+
 def ccass_fetch(sess, hk_code, day):
-    """港交所 CCASS 持股查询：返回 (总已发行股数相关信息, 参与者列表)。"""
+    """港交所 CCASS 持股查询，返回参与者列表。表单隐藏字段复用上一次返回页面里的。"""
     from bs4 import BeautifulSoup
 
-    g = sess.get(CCASS_URL, headers=UA, timeout=30)
-    soup = BeautifulSoup(g.text, "lxml")
+    if not _VS.get("__VIEWSTATE"):
+        g = sess.get(CCASS_URL, headers=UA, timeout=(8, 20))
+        soup = BeautifulSoup(g.text, "lxml")
+        for k in ("__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"):
+            el = soup.find("input", {"name": k})
+            _VS[k] = el.get("value", "") if el else ""
+
+    def v(name):
+        return _VS.get(name, "")
 
     def v(name):
         el = soup.find("input", {"name": name})
@@ -117,8 +127,11 @@ def ccass_fetch(sess, hk_code, day):
         "alertMsg": "", "txtShareholdingDate": day.strftime("%Y/%m/%d"), "txtStockCode": hk_code,
         "txtStockName": "", "txtParticipantID": "", "txtParticipantName": "", "txtSelPartID": "",
     }
-    p = sess.post(CCASS_URL, data=form, headers=UA, timeout=40)
+    p = sess.post(CCASS_URL, data=form, headers=UA, timeout=(8, 25))
     soup = BeautifulSoup(p.text, "lxml")
+    for k in ("__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"):
+        el = soup.find("input", {"name": k})
+        _VS[k] = el.get("value", "") if el else ""
     rows = []
 
     def cell(tr, key):
@@ -166,23 +179,36 @@ def build_ccass(cfg):
     if len(days) > 21:
         want += [days[-2], days[-6], days[-21]]
     sess = requests.Session()
-    fetched = 0
+    fetched, fails, t0 = 0, 0, time.time()
+    budget = float(cfg.get("ccass_budget_sec", 420))  # 每次运行最多花在 CCASS 上的时间，没抓完的下次接着抓
+    stop = False
     for s in stocks:
         hk = str(s["hk_code"]).zfill(5)
         p = hist_dir / f"{hk}.csv"
         old = pd.read_csv(p, dtype={"pid": str}) if p.exists() else pd.DataFrame(columns=["date", "pid", "name", "shares", "pct"])
         have = set(old["date"].astype(str))
         need = [d for d in want if d.isoformat() not in have]
-        if OFFLINE or not need:
+        if OFFLINE or not need or stop:
             continue
         new = []
         for d in need:
+            if time.time() - t0 > budget:
+                print(f"  CCASS 达到时间上限 {budget:.0f} 秒，剩余的下次运行再抓")
+                stop = True
+                break
             try:
                 rows = ccass_fetch(sess, hk, d)
                 fetched += 1
-                time.sleep(0.8)
+                fails = 0
+                time.sleep(0.5)
             except Exception as e:  # noqa: BLE001
-                print(f"  {s['name']} {d}: CCASS 抓取失败 {str(e)[:80]}")
+                fails += 1
+                _VS.clear()
+                print(f"  {s['name']} {d}: CCASS 抓取失败 {str(e)[:80]}", flush=True)
+                if fails >= 4:
+                    warn("CCASS：港交所连续 4 次请求失败，本次跳过")
+                    stop = True
+                    break
                 continue
             if not rows:
                 continue
@@ -200,7 +226,7 @@ def build_ccass(cfg):
             df = pd.concat([old, pd.DataFrame(new)], ignore_index=True).drop_duplicates(["date", "pid"], keep="last")
             keep = sorted(df["date"].astype(str).unique())[-130:]
             df[df["date"].astype(str).isin(keep)].to_csv(p, index=False)
-    print(f"  CCASS 请求 {fetched} 次")
+    print(f"  CCASS 请求 {fetched} 次，用时 {time.time() - t0:.0f} 秒", flush=True)
 
     out = {"generated_at": now_str(), "date": latest.isoformat(), "stocks": [], "anomalies": [], "cats": [c for c, _ in CATS] + ["其他"]}
     for s in stocks:
@@ -390,7 +416,11 @@ def build_etf(cfg):
     backfill = {}
     if not OFFLINE:
         import yfinance as yf
+        t0 = time.time()
         for code, *_ in ETFS:
+            if time.time() - t0 > 240:
+                print("  ETF 达到时间上限，剩余的下次运行再取")
+                break
             try:
                 t = yf.Ticker(code)
                 info = t.info or {}
@@ -603,8 +633,8 @@ def build_verify(cfg):
 
 def run_all(cfg, sbm=None):
     res = {}
-    for name, fn in (("ccass", lambda: build_ccass(cfg)), ("crowding", lambda: build_crowding(cfg, sbm)),
-                     ("etf", lambda: build_etf(cfg)), ("verify", lambda: build_verify(cfg))):
+    for name, fn in (("crowding", lambda: build_crowding(cfg, sbm)), ("verify", lambda: build_verify(cfg)),
+                     ("etf", lambda: build_etf(cfg)), ("ccass", lambda: build_ccass(cfg))):
         try:
             res[name] = fn()
         except Exception as e:  # noqa: BLE001
