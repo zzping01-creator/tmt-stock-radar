@@ -111,3 +111,10 @@ factors:
   sb_chg_20d:    {bad: -1.0, good: 1.0}   # 港股通持股占比 20 日变化（百分点）
   short_trend:   {bad: 3,    good: -3}    # 近 5 日沽空比例 - 近 60 日均值（百分点，越低越好）
   short_float:   {bad: 8,    good: 2}     # 美股：沽空占流通股 %（越低越好）
+
+# 私有情报（Alpha派）：研报 / 点评列表每天拉一次；AI 简报每次运行最多生成 qa_per_run 只，同一只股票 brief_refresh_days 天内不重复生成
+alphapai:
+  qa_per_run: 6
+  brief_refresh_days: 5
+  qa_wait_sec: 300
+  list_budget_sec: 480

@@ -12,7 +12,7 @@
     {id:"crowding", name:"拥挤度", href:"crowding.html"},
     {id:"etf", name:"ETF 资金", href:"etf.html"},
     {id:"verify", name:"信号验证", href:"verify.html"},
-    {id:"private", name:"私有情报", soon:"需私有部署", lock:true}
+    {id:"private", name:"私有情报", href:"private.html"}
   ];
 
   function el(tag, attrs, text){

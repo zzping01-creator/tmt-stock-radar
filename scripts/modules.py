@@ -653,6 +653,11 @@ def build_home(cfg, latest, sbm, rev, cal, ext=None):
         hot = [x["sub"] for x in cr["subs"] if (x.get("pctile") or 0) >= 85][:3]
         if hot:
             parts.append("、".join(hot) + " 成交占比处于一年高位，拥挤度偏高")
+    it = ext.get("intel")
+    if it and it.get("rows"):
+        top = sorted(it["rows"], key=lambda r: -r["r7"])[0]
+        if top["r7"] >= 3:
+            parts.append(f"近 7 日卖方研报最多的是{top['name']}（{top['r7']} 篇）")
     cc = ext.get("ccass")
     if cc and cc.get("anomalies"):
         parts.append(f"CCASS 发现 {len(cc['anomalies'])} 条大户异动")
@@ -718,9 +723,17 @@ def main():
     ext = {}
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import alphapai_intel as AI
+        ext["intel"] = None if OFFLINE else AI.build(cfg)
+        WARN.extend(AI.WARN)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        warn(f"私有情报模块失败：{e}")
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import modules_ext as E
         E.OFFLINE = OFFLINE
-        ext = E.run_all(cfg, sbm)
+        ext = {**E.run_all(cfg, sbm), "intel": ext.get("intel")}
         WARN.extend(E.WARN)
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
