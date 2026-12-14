@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMT 自选股量化打分</title>
+<style>
+  :root{
+    --red:#800000; --ink:#111; --g1:#444; --g2:#777; --g3:#b5b5b5; --g4:#e4e4e4; --g5:#f4f4f4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.45}
+  .num{font-variant-numeric:tabular-nums;font-family:"Helvetica Neue",Arial,"PingFang SC",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 48px}
+  header{border-top:6px solid var(--red);padding:18px 0 10px;border-bottom:1px solid var(--g3);margin-bottom:14px}
+  h1{margin:0;font-size:24px;letter-spacing:.5px}
+  .meta{color:var(--g2);font-size:12.5px;margin-top:4px}
+  .meta b{color:var(--ink);font-weight:600}
+  .demo{background:var(--red);color:#fff;padding:8px 12px;font-size:13px;margin:10px 0}
+  .warn{border-left:3px solid var(--red);background:var(--g5);padding:6px 10px;font-size:12.5px;color:var(--g1);margin:8px 0}
+  h2{font-size:16px;color:var(--red);margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--red)}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%}
+  th{background:var(--red);color:#fff;font-weight:600;font-size:12.5px;padding:7px 8px;text-align:right;white-space:nowrap}
+  th.l,td.l{text-align:left}
+  td{padding:7px 8px;border-bottom:1px solid var(--g4);text-align:right;white-space:nowrap;vertical-align:middle}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:var(--g5)}
+  .code{color:var(--g2);font-size:11.5px;margin-left:4px}
+  .up{color:var(--red)} .dn{color:var(--ink)}
+  .reason{white-space:normal;min-width:260px;max-width:420px;text-align:left;font-size:12.5px;color:var(--g1)}
+  .bar{position:relative;display:inline-block;width:92px;height:10px;background:var(--g4);vertical-align:middle;margin-left:6px}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
+  .bar u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--ink)}
+  .sig{display:inline-block;min-width:44px;text-align:center;padding:1px 6px;font-size:12px;font-weight:600;border:1px solid var(--ink)}
+  .sig.pos{background:var(--red);border-color:var(--red);color:#fff}
+  .sig.neu{background:#fff;color:var(--g1);border-color:var(--g3)}
+  .sig.cau{background:var(--ink);color:#fff}
+  .heat{display:inline-block;min-width:34px;padding:1px 4px;text-align:center}
+  .card{border:1px solid var(--g3);margin:14px 0;padding:12px 14px}
+  .card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;border-bottom:1px solid var(--g4);padding-bottom:8px}
+  .card-h .nm{font-size:18px;font-weight:700}
+  .card-h .sc{margin-left:auto;font-size:13px;color:var(--g2)}
+  .card-h .sc b{font-size:22px;color:var(--red)}
+  .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--g1);margin:8px 0}
+  .stats b{color:var(--ink)}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .ftbl th{font-size:12px;padding:5px 6px}
+  .ftbl td{font-size:12.5px;padding:4px 6px}
+  .ftbl td.l{white-space:normal}
+  .mini{display:inline-block;width:46px;height:6px;background:var(--g4);position:relative;vertical-align:middle;margin-left:4px}
+  .mini i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
+  .na{color:var(--g3)}
+  .charts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:10px}
+  .chart h4{margin:0 0 2px;font-size:12.5px;color:var(--g1);font-weight:600}
+  .chart .lg{font-size:11px;color:var(--g2)}
+  .chart .lg span{margin-right:8px;white-space:nowrap}
+  .chart .lg em{display:inline-block;width:12px;height:2px;vertical-align:middle;margin-right:3px}
+  .chart svg{display:block;width:100%;overflow:visible}
+  .empty{height:140px;display:flex;align-items:center;justify-content:center;color:var(--g3);font-size:12px;border:1px dashed var(--g4)}
+  .note{font-size:12.5px;margin-top:8px;color:var(--g1)}
+  .note b{color:var(--red)}
+  .gaps{font-size:11.5px;color:var(--g2);margin-top:4px}
+  .tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--ink);padding:4px 7px;font-size:11.5px;z-index:9;display:none;white-space:nowrap}
+  .method td,.method th{font-size:12.5px}
+  .foot{font-size:11.5px;color:var(--g2);margin-top:18px;border-top:1px solid var(--g4);padding-top:8px}
+  @media (max-width:820px){
+    .grid3{grid-template-columns:1fr}
+    .charts{grid-template-columns:1fr}
+    h1{font-size:20px}
+    .wrap{padding:0 10px 40px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TMT 自选股量化打分</h1>
+    <div class="meta" id="meta">加载中…</div>
+  </header>
+  <div id="banners"></div>
+
+  <h2>综合排名</h2>
+  <div class="tblwrap">
+    <table id="rank">
+      <thead><tr>
+        <th>#</th><th class="l">股票</th><th class="l">综合分</th><th>信号</th>
+        <th>基本面</th><th>技术面</th><th>资金面</th><th>收盘</th><th>1日</th><th>20日</th><th class="l">主要依据</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2>个股拆解</h2>
+  <div id="cards"></div>
+
+  <h2>方法说明</h2>
+  <div id="method"></div>
+  <div class="foot">模型打分基于公开数据（Yahoo Finance、东方财富、港交所披露易），机械计算，仅供个人跟踪参考，不构成投资建议或研究评级。数据可能延迟或缺失，以原始来源为准。</div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+  var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
+  var tip=document.getElementById("tip");
+  var DATA=null;
+
+  function el(tag, attrs, text){
+    var e=document.createElement(tag);
+    if(attrs) for(var k in attrs){ if(k==="cls") e.className=attrs[k]; else e.setAttribute(k,attrs[k]); }
+    if(text!==undefined && text!==null) e.textContent=text;
+    return e;
+  }
+  function f1(v,d){ return v===null||v===undefined ? "—" : Number(v).toFixed(d===undefined?1:d); }
+  function pct(v){ if(v===null||v===undefined) return "—"; return (v>0?"+":"")+Number(v).toFixed(1)+"%"; }
+  function sigCls(s){ return s==="积极"?"pos":(s==="谨慎"?"cau":"neu"); }
+  function heatBg(s){ if(s===null||s===undefined) return "transparent"; var a=Math.max(0,Math.min(1,s/100)); return "rgba(128,0,0,"+(a*0.85).toFixed(2)+")"; }
+  function heat(s){
+    var sp=el("span",{cls:"heat num"},s===null||s===undefined?"—":Math.round(s));
+    sp.style.background=heatBg(s);
+    sp.style.color=(s!==null&&s!==undefined&&s>=55)?"#fff":INK;
+    return sp;
+  }
+
+  // ---------- 折线图（SVG，无外部依赖） ----------
+  function lineChart(box, dates, series, opt){
+    opt=opt||{};
+    box.innerHTML="";
+    var W=Math.max(220, box.clientWidth||300), H=opt.h||150, pl=4, pr=46, pt=6, pb=16;
+    var all=[];
+    series.forEach(function(s){ s.values.forEach(function(v){ if(v!==null&&v!==undefined&&isFinite(v)) all.push(v); }); });
+    if(!all.length || dates.length<2){ var e=el("div",{cls:"empty"},opt.emptyText||"暂无数据"); box.appendChild(e); return; }
+    var mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
+    if(opt.min!==undefined) mn=Math.min(mn,opt.min);
+    if(opt.max!==undefined) mx=Math.max(mx,opt.max);
+    if(mx===mn){ mx+=1; mn-=1; }
+    var pad=(mx-mn)*0.06; mn-=pad; mx+=pad;
+    var n=dates.length;
+    function X(i){ return pl+(W-pl-pr)*i/(n-1); }
+    function Y(v){ return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn)); }
+    var NS="http://www.w3.org/2000/svg";
+    var svg=document.createElementNS(NS,"svg");
+    svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("height",H);
+    function add(tag,a){ var e=document.createElementNS(NS,tag); for(var k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; }
+    // 网格与刻度
+    for(var g=0; g<=3; g++){
+      var v=mn+(mx-mn)*g/3, y=Y(v);
+      add("line",{x1:pl,x2:W-pr,y1:y,y2:y,stroke:G4,"stroke-width":1});
+      var t=add("text",{x:W-pr+4,y:y+3,"font-size":10,fill:G2}); t.textContent=fmtAxis(v,opt);
+    }
+    (opt.refs||[]).forEach(function(r){
+      var y=Y(r); add("line",{x1:pl,x2:W-pr,y1:y,y2:y,stroke:G3,"stroke-width":1,"stroke-dasharray":"3,3"});
+    });
+    var t0=add("text",{x:pl,y:H-3,"font-size":10,fill:G2}); t0.textContent=dates[0];
+    var t1=add("text",{x:W-pr,y:H-3,"font-size":10,fill:G2,"text-anchor":"end"}); t1.textContent=dates[n-1];
+    series.forEach(function(s){
+      var d="", pen=false;
+      s.values.forEach(function(v,i){
+        if(v===null||v===undefined||!isFinite(v)){ pen=false; return; }
+        d+=(pen?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1); pen=true;
+      });
+      add("path",{d:d,fill:"none",stroke:s.color,"stroke-width":s.width||1.4,"stroke-dasharray":s.dash||""});
+    });
+    // 悬停
+    var cross=add("line",{y1:pt,y2:H-pb,stroke:INK,"stroke-width":1,visibility:"hidden"});
+    var hit=add("rect",{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb,fill:"transparent"});
+    function move(ev){
+      var r=svg.getBoundingClientRect(), sx=(ev.clientX-r.left)*W/r.width;
+      var i=Math.round((sx-pl)/(W-pl-pr)*(n-1)); i=Math.max(0,Math.min(n-1,i));
+      cross.setAttribute("x1",X(i)); cross.setAttribute("x2",X(i)); cross.setAttribute("visibility","visible");
+      var lines=[dates[i]];
+      series.forEach(function(s){ var v=s.values[i]; if(v!==null&&v!==undefined) lines.push(s.label+" "+fmtAxis(v,opt)); });
+      tip.textContent=lines.join("  ·  "); tip.style.display="block";
+      var tx=ev.clientX+12; if(tx+tip.offsetWidth>window.innerWidth-6) tx=ev.clientX-tip.offsetWidth-12;
+      tip.style.left=tx+"px"; tip.style.top=(ev.clientY-30)+"px";
+    }
+    function out(){ cross.setAttribute("visibility","hidden"); tip.style.display="none"; }
+    hit.addEventListener("mousemove",move); hit.addEventListener("mouseleave",out);
+    hit.addEventListener("touchstart",function(e){ move(e.touches[0]); },{passive:true});
+    hit.addEventListener("touchmove",function(e){ move(e.touches[0]); },{passive:true});
+    hit.addEventListener("touchend",out);
+    box.appendChild(svg);
+  }
+  function fmtAxis(v,opt){
+    if(opt.unit==="%") return v.toFixed(2)+"%";
+    if(opt.unit==="score") return v.toFixed(0);
+    return Math.abs(v)>=1000? v.toFixed(0) : (Math.abs(v)>=100? v.toFixed(1): v.toFixed(2));
+  }
+  function legend(items){
+    var d=el("div",{cls:"lg"});
+    items.forEach(function(it){ var s=el("span"); var m=el("em"); m.style.background=it[1]; if(it[2]) m.style.borderTop="2px dashed "+it[1], m.style.background="none"; s.appendChild(m); s.appendChild(document.createTextNode(it[0])); d.appendChild(s); });
+    return d;
+  }
+
+  // ---------- 渲染 ----------
+  function render(d){
+    DATA=d;
+    var w=d.weights||{};
+    var meta=document.getElementById("meta"); meta.innerHTML="";
+    meta.appendChild(document.createTextNode("数据截至 "));
+    meta.appendChild(el("b",null,d.as_of||"—"));
+    meta.appendChild(document.createTextNode("　｜　更新于 "+(d.updated_at||"—")+" HKT　｜　权重 基本面 "+Math.round((w.fundamental||0)*100)+" · 技术面 "+Math.round((w.technical||0)*100)+" · 资金面 "+Math.round((w.flow||0)*100)+"　｜　信号：≥"+d.signal.positive+" 积极，≤"+d.signal.cautious+" 谨慎"));
+    var b=document.getElementById("banners"); b.innerHTML="";
+    if(d.demo) b.appendChild(el("div",{cls:"demo"},"演示数据：以下数字由程序随机生成，仅用于展示页面效果。第一次自动运行完成后会被真实数据替换。"));
+    (d.warnings||[]).forEach(function(x){ b.appendChild(el("div",{cls:"warn"},x)); });
+
+    var tb=document.querySelector("#rank tbody"); tb.innerHTML="";
+    d.stocks.forEach(function(s,i){
+      var tr=el("tr"); tr.addEventListener("click",function(){ var c=document.getElementById("c-"+i); if(c) c.scrollIntoView({behavior:"smooth",block:"start"}); });
+      tr.appendChild(el("td",{cls:"num"},i+1));
+      var tdn=el("td",{cls:"l"}); tdn.appendChild(el("b",null,s.name)); tdn.appendChild(el("span",{cls:"code"},s.code)); tr.appendChild(tdn);
+      var tds=el("td",{cls:"l num"}); tds.appendChild(el("b",null,f1(s.score)));
+      var bar=el("span",{cls:"bar"}); var fill=el("i"); fill.style.width=(s.score||0)+"%"; bar.appendChild(fill);
+      [d.signal.cautious,d.signal.positive].forEach(function(p){ var u=el("u"); u.style.left=p+"%"; bar.appendChild(u); });
+      tds.appendChild(bar); tr.appendChild(tds);
+      var tdg=el("td"); tdg.appendChild(el("span",{cls:"sig "+sigCls(s.signal)},s.signal)); tr.appendChild(tdg);
+      ["fundamental","technical","flow"].forEach(function(k){ var td=el("td"); td.appendChild(heat(s.layers[k].score)); tr.appendChild(td); });
+      tr.appendChild(el("td",{cls:"num"},f1(s.price,2)));
+      tr.appendChild(el("td",{cls:"num "+(s.chg_1d>=0?"up":"dn")},pct(s.chg_1d)));
+      tr.appendChild(el("td",{cls:"num "+(s.chg_20d>=0?"up":"dn")},pct(s.chg_20d)));
+      tr.appendChild(el("td",{cls:"reason"},s.reason));
+      tb.appendChild(tr);
+    });
+
+    var cards=document.getElementById("cards"); cards.innerHTML="";
+    d.stocks.forEach(function(s,i){ cards.appendChild(card(s,i)); });
+    drawCharts();
+    renderMethod(d);
+  }
+
+  function card(s,i){
+    var c=el("div",{cls:"card",id:"c-"+i});
+    var h=el("div",{cls:"card-h"});
+    h.appendChild(el("span",{cls:"nm"},s.name));
+    h.appendChild(el("span",{cls:"code"},s.code));
+    h.appendChild(el("span",{cls:"sig "+sigCls(s.signal)},s.signal));
+    var sc=el("span",{cls:"sc"}); sc.appendChild(document.createTextNode("综合分 ")); sc.appendChild(el("b",{cls:"num"},f1(s.score))); h.appendChild(sc);
+    c.appendChild(h);
+
+    var st=el("div",{cls:"stats"});
+    function stat(k,v){ var sp=el("span"); sp.appendChild(document.createTextNode(k+" ")); sp.appendChild(el("b",{cls:"num"},v)); st.appendChild(sp); }
+    stat("收盘", f1(s.price,2)+" "+(s.currency||""));
+    stat("下一财年PE", s.pe_fy1? f1(s.pe_fy1)+"x":"—");
+    stat("5年均值PE", s.pe_5y_avg? f1(s.pe_5y_avg)+"x":"—");
+    stat("一致目标价", s.tp_mean? f1(s.tp_mean,2):"—");
+    stat("覆盖家数", s.n_analysts? String(Math.round(s.n_analysts)):"—");
+    stat("下次业绩", s.next_earnings||"—");
+    stat("基准", s.benchmark);
+    c.appendChild(st);
+
+    var g=el("div",{cls:"grid3"});
+    ["fundamental","technical","flow"].forEach(function(k){
+      var L=s.layers[k];
+      var t=el("table",{cls:"ftbl"});
+      var th=el("tr"); th.appendChild(el("th",{cls:"l"},L.name)); th.appendChild(el("th",null,"数值"));
+      var th3=el("th",null,"得分 "+(L.score===null?"—":Math.round(L.score))); th.appendChild(th3);
+      var thead=el("thead"); thead.appendChild(th); t.appendChild(thead);
+      var tb=el("tbody");
+      L.factors.forEach(function(f){
+        var tr=el("tr"); tr.style.cursor="default";
+        tr.appendChild(el("td",{cls:"l"},f.label));
+        tr.appendChild(el("td",{cls:"num"+(f.raw===null?" na":"")},f.raw_fmt));
+        var td=el("td",{cls:"num"});
+        if(f.score===null){ td.textContent="—"; td.className="num na"; }
+        else { td.appendChild(document.createTextNode(Math.round(f.score))); var m=el("span",{cls:"mini"}); var ii=el("i"); ii.style.width=f.score+"%"; m.appendChild(ii); td.appendChild(m); }
+        tr.appendChild(td); tb.appendChild(tr);
+      });
+      t.appendChild(tb); g.appendChild(t);
+    });
+    c.appendChild(g);
+
+    var ch=el("div",{cls:"charts"});
+    var c1=el("div",{cls:"chart"}); c1.appendChild(el("h4",null,"价格与均线（近一年）"));
+    c1.appendChild(legend([["收盘",INK],["MA20",RED],["MA60",G2],["MA120",G3]]));
+    c1.appendChild(el("div",{"data-chart":"px","data-i":i}));
+    var c2=el("div",{cls:"chart"});
+    if(s.hk_code){ c2.appendChild(el("h4",null,"港股通持股占比")); c2.appendChild(legend([["占已发行股份 %",RED]])); c2.appendChild(el("div",{"data-chart":"sb","data-i":i})); }
+    else { c2.appendChild(el("h4",null,"港股通持股占比")); c2.appendChild(el("div",{cls:"empty"},"美股，不适用")); }
+    var c3=el("div",{cls:"chart"}); c3.appendChild(el("h4",null,"综合分走势"));
+    c3.appendChild(legend([["综合分",RED],["阈值",G3,1]]));
+    c3.appendChild(el("div",{"data-chart":"score","data-i":i}));
+    ch.appendChild(c1); ch.appendChild(c2); ch.appendChild(c3);
+    c.appendChild(ch);
+    if(s.hk_code){
+      var c4=el("div",{cls:"chart"}); c4.style.marginTop="10px";
+      c4.appendChild(el("h4",null,"沽空比例（沽空股数 / 成交股数）"));
+      c4.appendChild(el("div",{"data-chart":"short","data-i":i}));
+      c.appendChild(c4);
+    }
+    var nt=el("div",{cls:"note"}); nt.appendChild(el("b",null,"依据：")); nt.appendChild(document.createTextNode(s.reason));
+    c.appendChild(nt);
+    if(s.watch){ var nw=el("div",{cls:"note"}); nw.appendChild(el("b",null,"观察点：")); nw.appendChild(document.createTextNode(s.watch)); c.appendChild(nw); }
+    if(s.gaps&&s.gaps.length) c.appendChild(el("div",{cls:"gaps"},"数据说明："+s.gaps.join("；")));
+    return c;
+  }
+
+  function drawCharts(){
+    if(!DATA) return;
+    document.querySelectorAll("[data-chart]").forEach(function(box){
+      var s=DATA.stocks[+box.getAttribute("data-i")], k=box.getAttribute("data-chart");
+      if(k==="px"){
+        var C=s.chart;
+        lineChart(box,C.dates,[
+          {values:C.ma120,color:G3,label:"MA120"},{values:C.ma60,color:G2,label:"MA60"},
+          {values:C.ma20,color:RED,label:"MA20"},{values:C.close,color:INK,width:1.6,label:"收盘"}],{h:170});
+      } else if(k==="sb"){
+        var S=s.southbound;
+        if(!S){ box.innerHTML='<div class="empty">暂无港股通数据</div>'; return; }
+        lineChart(box,S.dates,[{values:S.values,color:RED,width:1.6,label:"港股通占比"}],{h:170,unit:"%"});
+      } else if(k==="score"){
+        var H=s.score_history;
+        if(!H||H.dates.length<2){ box.innerHTML='<div class="empty">满 2 个交易日后显示</div>'; return; }
+        lineChart(box,H.dates,[{values:H.values,color:RED,width:1.6,label:"综合分"}],{h:170,unit:"score",min:0,max:100,refs:[DATA.signal.cautious,DATA.signal.positive]});
+      } else if(k==="short"){
+        var R=s.short_ratio;
+        if(!R||R.dates.length<2){ box.innerHTML='<div class="empty">沽空数据从开始运行之日起累积</div>'; return; }
+        lineChart(box,R.dates,[{values:R.values,color:INK,width:1.4,label:"沽空比例"}],{h:110,unit:"%"});
+      }
+    });
+  }
+
+  function renderMethod(d){
+    var m=document.getElementById("method"); m.innerHTML="";
+    var t=el("table",{cls:"method"});
+    var th=el("tr"); ["层","因子","0 分","100 分","说明"].forEach(function(x,j){ th.appendChild(el("th",{cls:j===1||j===4?"l":""},x)); });
+    var thead=el("thead"); thead.appendChild(th); t.appendChild(thead);
+    var names={fundamental:"基本面",technical:"技术面",flow:"资金面"};
+    var notes={
+      eps_rev_30d:"Yahoo 一致预期：下一财年 EPS 现值 vs 30 天前",
+      eps_rev_90d:"下一财年 EPS 现值 vs 90 天前",
+      rev_breadth:"近 30 天上调家数减下调家数，除以覆盖家数",
+      tp_upside:"一致目标价均值相对收盘价",
+      pe_vs_5y:"下一财年 PE（股价换算成财报货币）相对 config 中的 5 年均值，越低越好",
+      growth_fy1:"下一财年收入一致预期增速",
+      trend:"收盘在 MA20/60/120 之上、MA20>MA60、MA60 上行，满足几项得几分",
+      rs_20d:"个股 20 日涨跌幅减基准（港股 3033.HK，中概美股 KWEB）",
+      rs_60d:"同上，60 日",
+      rsi14:"45–65 满分；>75 超买、<40 偏弱都扣分",
+      vol_ratio:"近 20 日上涨日成交量 / 下跌日成交量",
+      sb_chg_5d:"港股通持股占已发行股份比例的 5 日变化",
+      sb_chg_20d:"同上，20 日",
+      short_trend:"港交所沽空股数/成交股数，近 5 日均值减近 60 日均值，越低越好",
+      short_float:"Yahoo 沽空占流通股，越低越好"
+    };
+    var tb=el("tbody");
+    d.factor_defs.forEach(function(f){
+      var tr=el("tr"); tr.style.cursor="default";
+      tr.appendChild(el("td",null,names[f.layer]));
+      tr.appendChild(el("td",{cls:"l"},f.label));
+      tr.appendChild(el("td",{cls:"num"},f.key==="trend"?"0/5":(f.key==="rsi14"?"见说明":(f.bad===null||f.bad===undefined?"—":f.bad))));
+      tr.appendChild(el("td",{cls:"num"},f.key==="trend"?"5/5":(f.key==="rsi14"?"见说明":(f.good===null||f.good===undefined?"—":f.good))));
+      var td=el("td",{cls:"l"},notes[f.key]||""); td.style.whiteSpace="normal"; tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    var w=el("div",{cls:"tblwrap"}); w.appendChild(t); m.appendChild(w);
+    m.appendChild(el("div",{cls:"note"},"层得分 = 该层可用因子得分的简单平均；综合分 = 三层按权重加权，某层没有数据时按其余层重新加权。因子区间与权重在 config.yaml 里调整。"));
+  }
+
+  var rt=null;
+  window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(drawCharts,150); });
+
+  fetch("data/latest.json?ts="+Date.now(),{cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(render)
+    .catch(function(e){ document.getElementById("meta").textContent="数据加载失败："+e.message+"（检查 data/latest.json 是否存在）"; });
+})();
+</script>
+</body>
+</html>

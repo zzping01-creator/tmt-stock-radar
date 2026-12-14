@@ -1,0 +1,72 @@
+# ============================================================
+#  自选股量化打分 · 配置文件
+#  改完点 "Commit changes"，下一次自动运行就会生效。
+#  缩进必须用空格（不要用 Tab），冒号后面要有一个空格。
+# ============================================================
+
+# ---------- 1. 自选股清单 ----------
+# code       : Yahoo Finance 代码（港股 4 位数字 + .HK；美股直接写代码）
+# name       : 页面上显示的名字
+# hk_code    : 港股 5 位代码，用来抓港股通持股和沽空；纯美股留空 ""
+# benchmark  : 算相对强弱用的基准。港股用 3033.HK（南方恒生科技 ETF），中概美股用 KWEB
+# pe_5y_avg  : 5 年平均 PE（来自你的 Coverage Tracker），用来判断估值高低；没有就写 null
+stocks:
+  - code: "0700.HK"
+    name: "腾讯控股"
+    hk_code: "00700"
+    benchmark: "3033.HK"
+    pe_5y_avg: 17.9
+
+  - code: "9988.HK"
+    name: "阿里巴巴"
+    hk_code: "09988"
+    benchmark: "3033.HK"
+    pe_5y_avg: 16.2
+
+  - code: "3690.HK"
+    name: "美团"
+    hk_code: "03690"
+    benchmark: "3033.HK"
+    pe_5y_avg: 20.1
+
+  - code: "PDD"
+    name: "拼多多"
+    hk_code: ""
+    benchmark: "KWEB"
+    pe_5y_avg: 14.1
+
+  - code: "2513.HK"
+    name: "智谱"
+    hk_code: "02513"
+    benchmark: "3033.HK"
+    pe_5y_avg: null
+
+# ---------- 2. 三层权重（加起来等于 1） ----------
+weights:
+  fundamental: 0.4   # 基本面：一致预期修正、目标价空间、估值、增速
+  technical: 0.3     # 技术面：趋势、相对强弱、RSI、量价
+  flow: 0.3          # 资金面：港股通持股变化、沽空
+
+# ---------- 3. 信号阈值（综合分 0-100） ----------
+signal:
+  positive: 65       # >= 65 → 积极
+  cautious: 40       # <= 40 → 谨慎；中间为中性
+
+# ---------- 4. 因子打分区间 ----------
+# 每个因子把原始数值线性映射到 0-100 分：
+#   数值 <= bad 记 0 分，数值 >= good 记 100 分（good 小于 bad 时表示"越低越好"）。
+# 想让某个因子更敏感，就把 bad / good 的区间收窄。
+factors:
+  eps_rev_30d:   {bad: -3,   good: 3}     # 下一财年 EPS 一致预期 30 天变化 %
+  eps_rev_90d:   {bad: -8,   good: 8}     # 下一财年 EPS 一致预期 90 天变化 %
+  rev_breadth:   {bad: -30,  good: 30}    # 30 天内（上调家数 - 下调家数）/ 覆盖家数 %
+  tp_upside:     {bad: 0,    good: 30}    # 一致目标价相对现价空间 %
+  pe_vs_5y:      {bad: 30,   good: -30}   # 下一财年 PE 相对 5 年均值 %（越低越好）
+  growth_fy1:    {bad: 0,    good: 20}    # 下一财年收入增速 %
+  rs_20d:        {bad: -8,   good: 8}     # 相对基准 20 日超额收益 %
+  rs_60d:        {bad: -15,  good: 15}    # 相对基准 60 日超额收益 %
+  vol_ratio:     {bad: 0.7,  good: 1.5}   # 20 日上涨日成交量 / 下跌日成交量
+  sb_chg_5d:     {bad: -0.3, good: 0.3}   # 港股通持股占比 5 日变化（百分点）
+  sb_chg_20d:    {bad: -1.0, good: 1.0}   # 港股通持股占比 20 日变化（百分点）
+  short_trend:   {bad: 3,    good: -3}    # 近 5 日沽空比例 - 近 60 日均值（百分点，越低越好）
+  short_float:   {bad: 8,    good: 2}     # 美股：沽空占流通股 %（越低越好）
