@@ -663,8 +663,8 @@ def fundamental_raw(cons, price, pe_5y, name=""):
     px_fin = price * fx if price and fx else None
 
     def meaningful(old):
-        # EPS 接近 0（不到股价的 1%）时，百分比修正没有意义，不计分
-        return old not in (None, 0) and (px_fin is None or abs(old) / px_fin >= 0.01)
+        # EPS 接近 0（不到股价的 2%，即 PE 超过 50 倍）时，百分比修正没有意义，不计分
+        return old not in (None, 0) and (px_fin is None or abs(old) / px_fin >= 0.02)
 
     if e is not None and meaningful(e30):
         out["eps_rev_30d"] = (e - e30) / abs(e30) * 100

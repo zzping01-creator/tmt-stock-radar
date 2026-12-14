@@ -61,7 +61,10 @@
     Z.setMeta({as_of:d.as_of, updated:d.updated_at});
     var b=document.getElementById("banners");
     if(d.demo) b.appendChild(el("div",{cls:"demo"},"演示数据：数字由程序随机生成，仅用于展示页面效果。"));
-    (d.warnings||[]).slice(0,4).forEach(function(w){ b.appendChild(el("div",{cls:"warn"},w)); });
+    if((d.warnings||[]).length){
+      var det=el("details",{cls:"warn"}); det.appendChild(el("summary",{style:"cursor:pointer"},"数据提示 "+d.warnings.length+" 条（点开查看）"));
+      d.warnings.forEach(function(w){ det.appendChild(el("div",{style:"padding-top:4px"},w)); }); b.appendChild(det);
+    }
 
     document.getElementById("summary").textContent=d.summary;
     if(d.weights) document.getElementById("wts").textContent="基本面 "+Math.round(d.weights.fundamental*100)+" · 技术面 "+Math.round(d.weights.technical*100)+" · 资金面 "+Math.round(d.weights.flow*100);

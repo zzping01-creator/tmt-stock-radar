@@ -280,8 +280,8 @@ def build_revisions(cfg, latest):
 
         def rev(new_k, old_k):
             old = num(d.get(old_k))
-            if old is None or old == 0 or (px_fin and abs(old) / px_fin < 0.01):
-                return None  # EPS 接近 0 时百分比没有意义
+            if old is None or old == 0 or (px_fin and abs(old) / px_fin < 0.02):
+                return None  # EPS 接近 0（PE 超过 50 倍）时百分比没有意义
             return r1(pct_change(d.get(new_k), old))
 
         n = num(d.get("n_analysts"))
@@ -456,11 +456,11 @@ def build_home(cfg, latest, sbm, rev, cal):
     ic_days = 0
     if hp.exists():
         h = pd.read_csv(hp)
-        ds = sorted(h["date"].unique())
-        ic_days = len(ds)
-        if len(ds) >= 2:
-            for _, r in h[h["date"] == ds[-2]].iterrows():
-                prev[r["code"]] = num(r["score"])
+        # 每只股票和它自己的上一个交易日比（港股、美股的最新交易日可能不同）
+        for code, g in h.sort_values("date").groupby("code"):
+            ic_days = max(ic_days, len(g))
+            if len(g) >= 2:
+                prev[code] = num(g["score"].iloc[-2])
     table, changes = [], []
     for i, s in enumerate(stocks):
         p = prev.get(s["code"])
