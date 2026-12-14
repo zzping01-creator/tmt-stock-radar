@@ -72,7 +72,7 @@ def now_str():
 # 1. CCASS 大户
 # ============================================================
 CCASS_URL = "https://www3.hkexnews.hk/sdw/search/searchsdw.aspx"
-MASK = re.compile(r"ICBC|工銀|工银|工商銀行|工商银行", re.I)  # 页面上不显示这些机构名
+MASK = re.compile(r"ICBC|INDUSTRIAL AND COMMERCIAL BANK|工銀|工银|工商銀行|工商银行", re.I)  # 页面上不显示这些机构名
 CATS = [
     ("港股通", re.compile(r"CHINA SECURITIES DEPOSITORY AND CLEARING", re.I)),
     ("散户券商", re.compile(r"FUTU|BRIGHT SMART|PHILLIP|INTERACTIVE BROKERS|TIGER|VALUABLE CAPITAL|LONGBRIDGE|LONG BRIDGE|WEBULL|"
@@ -246,6 +246,8 @@ def build_ccass(cfg):
                 top.append({"pid": f"_REST_{c}", "name": f"其余{c}", "shares": sum(x["shares"] for x in grp),
                             "pct": sum(x["pct"] for x in grp)})
             for x in top:
+                if MASK.search(x["name"]):
+                    x = {**x, "name": "某中资机构"}
                 new.append({"date": d.isoformat(), **x})
         df = pd.concat([olds[hk], pd.DataFrame(new)], ignore_index=True).drop_duplicates(["date", "pid"], keep="last")
         keep = sorted(df["date"].astype(str).unique())[-130:]
@@ -262,6 +264,9 @@ def build_ccass(cfg):
         df = pd.read_csv(p, dtype={"pid": str})
         if df.empty:
             continue
+        if df["name"].astype(str).str.contains(MASK).any():
+            df["name"] = df["name"].astype(str).map(ccass_name)
+            df.to_csv(p, index=False)
         df["cat"] = df["name"].map(lambda n: n.replace("其余", "") if str(n).startswith("其余") else ccass_cat(n))
         ds = sorted(df["date"].astype(str).unique())
         cur = ds[-1]
