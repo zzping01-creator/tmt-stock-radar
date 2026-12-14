@@ -338,6 +338,151 @@ def build_revisions(cfg, latest):
 
 
 # ============================================================
+# 3a. 业绩日期：Alpha派 公告（董事会会议通告 / 业绩发布公告）
+# ============================================================
+import os
+import re
+
+AP_BASE = os.environ.get("ALPHAPAI_BASE_URL", "https://open-api.rabyte.cn").rstrip("/")
+AP_KEY = os.environ.get("ALPHAPAI_API_KEY", "").strip()
+AP_PAUSE = 1.2
+ANN_PAT = re.compile(r"董事[會会]會議|董事[會会]会议|董事会会议|board meeting|業績公佈日期|业绩公布日期|業績發佈日期|业绩发布日期|"
+                     r"(to (report|announce|release)|will (report|announce|release)).{0,80}(results|earnings)|"
+                     r"(results|earnings).{0,30}(release|announcement) date|财报发布|業績發佈|业绩发布会", re.I)
+MONTHS = {m: i + 1 for i, m in enumerate("january february march april may june july august september october november december".split())}
+
+
+def ap_post(path, body, raw=False):
+    time.sleep(AP_PAUSE)
+    r = requests.post(AP_BASE + path, headers={"app-agent": AP_KEY, "Content-Type": "application/json; charset=utf-8"},
+                      data=json.dumps(body, ensure_ascii=False).encode("utf-8"), timeout=40)
+    if raw:
+        return r
+    j = r.json()
+    if not isinstance(j, dict) or j.get("code") != 200000:
+        raise RuntimeError(f"code {j.get('code') if isinstance(j, dict) else r.status_code}")
+    return j.get("data")
+
+
+DATE_PATS = [
+    (re.compile(r"(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日"), "ymd"),
+    (re.compile(r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(20\d{2})", re.I), "mdy"),
+    (re.compile(r"(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December),?\s+(20\d{2})", re.I), "dmy"),
+]
+GOOD_CTX = re.compile(r"舉行|举行|召開|召开|公佈|公布|發佈|发布|held|hold|on which|announce|release|report|conference call", re.I)
+BAD_BEFORE = re.compile(r"(截至|截止|止於|ended|ending|period|as at|as of|for the year|for the quarter)\s*$", re.I)
+BAD_AFTER = re.compile(r"^\s*(止|止年度|止季度|止六個月|止六个月|止三個月|止三个月)")
+
+
+def find_dates(text, not_before):
+    """从文字里找出业绩日期：跳过"截至……止"这类报告期日期，优先取"举行/召开/公布"附近的日期。"""
+    cands = []
+    for pat, kind in DATE_PATS:
+        for m in pat.finditer(text):
+            g = m.groups()
+            try:
+                if kind == "ymd":
+                    dt = date(int(g[0]), int(g[1]), int(g[2]))
+                elif kind == "mdy":
+                    dt = date(int(g[2]), MONTHS[g[0].lower()], int(g[1]))
+                else:
+                    dt = date(int(g[2]), MONTHS[g[1].lower()], int(g[0]))
+            except ValueError:
+                continue
+            if not (not_before <= dt <= not_before + timedelta(days=120)):
+                continue
+            before, after = text[max(0, m.start() - 20):m.start()], text[m.end():m.end() + 8]
+            if BAD_BEFORE.search(before) or BAD_AFTER.search(after):
+                continue
+            ctx = text[max(0, m.start() - 60):m.end() + 60]
+            cands.append((0 if GOOD_CTX.search(ctx) else 1, dt))
+    cands.sort()
+    if not cands:
+        return []
+    best = cands[0][0]
+    return [d for r, d in cands if r == best]
+
+
+def ann_text(ann_id):
+    r = ap_post("/alpha/open-api/v1/common/parsing/download",
+                {"documentId": ann_id, "documentType": "announcement", "downloadType": "markdown"}, raw=True)
+    t = r.content.decode("utf-8", "ignore")
+    if t.lstrip().startswith("{") and '"code"' in t[:200]:
+        return ""
+    return t[:20000]
+
+
+def fetch_earnings_dates(cfg):
+    """每只股票查近 45 天公告，找董事会会议通告 / 业绩发布公告，解析出业绩日期，结果缓存在 earnings_dates.json。"""
+    cache = load_json("earnings_dates.json", {}) or {}
+    if not AP_KEY:
+        print("  未配置 ALPHAPAI_API_KEY，跳过业绩日期")
+        return cache, False
+    today = datetime.now(HKT).date()
+    start = (today - timedelta(days=45)).isoformat()
+    calls0 = 0
+    found = 0
+    for s in cfg["stocks"]:
+        code = s["code"]
+        c = cache.get(code) or {}
+        # 已有未来的确定日期：不再查；其余每 2 天查一次
+        if c.get("date") and c["date"] >= today.isoformat():
+            continue
+        if c.get("checked") and (today - date.fromisoformat(c["checked"])).days < 2:
+            continue
+        hk = str(s.get("hk_code") or "").zfill(5) if s.get("hk_code") else None
+        codes = []
+        if hk:
+            codes += [hk + ".HK", hk[1:] + ".HK"]
+        cc = s.get("consensus_code") or code
+        if not cc.endswith(".HK"):
+            codes += [cc, cc + ".O", cc + ".N"]
+        try:
+            data = ap_post("/alpha/open-api/v1/announcement/list",
+                           {"stockCode": codes, "publishFrom": start, "pageNum": 1, "pageSize": 30,
+                            "sortBy": "actual_publish_time", "sortOrder": "desc"})
+            calls0 += 1
+            items = (data or {}).get("data") or []
+            if not items:
+                nm = s["name"]
+                data = ap_post("/alpha/open-api/v1/announcement/list",
+                               {"stockName": [nm, nm + "-W", nm + "-SW", nm + "-S"], "publishFrom": start, "pageNum": 1,
+                                "pageSize": 30, "sortBy": "actual_publish_time", "sortOrder": "desc"})
+                calls0 += 1
+                items = (data or {}).get("data") or []
+            best = None
+            for a in items:
+                title = a.get("title") or ""
+                if not ANN_PAT.search(title):
+                    continue
+                pub = (a.get("actualPublishTime") or a.get("publishTime") or "")[:10]
+                try:
+                    pubd = date.fromisoformat(pub)
+                except ValueError:
+                    pubd = today - timedelta(days=45)
+                ds = find_dates(title, pubd)
+                if not ds and a.get("announcementId"):
+                    ds = find_dates(ann_text(a["announcementId"]), pubd)
+                    calls0 += 1
+                if ds:
+                    best = {"date": min(ds).isoformat(), "published": pub,
+                            "kind": "董事会会议通告" if re.search(r"董事|board", title, re.I) else "业绩发布公告"}
+                    break
+            if best:
+                cache[code] = {**best, "checked": today.isoformat(), "source": "Alpha派 公告"}
+                found += 1
+                print(f"  {s['name']}: 业绩日 {best['date']}（{best['kind']}）")
+            else:
+                cache[code] = {**({k: v for k, v in c.items() if k in ('date', 'published', 'kind', 'source')}
+                                  if c.get("date") else {}), "checked": today.isoformat()}
+        except Exception as e:  # noqa: BLE001
+            print(f"  {s['name']}: Alpha派 查询失败 {str(e)[:80]}")
+    print(f"  Alpha派 调用 {calls0} 次，新找到 {found} 个业绩日期")
+    write_json("earnings_dates.json", cache)
+    return cache, True
+
+
+# ============================================================
 # 3. 催化剂与解禁日历
 # ============================================================
 def first_weekday(y, m, wd):
@@ -370,7 +515,7 @@ def add_months(d, n):
     return date(y, m, min(d.day, monthrange(y, m)[1]))
 
 
-def build_calendar(cfg, latest):
+def build_calendar(cfg, latest, earn=None, ap_on=False):
     print("== 催化剂与解禁日历")
     today = datetime.now(HKT).date()
     det = load_json("consensus_detail.json", {}) or {}
@@ -379,14 +524,14 @@ def build_calendar(cfg, latest):
         d = det.get(s["code"]) or {}
         name = s["name"]
         cons_code = s.get("consensus_code") or s["code"]
-        ne = d.get("next_earnings")
-        if ne:
+        ed = (earn or {}).get(s["code"]) or {}
+        if ed.get("date"):
             try:
-                nd = date.fromisoformat(ne[:10])
+                nd = date.fromisoformat(ed["date"])
                 if today - timedelta(days=3) <= nd <= today + timedelta(days=120):
                     ev.append({"date": nd.isoformat(), "type": "earnings", "title": f"{name} 业绩发布",
-                               "stock": name, "code": s["code"], "confidence": "预计",
-                               "note": "Yahoo 日期，公司未公告前为估计值"})
+                               "stock": name, "code": s["code"], "confidence": "确定",
+                               "note": f"来源：{ed.get('source', 'Alpha派 公告')}（{ed.get('kind', '')}，{ed.get('published', '')} 发布）"})
             except ValueError:
                 pass
         xd = d.get("ex_dividend")
@@ -431,7 +576,7 @@ def build_calendar(cfg, latest):
     ev.sort(key=lambda e: (e["date"], e["type"]))
     types = {"earnings": "业绩", "lockup": "解禁", "index": "指数", "connect": "港股通", "dividend": "除息", "other": "其他"}
     out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "today": today.isoformat(),
-           "types": types, "events": ev,
+           "types": types, "events": ev, "earnings_source": "alphapai" if ap_on else None,
            "next7": [e for e in ev if 0 <= e["days"] <= 7],
            "counts7": {t: sum(1 for e in ev if 0 <= e["days"] <= 7 and e["type"] == t) for t in types}}
     write_json("calendar.json", out)
@@ -533,9 +678,16 @@ def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     latest = load_json("latest.json", {})
     sbm = rev = cal = None
+    print("== 业绩日期（Alpha派）")
+    try:
+        earn_res = fetch_earnings_dates(cfg)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        warn(f"业绩日期获取失败：{e}")
+        earn_res = (load_json("earnings_dates.json", {}) or {}, False)
     for name, fn in (("港股通", lambda: build_southbound(cfg, latest)),
                      ("预期修正", lambda: build_revisions(cfg, latest)),
-                     ("日历", lambda: build_calendar(cfg, latest))):
+                     ("日历", lambda: build_calendar(cfg, latest, *earn_res))):
         try:
             res = fn()
             if name == "港股通":

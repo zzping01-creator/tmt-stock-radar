@@ -985,6 +985,15 @@ def main():
             shn = pd.DataFrame(columns=["date", "hk_code", "short_shares", "short_turnover"])
         short_all = merge_csv(DATA / "short_selling.csv", shn, ["hk_code", "date"])
 
+    # 业绩日期只用 Alpha派 公告解析结果（modules.py 维护），不用 Yahoo 的估计值
+    earn = {}
+    ep = DATA / "earnings_dates.json"
+    if ep.exists():
+        try:
+            earn = json.loads(ep.read_text(encoding="utf-8"))
+        except ValueError:
+            earn = {}
+
     # ---------- 逐只打分 ----------
     now = datetime.now(HKT)
     out_stocks, as_of_dates, cons_rows = [], [], []
@@ -996,6 +1005,7 @@ def main():
         try:
             bench = prices.get(s["benchmark"])
             cons = cons_all.get(s["code"], {})
+            cons["next_earnings"] = (earn.get(s["code"]) or {}).get("date")
             cpx = prices.get(s["cons_code"])
             price = float(px["close"].iloc[-1])
             cons_price = float(cpx["close"].iloc[-1]) if cpx is not None and len(cpx) else None

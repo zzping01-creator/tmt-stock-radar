@@ -41,6 +41,8 @@ jobs:
 
       - name: Build modules
         continue-on-error: true
+        env:
+          ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
         run: python scripts/modules.py
 
       - name: Save data to repo
