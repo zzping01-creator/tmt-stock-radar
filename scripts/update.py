@@ -66,7 +66,8 @@ def retry(fn, tries=3, wait=4):
 
 # ============================================================
 # 因子定义：key、所属层、页面标签、理由里的简称、数值格式
-# 打分区间（bad / good）在 config.yaml 里改
+# 打分区间（bad / good）和层内权重（w）在 config.yaml 里改
+# kind = "direct"：因子按规则直接给分，页面显示文字描述
 # ============================================================
 FACTOR_DEFS = [
     # 基本面
@@ -76,12 +77,20 @@ FACTOR_DEFS = [
     ("tp_upside", "fundamental", "一致目标价空间", "目标价空间", "pct"),
     ("pe_vs_5y", "fundamental", "下一财年PE vs 5年均值", "PE相对5年均值", "pct"),
     ("growth_fy1", "fundamental", "下一财年收入增速", "下一财年收入增速", "pct"),
-    # 技术面
-    ("trend", "technical", "趋势结构(均线)", "均线结构", "trend"),
+    # 技术面（Murphy 框架）
+    ("ma_align", "technical", "均线系统 MA20/60/120/250", "均线", "direct"),
+    ("weekly_trend", "technical", "周线主要趋势(道氏)", "周线趋势", "direct"),
     ("rs_20d", "technical", "相对基准 20日超额", "20日相对强弱", "pct"),
     ("rs_60d", "technical", "相对基准 60日超额", "60日相对强弱", "pct"),
+    ("macd", "technical", "MACD(12,26,9)", "MACD", "direct"),
+    ("divergence", "technical", "MACD/RSI 背离(60日)", "背离", "direct"),
+    ("kdj", "technical", "KDJ(9,3,3)", "KDJ", "direct"),
     ("rsi14", "technical", "RSI(14)", "RSI", "int"),
-    ("vol_ratio", "technical", "上涨/下跌日成交量比(20日)", "量价配合", "x"),
+    ("boll", "technical", "布林带 %B(20,2)", "布林", "direct"),
+    ("obv", "technical", "OBV 20日方向", "OBV", "x2"),
+    ("vol_ratio", "technical", "上涨/下跌日量比(20日)", "量价配合", "x"),
+    ("breakout", "technical", "放量突破/跌破(60日高低点)", "突破", "direct"),
+    ("retrace", "technical", "波段回撤位置(33/50/67%)", "回撤", "direct"),
     # 资金面
     ("sb_chg_5d", "flow", "港股通持股占比 5日变化", "南向5日", "pp"),
     ("sb_chg_20d", "flow", "港股通持股占比 20日变化", "南向20日", "pp"),
@@ -103,10 +112,10 @@ def fmt(v, kind):
         return f"{v:+.2f}pp"
     if kind == "x":
         return f"{v:.2f}x"
+    if kind == "x2":
+        return f"{v:+.2f}"
     if kind == "int":
         return f"{v:.0f}"
-    if kind == "trend":
-        return f"{int(round(v / 20))}/5"
     return f"{v}"
 
 
@@ -130,11 +139,28 @@ def rsi_score(rsi):
 # 数据抓取
 # ============================================================
 def em_secid(code):
-    """Yahoo 代码 → 东方财富 secid。"""
+    """Yahoo 代码 → 东方财富 secid（仅作备用行情源）。"""
     if code.endswith(".HK"):
         return "116." + code[:-3].zfill(5)
-    nyse = {"KWEB": "107", "BABA": "106", "TCOM": "105"}
-    return nyse.get(code, "105") + "." + code
+    if code in {"KWEB"}:
+        return "107." + code
+    nyse = {"BABA", "TME", "YMM", "VIPS", "TAL", "EDU", "HUYA", "ATHM", "ZH"}
+    return ("106." if code in nyse else "105.") + code
+
+
+def _norm(df):
+    df = df.copy()
+    df.columns = [str(c).lower() for c in df.columns]
+    for c in ("high", "low"):
+        if c not in df.columns:
+            df[c] = df["close"]
+    df = df[["close", "high", "low", "volume"]].dropna(subset=["close"])
+    idx = pd.to_datetime(df.index)
+    if getattr(idx, "tz", None) is not None:
+        idx = idx.tz_localize(None)
+    df.index = idx.normalize()
+    df.index.name = "date"
+    return df[~df.index.duplicated(keep="last")]
 
 
 def prices_from_eastmoney(code):
@@ -153,12 +179,11 @@ def prices_from_eastmoney(code):
     rows = []
     for line in kl:
         p = line.split(",")
-        rows.append({"date": p[0], "close": float(p[2]), "volume": float(p[5])})
+        rows.append({"date": p[0], "close": float(p[2]), "high": float(p[3]),
+                     "low": float(p[4]), "volume": float(p[5])})
     if not rows:
         raise ValueError("eastmoney kline empty")
-    df = pd.DataFrame(rows)
-    df["date"] = pd.to_datetime(df["date"])
-    return df.set_index("date")
+    return _norm(pd.DataFrame(rows).set_index("date"))
 
 
 def prices_from_yahoo(code):
@@ -167,27 +192,57 @@ def prices_from_yahoo(code):
     h = yf.Ticker(code).history(period="2y", auto_adjust=True)
     if h is None or h.empty:
         raise ValueError("yahoo history empty")
-    df = h[["Close", "Volume"]].rename(columns={"Close": "close", "Volume": "volume"})
-    df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
-    return df[~df.index.duplicated(keep="last")]
+    return _norm(h)
 
 
-def get_prices(code):
-    path = PRICES / f"{code.replace('^', '_')}.csv"
-    for name, fn in (("Yahoo", prices_from_yahoo), ("东方财富", prices_from_eastmoney)):
+def batch_yahoo(codes):
+    """一次性下载全部行情，减少请求次数。"""
+    import yfinance as yf
+
+    out = {}
+    try:
+        df = yf.download(codes, period="2y", auto_adjust=True, group_by="ticker",
+                         threads=True, progress=False)
+    except Exception as e:  # noqa: BLE001
+        print(f"  批量下载失败：{e}")
+        return out
+    for c in codes:
         try:
-            df = retry(lambda: fn(code), tries=2)
-            df = df.dropna(subset=["close"])
+            sub = df[c] if isinstance(df.columns, pd.MultiIndex) else df
+            sub = _norm(sub)
+            if len(sub) > 0:
+                out[c] = sub
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def get_all_prices(codes):
+    prices = {}
+    got = batch_yahoo(codes)
+    for code in codes:
+        path = PRICES / f"{code}.csv"
+        df = got.get(code)
+        src = "Yahoo批量"
+        if df is None or len(df) < 5:
+            df = None
+            for name, fn in (("Yahoo", prices_from_yahoo), ("东方财富", prices_from_eastmoney)):
+                try:
+                    df = retry(lambda: fn(code), tries=2)
+                    src = name
+                    break
+                except Exception as e:  # noqa: BLE001
+                    print(f"  行情 {code}: {name} 失败 {e}")
+        if df is not None:
             df.to_csv(path, index_label="date")
-            print(f"  行情 {code}: {name} {len(df)} 行，至 {df.index[-1].date()}")
-            return df
-        except Exception as e:  # noqa: BLE001
-            print(f"  行情 {code}: {name} 失败 {e}")
-    if path.exists():
-        warn(f"{code} 行情抓取失败，沿用上次保存的数据")
-        return pd.read_csv(path, parse_dates=["date"], index_col="date")
-    warn(f"{code} 行情抓取失败且无历史数据")
-    return None
+            print(f"  行情 {code}: {src} {len(df)} 行，至 {df.index[-1].date()}")
+        elif path.exists():
+            warn(f"{code} 行情抓取失败，沿用上次保存的数据")
+            df = _norm(pd.read_csv(path, parse_dates=["date"], index_col="date"))
+        else:
+            warn(f"{code} 行情抓取失败且无历史数据")
+        prices[code] = df
+    return prices
 
 
 def _row(df, label):
@@ -397,49 +452,191 @@ def merge_csv(path, new_df, keys):
 # ============================================================
 # 因子计算
 # ============================================================
-def technical_raw(px, bench):
-    out = {}
-    c = px["close"]
-    n = len(c)
-    ma = {w: c.rolling(w).mean() for w in (20, 60, 120)}
-    checks = []
-    last = c.iloc[-1]
-    for w in (20, 60, 120):
-        v = ma[w].iloc[-1]
-        if not math.isnan(v):
-            checks.append(last > v)
-    if not math.isnan(ma[60].iloc[-1]):
-        checks.append(ma[20].iloc[-1] > ma[60].iloc[-1])
-    if n >= 80 and not math.isnan(ma[60].iloc[-21]):
-        checks.append(ma[60].iloc[-1] > ma[60].iloc[-21])
-    out["trend"] = 100 * sum(checks) / len(checks) if len(checks) >= 2 else None
-    out["trend_checks"] = len(checks)
-    out["trend_pass"] = int(sum(checks))
+def _ema(x, n):
+    return x.ewm(span=n, adjust=False).mean()
 
+
+def _rsi(c, n=14):
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return 100 - 100 / (1 + up / dn.replace(0, np.nan))
+
+
+def technical_raw(px, bench):
+    """Murphy 框架的技术指标。返回原始值、直接得分（*_score）和文字描述（*_txt）。"""
+    out = {}
+    c, h, lo, v = px["close"], px["high"], px["low"], px["volume"]
+    n = len(c)
+    last = float(c.iloc[-1])
+    ma = {w: c.rolling(w).mean() for w in (5, 10, 20, 60, 120, 250)}
+
+    def ok(x):
+        return x is not None and not (isinstance(x, float) and math.isnan(x))
+
+    # ---- 1. 均线系统（价格位置 + 多头排列 + 中期均线方向）----
+    m = {w: float(ma[w].iloc[-1]) for w in ma}
+    checks = []
+    for w in (20, 60, 120, 250):
+        if ok(m[w]):
+            checks.append(last > m[w])
+    for a_, b_ in ((20, 60), (60, 120), (120, 250)):
+        if ok(m[a_]) and ok(m[b_]):
+            checks.append(m[a_] > m[b_])
+    if n >= 81 and ok(float(ma[60].iloc[-21])):
+        checks.append(m[60] > float(ma[60].iloc[-21]))
+    if len(checks) >= 3:
+        out["ma_align"] = 100 * sum(checks) / len(checks)
+        full = all(ok(m[w]) for w in (5, 10, 20, 60)) and m[5] > m[10] > m[20] > m[60]
+        bear = all(ok(m[w]) for w in (5, 10, 20, 60)) and m[5] < m[10] < m[20] < m[60]
+        tag = "多头排列" if full else ("空头排列" if bear else "交织")
+        out["ma_align_txt"] = f"{sum(checks)}/{len(checks)} · {tag}"
+    out["ma_checks"] = len(checks)
+
+    # ---- 2. 周线主要趋势（道氏：高点/低点抬升 + 30周均线）----
+    wk = c.resample("W-FRI").last().dropna()
+    if len(wk) >= 30:
+        ma30 = wk.rolling(30).mean()
+        r13, p13 = wk.iloc[-13:], wk.iloc[-26:-13]
+        wc = [
+            wk.iloc[-1] > ma30.iloc[-1],
+            ma30.iloc[-1] > ma30.iloc[-5] if not math.isnan(ma30.iloc[-5]) else wk.iloc[-1] > wk.iloc[-5],
+            r13.max() > p13.max(),
+            r13.min() > p13.min(),
+        ]
+        sc = 100 * sum(wc) / 4
+        out["weekly_trend"] = sc
+        hh, hl = wc[2], wc[3]
+        desc = "上升趋势(高低点抬升)" if hh and hl else ("下降趋势(高低点下移)" if not hh and not hl else "震荡/转折")
+        out["weekly_trend_txt"] = f"{desc} · {'站上' if wc[0] else '跌破'}30周线"
+
+    # ---- 3. 相对强弱 ----
     if bench is not None:
         j = pd.concat([c, bench["close"]], axis=1, join="inner").dropna()
         j.columns = ["s", "b"]
         for k in (20, 60):
             if len(j) > k:
-                rs = (j["s"].iloc[-1] / j["s"].iloc[-1 - k] - j["b"].iloc[-1] / j["b"].iloc[-1 - k]) * 100
-                out[f"rs_{k}d"] = float(rs)
-    if n > 15:
-        d = c.diff()
-        up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
-        dn = (-d.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
-        rsi = 100 - 100 / (1 + up.iloc[-1] / dn.iloc[-1]) if dn.iloc[-1] > 0 else 100.0
-        out["rsi14"] = float(rsi)
+                out[f"rs_{k}d"] = float((j["s"].iloc[-1] / j["s"].iloc[-1 - k] - j["b"].iloc[-1] / j["b"].iloc[-1 - k]) * 100)
+
+    # ---- 4. MACD ----
+    dif = _ema(c, 12) - _ema(c, 26)
+    dea = _ema(dif, 9)
+    hist = 2 * (dif - dea)
+    if n >= 40:
+        d0, e0, h0, h3 = float(dif.iloc[-1]), float(dea.iloc[-1]), float(hist.iloc[-1]), float(hist.iloc[-4])
+        mc = [d0 > e0, d0 > 0, h0 > h3]
+        out["macd"] = 100 * sum(mc) / 3
+        bar = ("红柱" if h0 > 0 else "绿柱") + ("放大" if abs(h0) > abs(h3) else "缩短")
+        out["macd_txt"] = f"{'金叉' if d0 > e0 else '死叉'} · {'零轴上' if d0 > 0 else '零轴下'} · {bar}"
+    out["macd_series"] = (dif, dea, hist)
+
+    # ---- 5. 背离（近 15 日 vs 前 45 日的高/低点）----
+    rsi = _rsi(c)
+    if n >= 80:
+        rc, pc = c.iloc[-15:], c.iloc[-60:-15]
+        rd, pd_ = dif.iloc[-15:], dif.iloc[-60:-15]
+        rr, pr = rsi.iloc[-15:], rsi.iloc[-60:-15]
+        top = rc.max() >= pc.max() * 0.995 and (rd.max() < pd_.max() or rr.max() < pr.max() - 3)
+        bot = rc.min() <= pc.min() * 1.005 and (rd.min() > pd_.min() or rr.min() > pr.min() + 3)
+        if top and not bot:
+            out["divergence"], out["divergence_txt"] = 15.0, "顶背离：价格新高、动能未跟"
+        elif bot and not top:
+            out["divergence"], out["divergence_txt"] = 85.0, "底背离：价格新低、动能企稳"
+        else:
+            out["divergence"], out["divergence_txt"] = 50.0, "无背离"
+
+    # ---- 6. KDJ(9,3,3) ----
+    if n >= 20:
+        ll, hh_ = lo.rolling(9).min(), h.rolling(9).max()
+        rsv = ((c - ll) / (hh_ - ll).replace(0, np.nan) * 100).fillna(50)
+        k = rsv.ewm(alpha=1 / 3, adjust=False).mean()
+        d = k.ewm(alpha=1 / 3, adjust=False).mean()
+        jv = 3 * k - 2 * d
+        k0, d0k, j0 = float(k.iloc[-1]), float(d.iloc[-1]), float(jv.iloc[-1])
+        kd_cross = (k.iloc[-6:] > d.iloc[-6:]).astype(int).diff().iloc[-5:].eq(1).any()
+        md_cross = (dif.iloc[-6:] > dea.iloc[-6:]).astype(int).diff().iloc[-5:].eq(1).any()
+        if j0 > 100:
+            s_, t_ = 20.0, "J>100 超买"
+        elif j0 < 0:
+            s_, t_ = 60.0, "J<0 超卖"
+        elif k0 > d0k and kd_cross and md_cross and dif.iloc[-1] > dea.iloc[-1]:
+            s_, t_ = 95.0, "MACD+KDJ 双金叉"
+        elif k0 > d0k:
+            s_, t_ = 75.0, "K>D 金叉区"
+        else:
+            s_, t_ = 35.0, "K<D 死叉区"
+        out["kdj"], out["kdj_txt"] = s_, f"{t_} · J {j0:.0f}"
+
+    # ---- 7. RSI ----
+    if n > 15 and not math.isnan(rsi.iloc[-1]):
+        out["rsi14"] = float(rsi.iloc[-1])
+
+    # ---- 8. 布林带(20,2)：%B 与收口 ----
+    if n >= 40:
+        mid, sd = c.rolling(20).mean(), c.rolling(20).std()
+        up, dn = mid + 2 * sd, mid - 2 * sd
+        pb = float((c.iloc[-1] - dn.iloc[-1]) / (up.iloc[-1] - dn.iloc[-1]))
+        bw = ((up - dn) / mid).dropna()
+        squeeze = len(bw) >= 120 and bw.iloc[-1] <= bw.iloc[-250:].quantile(0.1)
+        out["boll"] = float(np.interp(pb, [-0.2, 0, 0.5, 0.8, 1.0, 1.2], [0, 10, 50, 85, 80, 55]))
+        pos = "沿上轨" if pb >= 0.8 else ("沿下轨" if pb <= 0.2 else "中轨附近")
+        out["boll_txt"] = f"%B {pb:.2f} · {pos}" + (" · 收口" if squeeze else "")
+        out["boll_squeeze"] = bool(squeeze)
+
+    # ---- 9. OBV ----
+    if n > 21:
+        obv = (np.sign(c.diff().fillna(0)) * v).cumsum()
+        vs = v.iloc[-20:].sum()
+        if vs > 0:
+            out["obv"] = float((obv.iloc[-1] - obv.iloc[-21]) / vs)
+
+    # ---- 10. 量价配合 ----
     if n > 21:
         ret = c.pct_change().iloc[-20:]
-        vol = px["volume"].iloc[-20:]
+        vol = v.iloc[-20:]
         upv, dnv = vol[ret > 0].sum(), vol[ret < 0].sum()
         if dnv > 0:
             out["vol_ratio"] = float(upv / dnv)
+
+    # ---- 11. 突破：近 5 日收盘突破/跌破此前 60 日高低点，看是否放量 ----
+    if n >= 70:
+        ev = None
+        for i in range(n - 5, n):
+            prior_hi = c.iloc[i - 60:i].max()
+            prior_lo = c.iloc[i - 60:i].min()
+            vavg = v.iloc[i - 20:i].mean()
+            heavy = vavg > 0 and v.iloc[i] > 1.5 * vavg
+            if c.iloc[i] > prior_hi:
+                ev = (90.0, "放量突破60日高点") if heavy else (70.0, "缩量突破60日高点")
+            elif c.iloc[i] < prior_lo:
+                ev = (10.0, "放量跌破60日低点") if heavy else (30.0, "缩量跌破60日低点")
+        if ev:
+            out["breakout"], out["breakout_txt"] = ev
+        else:
+            out["breakout_txt"] = "近5日无突破"
+
+    # ---- 12. 波段回撤（近一年波段高低点）----
+    win = c.iloc[-250:]
+    if len(win) >= 60:
+        hi_d, lo_d = win.idxmax(), win.idxmin()
+        H, L = float(win.max()), float(win.min())
+        if H > L:
+            if hi_d > lo_d:  # 上升波段，看回撤深度
+                dep = (H - last) / (H - L)
+                out["retrace"] = float(np.interp(dep, [0, 0.236, 0.382, 0.5, 0.618, 0.67, 1], [90, 85, 75, 60, 40, 25, 10]))
+                out["retrace_txt"] = f"上升波段回撤 {dep * 100:.0f}%"
+                out["retrace_levels"] = ("上升", H - 0.5 * (H - L), H - 0.618 * (H - L))
+            else:  # 下降波段，看反弹高度
+                reb = (last - L) / (H - L)
+                out["retrace"] = float(np.interp(reb, [0, 0.33, 0.5, 0.67, 1], [10, 20, 35, 55, 70]))
+                out["retrace_txt"] = f"下降波段反弹 {reb * 100:.0f}%"
+                out["retrace_levels"] = ("下降", L + 0.5 * (H - L), L + 0.67 * (H - L))
+
     out["ma"] = ma
     return out
 
 
-def fundamental_raw(cons, price, pe_5y):
+def fundamental_raw(cons, price, pe_5y, name=""):
     out = {}
     e, e30, e90 = cons.get("eps_fy1"), cons.get("eps_fy1_30d"), cons.get("eps_fy1_90d")
     if e is not None and e30 not in (None, 0):
@@ -455,7 +652,7 @@ def fundamental_raw(cons, price, pe_5y):
         if abs(u) < 150:
             out["tp_upside"] = u
         else:
-            warn(f"目标价空间 {u:.0f}% 异常，已忽略（可能是货币口径问题）")
+            warn(f"{name} 一致目标价空间 {u:.0f}% 超出 ±150%，已剔除（可能是目标价未更新或口径问题）")
     fx = cons.get("fx")
     if e and e > 0 and price and fx:
         pe = price * fx / e
@@ -512,32 +709,38 @@ def score_stock(raw, cfg, is_hk):
     for key, layer, label, short, kind in FACTOR_DEFS:
         if (is_hk and key in US_ONLY) or (not is_hk and key in HK_ONLY):
             continue
+        b = fcfg.get(key, {}) or {}
         v = raw.get(key)
-        if key == "rsi14":
-            s = rsi_score(v)
-        elif key == "trend":
+        if kind == "direct":
             s = v
+            shown = raw.get(key + "_txt") or "—"
+        elif key == "rsi14":
+            s = rsi_score(v)
+            shown = fmt(v, kind)
         else:
-            b = fcfg.get(key, {})
-            s = linear_score(v, b.get("bad"), b.get("good")) if b else None
+            s = linear_score(v, b.get("bad"), b.get("good")) if "bad" in b else None
+            shown = fmt(v, kind)
         layers.setdefault(layer, []).append(
             {
                 "key": key,
                 "label": label,
                 "short": short,
                 "raw": None if v is None else round(float(v), 4),
-                "raw_fmt": (f"{raw.get('trend_pass')}/{raw.get('trend_checks')}" if key == "trend" and v is not None else fmt(v, kind)),
-                "score": None if s is None else round(s, 1),
+                "raw_fmt": shown,
+                "score": None if s is None else round(float(s), 1),
+                "w": float(b.get("w", 1)),
+                "kind": kind,
             }
         )
     out_layers = {}
     for lk, lname in LAYERS:
         fs = layers.get(lk, [])
-        avail = [f["score"] for f in fs if f["score"] is not None]
+        av = [(f["score"], f["w"]) for f in fs if f["score"] is not None]
+        wsum_l = sum(w for _, w in av)
         out_layers[lk] = {
             "name": lname,
-            "score": round(float(np.mean(avail)), 1) if avail else None,
-            "n": len(avail),
+            "score": round(sum(sc * w for sc, w in av) / wsum_l, 1) if wsum_l > 0 else None,
+            "n": len(av),
             "factors": fs,
         }
     w = cfg["weights"]
@@ -560,21 +763,35 @@ def score_stock(raw, cfg, is_hk):
     return comp, signal, out_layers
 
 
+def _short_txt(f):
+    if f.get("kind") != "direct":
+        return f"{f['short']} {f['raw_fmt']}"
+    parts = f["raw_fmt"].split(" · ")
+    if f["key"] == "ma_align":
+        return "均线" + parts[-1]
+    t = re.sub(r"\(.*?\)", "", parts[0].split("：")[0]).strip()
+    if t.startswith("MACD+KDJ"):
+        return t
+    pre = {"weekly_trend": "周线", "macd": "MACD", "kdj": "KDJ ", "boll": "布林"}.get(f["key"], "")
+    return pre + t
+
+
 def reason_text(layers):
     allf = [f for l in layers.values() for f in l["factors"] if f["score"] is not None]
-    pos = sorted([f for f in allf if f["score"] >= 70], key=lambda f: -f["score"])[:2]
-    neg = sorted([f for f in allf if f["score"] <= 30], key=lambda f: f["score"])[:2]
+    pos = sorted([f for f in allf if f["score"] >= 70], key=lambda f: (-f["score"], -f["w"]))[:2]
+    neg = sorted([f for f in allf if f["score"] <= 30], key=lambda f: (f["score"], -f["w"]))[:2]
     parts = []
     if pos:
-        parts.append("、".join(f"{f['short']} {f['raw_fmt']}" for f in pos))
+        parts.append("、".join(_short_txt(f) for f in pos))
     if neg:
-        parts.append("拖累：" + "、".join(f"{f['short']} {f['raw_fmt']}" for f in neg))
+        parts.append("拖累：" + "、".join(_short_txt(f) for f in neg))
     return "；".join(parts) if parts else "各项信号均处于中性区间"
 
 
-def watch_text(px, ma, next_earn, as_of):
+def watch_text(px, traw, next_earn, as_of):
+    ma = traw["ma"]
     c = px["close"].iloc[-1]
-    m20, m60 = ma[20].iloc[-1], ma[60].iloc[-1]
+    m20, m60, m250 = ma[20].iloc[-1], ma[60].iloc[-1], ma[250].iloc[-1]
     items = []
     if not math.isnan(m60) and c < m60:
         items.append(f"能否收复60日线 {m60:.2f}")
@@ -582,6 +799,20 @@ def watch_text(px, ma, next_earn, as_of):
         items.append(f"能否收复20日线 {m20:.2f}")
     elif not math.isnan(m20):
         items.append(f"回踩20日线 {m20:.2f} 是否守住")
+    if not math.isnan(m250) and abs(c / m250 - 1) < 0.03:
+        items.append(f"贴近年线 {m250:.2f}")
+    lv = traw.get("retrace_levels")
+    if lv:
+        if lv[0] == "上升":
+            items.append(f"上升波段 50% 回撤位 {lv[1]:.2f}、61.8% 位 {lv[2]:.2f}")
+        else:
+            items.append(f"下降波段 50% 反弹位 {lv[1]:.2f}、2/3 位 {lv[2]:.2f}")
+    if traw.get("boll_squeeze"):
+        items.append("布林带收口，留意方向选择")
+    if traw.get("divergence") == 15.0:
+        items.append("顶背离预警，等价格确认")
+    elif traw.get("divergence") == 85.0:
+        items.append("底背离，等价格确认反转")
     if next_earn:
         try:
             d = datetime.strptime(next_earn, "%Y-%m-%d").date()
@@ -609,43 +840,48 @@ def demo_inputs(stocks):
     rng = np.random.default_rng(7)
     idx = pd.bdate_range(end=datetime.now(HKT).date(), periods=480)
     prices, cons, sb, sh = {}, {}, [], []
-    bases = {"0700.HK": 430, "9988.HK": 120, "3690.HK": 95, "PDD": 110, "2513.HK": 1800, "3033.HK": 5.2, "KWEB": 34}
-    drifts = {"0700.HK": 0.0009, "9988.HK": 0.0004, "3690.HK": -0.0008, "PDD": 0.0002, "2513.HK": 0.0015}
-    codes = {s["code"] for s in stocks} | {s["benchmark"] for s in stocks}
-    for code in codes:
-        n = 200 if code == "2513.HK" else len(idx)
-        r = rng.normal(drifts.get(code, 0.0003), 0.02, n)
-        close = bases.get(code, 50) * np.exp(np.cumsum(r))
-        vol = rng.lognormal(16, 0.3, n)
-        prices[code] = pd.DataFrame({"close": close, "volume": vol}, index=idx[-n:])
+    codes = {s["code"] for s in stocks} | {s["benchmark"] for s in stocks} | {s["cons_code"] for s in stocks}
+    for code in sorted(codes):
+        n = 150 if code in ("2513.HK", "0100.HK", "2590.HK") else len(idx)
+        r = rng.normal(rng.normal(0.0003, 0.001), 0.022, n)
+        close = rng.uniform(5, 400) * np.exp(np.cumsum(r))
+        hi = close * (1 + np.abs(rng.normal(0, 0.01, n)))
+        lo = close * (1 - np.abs(rng.normal(0, 0.01, n)))
+        vol = rng.lognormal(16, 0.35, n)
+        prices[code] = pd.DataFrame({"close": close, "high": hi, "low": lo, "volume": vol}, index=idx[-n:])
     for s in stocks:
-        c = prices[s["code"]]["close"].iloc[-1]
-        eps = c / rng.uniform(9, 18)
-        cons[s["code"]] = {
+        c = prices[s["cons_code"]]["close"].iloc[-1]
+        eps = c / rng.uniform(6, 30)
+        cc = {
             "eps_fy1": eps,
-            "eps_fy1_30d": eps / (1 + rng.normal(0.005, 0.02)),
-            "eps_fy1_90d": eps / (1 + rng.normal(0.01, 0.05)),
+            "eps_fy1_30d": eps / (1 + rng.normal(0.0, 0.03)),
+            "eps_fy1_90d": eps / (1 + rng.normal(0.0, 0.07)),
             "up30": float(rng.integers(0, 12)),
-            "down30": float(rng.integers(0, 8)),
-            "n_analysts": 35.0,
-            "rev_growth_fy1": float(rng.uniform(3, 18)),
-            "tp_mean": c * rng.uniform(1.0, 1.35),
+            "down30": float(rng.integers(0, 10)),
+            "n_analysts": float(rng.integers(5, 45)),
+            "rev_growth_fy1": float(rng.uniform(-5, 30)),
+            "tp_mean": c * rng.uniform(0.9, 1.5),
             "fx": 1.0,
-            "px_ccy": "HKD" if s["code"].endswith(".HK") else "USD",
-            "fin_ccy": "HKD" if s["code"].endswith(".HK") else "USD",
-            "short_float": 3.4,
-            "next_earnings": (datetime.now(HKT).date() + timedelta(days=int(rng.integers(10, 80)))).isoformat(),
+            "px_ccy": "HKD" if s["cons_code"].endswith(".HK") else "USD",
+            "fin_ccy": "HKD" if s["cons_code"].endswith(".HK") else "USD",
+            "short_float": float(rng.uniform(1, 9)),
+            "next_earnings": (datetime.now(HKT).date() + timedelta(days=int(rng.integers(10, 90)))).isoformat(),
         }
-        if s["code"] == "2513.HK":
-            cons[s["code"]].update({"eps_fy1": -2.0, "eps_fy1_30d": None, "eps_fy1_90d": None, "tp_mean": None})
+        if s["sector"] == "AI/科技":
+            cc.update({"eps_fy1": -abs(eps), "rev_growth_fy1": float(rng.uniform(40, 200))})
+        cons[s["code"]] = cc
         if s["hk_code"]:
-            pct = 8 + np.cumsum(rng.normal(0.01, 0.08, 150))
+            pct = rng.uniform(2, 30) + np.cumsum(rng.normal(0.0, 0.06, 150))
             for d, p in zip(idx[-150:], pct):
                 sb.append({"date": d.strftime("%Y-%m-%d"), "hk_code": s["hk_code"], "shares": None, "pct": p, "src": "eastmoney"})
             vols = prices[s["code"]]["volume"].iloc[-60:]
             for d, v in zip(vols.index, vols.values):
                 sh.append({"date": d.strftime("%Y-%m-%d"), "hk_code": s["hk_code"], "short_shares": v * rng.uniform(0.05, 0.2), "short_turnover": 0})
     return prices, cons, pd.DataFrame(sb), pd.DataFrame(sh)
+
+
+def rnd(series, d=3):
+    return [None if pd.isna(v) else round(float(v), d) for v in series.values]
 
 
 # ============================================================
@@ -657,21 +893,22 @@ def main():
     for s in stocks:
         s["hk_code"] = str(s.get("hk_code") or "").strip()
         s["benchmark"] = s.get("benchmark") or "3033.HK"
+        s["cons_code"] = s.get("consensus_code") or s["code"]
+        s["sector"] = s.get("sector") or "其他"
     DATA.mkdir(exist_ok=True)
     PRICES.mkdir(exist_ok=True)
 
     if DEMO:
         prices, cons_all, sb_all, short_all = demo_inputs(stocks)
     else:
-        prices, cons_all = {}, {}
         print("== 行情")
-        for code in sorted({s["code"] for s in stocks} | {s["benchmark"] for s in stocks}):
-            prices[code] = get_prices(code)
+        codes = sorted({s["code"] for s in stocks} | {s["benchmark"] for s in stocks} | {s["cons_code"] for s in stocks})
+        prices = get_all_prices(codes)
         print("== 一致预期")
-        fx_cache = {}
+        cons_all, fx_cache = {}, {}
         for s in stocks:
             try:
-                c = get_consensus(s["code"])
+                c = get_consensus(s["cons_code"])
             except Exception as e:  # noqa: BLE001
                 warn(f"{s['name']} 一致预期抓取失败：{e}")
                 c = {}
@@ -680,7 +917,8 @@ def main():
                 fx_cache[key] = get_fx(*key)
             c["fx"] = fx_cache[key]
             cons_all[s["code"]] = c
-            print(f"  {s['code']}: EPS FY1={c.get('eps_fy1')} TP={c.get('tp_mean')} {key}")
+            print(f"  {s['cons_code']}: EPS FY1={c.get('eps_fy1')} TP={c.get('tp_mean')} {key}")
+            time.sleep(0.4)
         print("== 港股通持股")
         frames = []
         for s in stocks:
@@ -690,7 +928,7 @@ def main():
                 frames.append(retry(lambda: southbound_from_eastmoney(s["hk_code"]), tries=2))
                 print(f"  {s['hk_code']}: 东方财富 {len(frames[-1])} 天")
             except Exception as e:  # noqa: BLE001
-                print(f"  {s['hk_code']}: 东方财富失败 {e}")
+                print(f"  {s['hk_code']}: 东方财富无数据 {e}")
         try:
             hk = retry(southbound_from_hkex, tries=2)
             mine = hk[hk["hk_code"].isin([s["hk_code"] for s in stocks])]
@@ -714,106 +952,98 @@ def main():
 
     # ---------- 逐只打分 ----------
     now = datetime.now(HKT)
-    out_stocks = []
-    as_of_dates = []
+    out_stocks, as_of_dates, cons_rows = [], [], []
     for s in stocks:
         px = prices.get(s["code"])
         if px is None or len(px) < 25:
-            warn(f"{s['name']} 行情不足，跳过")
+            warn(f"{s['name']}（{s['code']}）行情不足，跳过")
             continue
-        bench = prices.get(s["benchmark"])
-        cons = cons_all.get(s["code"], {})
-        price = float(px["close"].iloc[-1])
-        as_of = px.index[-1].date()
-        as_of_dates.append(as_of)
+        try:
+            bench = prices.get(s["benchmark"])
+            cons = cons_all.get(s["code"], {})
+            cpx = prices.get(s["cons_code"])
+            price = float(px["close"].iloc[-1])
+            cons_price = float(cpx["close"].iloc[-1]) if cpx is not None and len(cpx) else None
+            as_of = px.index[-1].date()
 
-        traw = technical_raw(px, bench)
-        fraw = fundamental_raw(cons, price, s.get("pe_5y_avg"))
-        flraw = flow_raw(s["hk_code"], sb_all, short_all, px, cons)
-        raw = {**{k: v for k, v in traw.items() if k != "ma"}, **fraw, **flraw}
-        comp, signal, layers = score_stock(raw, cfg, bool(s["hk_code"]))
+            traw = technical_raw(px, bench)
+            fraw = fundamental_raw(cons, cons_price, s.get("pe_5y_avg"), s["name"])
+            flraw = flow_raw(s["hk_code"], sb_all, short_all, px, cons)
+            raw = {**traw, **fraw, **flraw}
+            comp, signal, layers = score_stock(raw, cfg, bool(s["hk_code"]))
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            warn(f"{s['name']} 计算出错，已跳过：{e}")
+            continue
+        as_of_dates.append(as_of)
 
         gaps = []
         for lk, lname in LAYERS:
             if layers[lk]["score"] is None:
-                gaps.append(f"{lname}无可用数据，已按剩余层重新加权")
+                gaps.append(f"{lname}无可用数据，已按其余层重新加权")
+        if s["hk_code"] and flraw.get("sb_series") is None:
+            gaps.append("无港股通数据（可能不在港股通名单内）")
         if s["hk_code"] and flraw.get("short_series") is not None and len(flraw["short_series"]) < 20:
             gaps.append(f"沽空历史仅 {len(flraw['short_series'])} 天，满 20 天后计入")
         if not s["hk_code"]:
-            gaps.append("美股无港股通数据，资金面仅用沽空占流通股")
+            gaps.append("纯美股，无港股通数据，资金面仅用沽空占流通股")
         if cons.get("eps_fy1") is not None and cons["eps_fy1"] <= 0:
             gaps.append("下一财年预期仍亏损，PE 类因子不适用")
         if not cons.get("eps_fy1") and not DEMO:
-            gaps.append("Yahoo 无该股一致预期，基本面只用到可得部分")
-        if traw.get("trend_checks", 5) < 5:
-            gaps.append("上市时间较短，均线结构只用部分条件")
+            gaps.append("Yahoo 无该股 EPS 一致预期，基本面只用到可得部分")
+        if traw.get("ma_checks", 8) < 8:
+            gaps.append("上市时间较短，均线和周线只用部分条件")
 
         ma = traw["ma"]
-        chart = pd.DataFrame(
-            {"close": px["close"], "ma20": ma[20], "ma60": ma[60], "ma120": ma[120]}
-        ).iloc[-250:]
+        dif, dea, hist = traw["macd_series"]
+        chart = pd.DataFrame({"close": px["close"], "ma20": ma[20], "ma60": ma[60], "ma120": ma[120],
+                              "ma250": ma[250], "dif": dif, "dea": dea, "hist": hist}).iloc[-250:]
         c = px["close"]
+        cons_ccy = cons.get("px_ccy") or ("HKD" if s["cons_code"].endswith(".HK") else "USD")
         out_stocks.append(
             {
                 "code": s["code"],
                 "name": s["name"],
+                "sector": s["sector"],
                 "hk_code": s["hk_code"],
+                "cons_code": s["cons_code"],
                 "benchmark": s["benchmark"],
                 "as_of": as_of.isoformat(),
                 "price": round(price, 3),
-                "currency": cons.get("px_ccy") or ("HKD" if s["code"].endswith(".HK") else "USD"),
+                "currency": "HKD" if s["code"].endswith(".HK") else "USD",
                 "chg_1d": round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2),
                 "chg_20d": round((c.iloc[-1] / c.iloc[-21] - 1) * 100, 2) if len(c) > 21 else None,
                 "pe_fy1": round(fraw["pe_fy1"], 1) if fraw.get("pe_fy1") else None,
                 "pe_5y_avg": s.get("pe_5y_avg"),
                 "tp_mean": round(cons["tp_mean"], 2) if cons.get("tp_mean") else None,
+                "cons_price": round(cons_price, 2) if cons_price else None,
+                "cons_ccy": cons_ccy,
                 "n_analysts": cons.get("n_analysts"),
                 "next_earnings": cons.get("next_earnings"),
                 "score": comp,
                 "signal": signal,
                 "layers": layers,
                 "reason": reason_text(layers),
-                "watch": watch_text(px, ma, cons.get("next_earnings"), as_of),
+                "watch": watch_text(px, traw, cons.get("next_earnings"), as_of),
                 "gaps": gaps,
-                "chart": {
-                    "dates": [d.strftime("%Y-%m-%d") for d in chart.index],
-                    **{
-                        k: [None if pd.isna(v) else round(float(v), 3) for v in chart[k].values]
-                        for k in ("close", "ma20", "ma60", "ma120")
-                    },
-                },
+                "chart": {"dates": [d.strftime("%Y-%m-%d") for d in chart.index],
+                          **{k: rnd(chart[k], 4 if k in ("dif", "dea", "hist") else 3) for k in chart.columns}},
                 "southbound": series_out(flraw.get("sb_series"), 120),
                 "short_ratio": series_out(flraw.get("short_series"), 120, 2),
             }
         )
-        # 一致预期快照：自建历史，以后可直接算任意区间的修正
-        if not DEMO:
-            merge_csv(
-                DATA / "consensus_history.csv",
-                pd.DataFrame(
-                    [
-                        {
-                            "date": as_of.isoformat(),
-                            "code": s["code"],
-                            "eps_fy1": cons.get("eps_fy1"),
-                            "tp_mean": cons.get("tp_mean"),
-                            "n_analysts": cons.get("n_analysts"),
-                        }
-                    ]
-                ),
-                ["code", "date"],
-            )
+        cons_rows.append({"date": as_of.isoformat(), "code": s["cons_code"], "eps_fy1": cons.get("eps_fy1"),
+                          "tp_mean": cons.get("tp_mean"), "n_analysts": cons.get("n_analysts")})
+
+    # 一致预期快照：自建历史，以后可直接算任意区间的修正
+    if cons_rows and not DEMO:
+        merge_csv(DATA / "consensus_history.csv", pd.DataFrame(cons_rows), ["code", "date"])
 
     # ---------- 分数历史 ----------
     hist_rows = [
-        {
-            "date": st["as_of"],
-            "code": st["code"],
-            "score": st["score"],
-            "fundamental": st["layers"]["fundamental"]["score"],
-            "technical": st["layers"]["technical"]["score"],
-            "flow": st["layers"]["flow"]["score"],
-        }
+        {"date": st["as_of"], "code": st["code"], "score": st["score"],
+         "fundamental": st["layers"]["fundamental"]["score"],
+         "technical": st["layers"]["technical"]["score"], "flow": st["layers"]["flow"]["score"]}
         for st in out_stocks
     ]
     hist = merge_csv(DATA / "scores_history.csv", pd.DataFrame(hist_rows), ["code", "date"]) if hist_rows else None
@@ -823,21 +1053,23 @@ def main():
             st["score_history"] = {"dates": list(h["date"]), "values": [num(v) for v in h["score"]]}
 
     out_stocks.sort(key=lambda x: -(x["score"] if x["score"] is not None else -1))
+    fdefs = []
+    for k, l, lab, _, kind in FACTOR_DEFS:
+        b = cfg["factors"].get(k, {}) or {}
+        fdefs.append({"key": k, "layer": l, "label": lab, "kind": kind, "bad": b.get("bad"),
+                      "good": b.get("good"), "w": b.get("w", 1)})
     result = {
         "demo": DEMO,
         "updated_at": now.strftime("%Y-%m-%d %H:%M"),
         "as_of": max(as_of_dates).isoformat() if as_of_dates else None,
         "weights": cfg["weights"],
         "signal": cfg["signal"],
-        "factor_defs": [
-            {"key": k, "layer": l, "label": lab, "bad": cfg["factors"].get(k, {}).get("bad"),
-             "good": cfg["factors"].get(k, {}).get("good")}
-            for k, l, lab, _, _ in FACTOR_DEFS
-        ],
+        "sectors": sorted({st["sector"] for st in out_stocks}),
+        "factor_defs": fdefs,
         "stocks": out_stocks,
         "warnings": WARNINGS,
     }
-    (DATA / "latest.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    (DATA / "latest.json").write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"完成：{len(out_stocks)} 只股票，{len(WARNINGS)} 条提示 → data/latest.json")
 
 
