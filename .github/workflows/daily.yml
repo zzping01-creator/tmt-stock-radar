@@ -70,4 +70,11 @@ jobs:
         with:
           path: "."
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub 偶尔刚上传的页面包还查不到，等一会儿再部署一次
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
