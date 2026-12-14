@@ -8,11 +8,11 @@
     {id:"southbound", name:"港股通", href:"southbound.html"},
     {id:"revisions", name:"预期修正", href:"revisions.html"},
     {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
-    {id:"ccass", name:"CCASS 大户", soon:"第二期"},
-    {id:"crowding", name:"拥挤度", soon:"第二期"},
-    {id:"etf", name:"ETF 资金", soon:"第二期"},
-    {id:"verify", name:"信号验证", soon:"第三期"},
-    {id:"private", name:"私有情报", soon:"第三期", lock:true}
+    {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
+    {id:"crowding", name:"拥挤度", href:"crowding.html"},
+    {id:"etf", name:"ETF 资金", href:"etf.html"},
+    {id:"verify", name:"信号验证", href:"verify.html"},
+    {id:"private", name:"私有情报", soon:"需私有部署", lock:true}
   ];
 
   function el(tag, attrs, text){

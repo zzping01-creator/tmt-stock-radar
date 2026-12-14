@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>信号验证 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+
+  <section class="sec">
+    <div class="sec-h"><h1>信号验证</h1><span class="sub">打分到底有没有用：因子值与之后相对收益的秩相关（IC）</span><span class="right" id="dt"></span></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="lead" id="lead" style="margin-top:8px"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>合成得分五分组</h2><span class="right">未来 20 日相对收益，%</span></div>
+      <div id="quint"></div>
+      <div class="note" style="margin-top:6px">每个采样日把股票按"技术面 + 资金面"合成得分分成五组，Q5 = 得分最高的 20%。相对收益 = 个股收益 − 当日股票池平均。</div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>20 日 IC 走势</h2><span class="right">每 5 个交易日一个点</span></div>
+      <div class="chart" id="icchart"></div>
+      <div id="iclg"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>分因子 IC</h2><span class="sub">IC 均值 &gt; 0 表示得分高的股票之后跑赢；|t| &gt; 2 视为统计显著；表头可排序</span></div>
+    <div id="tbl"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>实盘跟踪</h2><span class="sub">每日存档的综合分（含基本面）与之后 5 日相对收益</span></div>
+    <div id="live"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note" id="note"></div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, C=Z.C;
+  function kpi(K,l,v,s,c){ var x=el("div",{cls:"kpi"}); x.appendChild(el("span",{cls:"k"},l)); var vv=el("span",{cls:"v"},v); if(c) vv.style.color=c; x.appendChild(vv); x.appendChild(el("span",{cls:"s"},s)); K.appendChild(x); }
+  function fail(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); }
+
+  Z.header("verify");
+  Z.foot("回测用现有打分代码在历史数据上重算，不含未来信息；样本为 47 只股票，截面小，结论仅供参考。");
+  function ic(v){ return Z.isNum(v)?Z.span(Z.sgn(v,3),"num "+Z.cls(v)):"—"; }
+  function tcell(st){ if(!st) return "—"; var s=Z.span(Z.sgn(st.t,1),"num"); if(Math.abs(st.t)>=2){ s.style.fontWeight="700"; s.style.color=st.t>0?C.RED:C.INK; } return s; }
+  Z.load("data/verify.json").then(function(d){
+    Z.setMeta({updated:d.generated_at});
+    document.getElementById("dt").textContent="回测区间 "+d.period[0]+" 至 "+d.period[1];
+    var get=function(k){ return d.results.filter(function(x){return x.key===k;})[0]||{}; };
+    var cb=get("combo"), te=get("technical"), fl=get("flow");
+    var K=document.getElementById("kpis");
+    function k20(r,l){ var s=r.ic20; kpi(K,l+" · 20日 IC", s?Z.sgn(s.mean,3):"—", s?("IR "+s.ir+" · t "+s.t+" · 胜率 "+s.hit+"%"):"样本不足", s&&s.mean>0?C.RED:null); }
+    k20(cb,"合成"); k20(te,"技术面"); k20(fl,"资金面");
+    kpi(K,"样本", String(d.n_dates), "个采样日 · "+d.n_obs+" 个观测");
+    // 结论句
+    var parts=[], good=[], bad=[];
+    d.results.filter(function(x){return x.kind==="因子" && x.ic20;}).forEach(function(x){ if(x.ic20.t>=2) good.push(x.label); if(x.ic20.t<=-2) bad.push(x.label); });
+    if(cb.ic20) parts.push("技术面 + 资金面合成得分过去一年的 20 日 IC 为 "+Z.sgn(cb.ic20.mean,3)+(Math.abs(cb.ic20.t)>=2?"（显著）":"（不显著）"));
+    if(good.length) parts.push("显著正向的因子："+good.join("、"));
+    if(bad.length) parts.push("显著反向的因子："+bad.join("、")+"，说明在这个股票池里这些信号更像反转而非动量，可考虑降权或反向使用");
+    document.getElementById("lead").textContent=parts.join("；")+"。";
+    // 五分组
+    var q=d.quintiles||[];
+    Z.bars(document.getElementById("quint"), q.map(function(x){return {name:"Q"+x.q+(x.q===5?" 得分最高":(x.q===1?" 得分最低":"")),value:x.rel20};}), function(v){return Z.sgn(v,2,"%");});
+    // IC 走势
+    var s=d.ic_series||{}, base=s.combo||s.technical;
+    if(base){
+      Z.chart(document.getElementById("icchart"), base.dates, [
+        {label:"合成",values:(s.combo||{}).values||[],color:C.RED,width:1.8},
+        {label:"技术面",values:(s.technical||{}).values||[],color:C.INK,width:1},
+        {label:"资金面",values:(s.flow||{}).values||[],color:C.G3,width:1}], {refs:[0]});
+      document.getElementById("iclg").appendChild(Z.legend([["合成",C.RED],["技术面",C.INK],["资金面",C.G3]]));
+    }
+    Z.table(document.getElementById("tbl"),[
+      {key:"label",label:"因子",left:true,fmt:function(r){ return r.kind==="因子"?r.label:el("b",null,r.label); }},
+      {key:"kind",label:"层级",fmt:function(r){return el("span",{cls:"tag"+(r.kind==="合成"?" red":"")},r.kind);}},
+      {key:"ic5",label:"5日 IC",sort:function(r){return r.ic5&&r.ic5.mean;},fmt:function(r){return ic(r.ic5&&r.ic5.mean);}},
+      {key:"ic20",label:"20日 IC",sort:function(r){return r.ic20&&r.ic20.mean;},fmt:function(r){return ic(r.ic20&&r.ic20.mean);}},
+      {key:"ir",label:"20日 IR",cls:"num",sort:function(r){return r.ic20&&r.ic20.ir;},fmt:function(r){return r.ic20?Z.sgn(r.ic20.ir,2):"—";}},
+      {key:"t",label:"t 值",sort:function(r){return r.ic20&&r.ic20.t;},fmt:function(r){return tcell(r.ic20);}},
+      {key:"hit",label:"IC>0 占比",cls:"num",sort:function(r){return r.ic20&&r.ic20.hit;},fmt:function(r){return r.ic20?r.ic20.hit+"%":"—";}},
+      {key:"n",label:"期数",cls:"num",fmt:function(r){return r.ic20?String(r.ic20.n):"—";}}
+    ], d.results, {});
+    var L=document.getElementById("live"), lv=d.live;
+    if(lv && lv.ic5) L.appendChild(el("div",{cls:"lead"},"实盘 "+lv.days+" 天，可评估 "+lv.n_eval+" 天：综合分 5 日 IC "+Z.sgn(lv.ic5.mean,3)+"，IR "+lv.ic5.ir+"，t "+lv.ic5.t+"，胜率 "+lv.ic5.hit+"%。"));
+    else L.appendChild(el("div",{cls:"placeholder"},"实盘存档 "+((lv&&lv.days)||0)+" 天。存档满 10 天后开始计算（每个存档日需要之后 5 个交易日的收益），约 60 天后结论才有参考意义。"));
+    document.getElementById("note").textContent=d.note+" 方法：在过去约一年里每 5 个交易日取一个截面，用当时可得的行情和港股通数据重算每只股票的技术面、资金面得分，计算与之后 5 日 / 20 日相对收益的 Spearman 秩相关（IC）。IR = IC 均值 ÷ 标准差；t = IR × √期数。20 日收益的相邻样本有重叠，t 值会偏高，判断时宜从严。沽空因子没有可回溯的历史，暂不参与回测。";
+  }).catch(fail);
+
+})();
+</script>
+</body>
+</html>

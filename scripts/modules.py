@@ -586,7 +586,8 @@ def build_calendar(cfg, latest, earn=None, ap_on=False):
 # ============================================================
 # 4. 首页汇总
 # ============================================================
-def build_home(cfg, latest, sbm, rev, cal):
+def build_home(cfg, latest, sbm, rev, cal, ext=None):
+    ext = ext or {}
     print("== 首页")
     stocks = (latest or {}).get("stocks", [])
     sig = (latest or {}).get("signal", {"positive": 65, "cautious": 40})
@@ -647,6 +648,14 @@ def build_home(cfg, latest, sbm, rev, cal):
             c7 = cal["counts7"]
             bits = [f"{cal['types'][k]} {v}" for k, v in c7.items() if v]
             parts.append(f"未来 7 天有 {n7} 项事件（" + "、".join(bits) + "）")
+    cr = ext.get("crowding")
+    if cr and cr.get("subs"):
+        hot = [x["sub"] for x in cr["subs"] if (x.get("pctile") or 0) >= 85][:3]
+        if hot:
+            parts.append("、".join(hot) + " 成交占比处于一年高位，拥挤度偏高")
+    cc = ext.get("ccass")
+    if cc and cc.get("anomalies"):
+        parts.append(f"CCASS 发现 {len(cc['anomalies'])} 条大户异动")
     summary = "；".join(parts) + "。" if parts else "数据积累中。"
 
     out = {
@@ -668,6 +677,13 @@ def build_home(cfg, latest, sbm, rev, cal):
         "catalysts": [e for e in (cal or {}).get("events", []) if 0 <= e["days"] <= 14][:8],
         "sb_watch": [{"name": r["name"], "flow5": r["flow5"]} for r in uni if r.get("flow5") is not None],
         "weights": (latest or {}).get("weights"),
+        "crowding": cr and {"subs": [{"sub": x["sub"], "pctile": x["pctile"], "share": x["share"]} for x in cr["subs"][:8]],
+                            "universe": {k: cr["universe"][k] for k in ("turn20", "pctile")}},
+        "etf": ext.get("etf") and [{k: x.get(k) for k in ("code", "name", "market", "ccy", "flow1", "flow5", "ret5", "aum", "shares_days")}
+                                   for x in ext["etf"]["rows"]],
+        "verify": ext.get("verify") and {"combo20": next((x["ic20"] for x in ext["verify"]["results"] if x["key"] == "combo"), None),
+                                         "live": ext["verify"].get("live"), "period": ext["verify"].get("period")},
+        "ccass_n": len(cc["anomalies"]) if cc else None,
         "warnings": ((latest or {}).get("warnings") or []) + WARN,
     }
     write_json("home.json", out)
@@ -699,7 +715,17 @@ def main():
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             warn(f"{name}模块生成失败：{e}")
-    build_home(cfg, latest, sbm, rev, cal)
+    ext = {}
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import modules_ext as E
+        E.OFFLINE = OFFLINE
+        ext = E.run_all(cfg, sbm)
+        WARN.extend(E.WARN)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        warn(f"扩展模块失败：{e}")
+    build_home(cfg, latest, sbm, rev, cal, ext)
     print(f"完成，{len(WARN)} 条提示")
 
 

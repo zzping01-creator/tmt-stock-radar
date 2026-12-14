@@ -39,12 +39,12 @@
       <div id="sbw"></div>
     </div>
     <div class="sec">
-      <div class="sec-h"><h2>ETF 资金</h2><span class="right">第二期</span></div>
-      <div class="placeholder">港股 ETF（盈富、恒生科技 ETF 等）份额变化<br>美股中概 ETF（KWEB、FXI、MCHI）申赎<br>第二期上线</div>
+      <div class="sec-h"><h2>ETF 资金</h2><a class="right" href="etf.html" id="etfunit">近 5 日 →</a></div>
+      <div id="etfbox"></div>
     </div>
     <div class="sec">
-      <div class="sec-h"><h2>拥挤度 · 子行业</h2><span class="right">第二期</span></div>
-      <div class="placeholder">子行业成交占比的一年分位<br>个股换手率分位、卖方关注度<br>第二期上线</div>
+      <div class="sec-h"><h2>拥挤度 · 子行业</h2><a class="right" href="crowding.html">成交占比一年分位 →</a></div>
+      <div id="crbox"></div>
     </div>
   </section>
 </main>
@@ -79,7 +79,9 @@
     else kpi("南向今日净买入", v("—"), "数据暂未获取");
     if(k.revisions){ kpi("EPS 预期 30 天修正", v(String(k.revisions.up), "上修 / "+k.revisions.down+" 下修"), "下一财年 · 共 "+k.revisions.n+" 只"); }
     if(k.catalysts7){ var c=k.catalysts7, bits=[]; for(var t in c.counts){ if(c.counts[t]) bits.push(c.types[t]+" "+c.counts[t]); } kpi("7 日内催化剂", v(String(c.n), "项"), bits.join(" · ")||"无"); }
-    kpi("打分有效性（20 日 IC）", v("—", null, "#999"), "数据积累中 · "+k.ic_days+" / 60 天");
+    var vf=d.verify;
+    if(vf && vf.combo20){ var ic=vf.combo20.mean; kpi("技术+资金 20 日 IC", v(Z.sgn(ic,3), null, ic>0?"#800000":"#111"), "历史回测 · t="+vf.combo20.t+" · 实盘积累 "+((vf.live&&vf.live.days)||0)+" 天"); }
+    else kpi("打分有效性（20 日 IC）", v("—", null, "#999"), "数据积累中 · "+k.ic_days+" / 60 天");
 
     // 打分表
     var rows=(d.top||[]).slice(); if(d.n_mid) rows.push({mid:d.n_mid}); rows=rows.concat(d.bottom||[]);
@@ -128,6 +130,24 @@
       if(items.length) Z.bars(box, items, function(v){ return Z.sgn(v,1); });
       else box.appendChild(el("div",{cls:"placeholder"},"近 5 日自选股港股通持股没有明显变化"));
     }
+    // ETF
+    var eb=document.getElementById("etfbox");
+    var fk="flow5"; var er=(d.etf||[]).filter(function(x){return Z.isNum(x.flow5);});
+    if(!er.length){ fk="flow1"; er=(d.etf||[]).filter(function(x){return Z.isNum(x.flow1);}); document.getElementById("etfunit").textContent="近 1 日（5 日数据积累中）→"; }
+    if(er.length){
+      var hk=er.filter(function(x){return x.market==="港股";}), us=er.filter(function(x){return x.market==="美股";});
+      var items=[]; hk.forEach(function(x){ items.push({name:x.name,value:x[fk]}); }); if(hk.length&&us.length) items.push({sep:true}); us.forEach(function(x){ items.push({name:x.name,value:x[fk]}); });
+      Z.bars(eb, items, function(v){return Z.sgn(v,2);});
+      eb.appendChild(el("div",{cls:"note",style:"margin-top:4px"},"港股单位亿港元，美股单位亿美元"));
+    } else if((d.etf||[]).length){
+      eb.appendChild(el("div",{cls:"placeholder"},"份额历史积累中，满 2 个交易日后显示申赎"));
+    } else eb.appendChild(el("div",{cls:"placeholder"},"ETF 数据暂未获取"));
+    // 拥挤度
+    var cb=document.getElementById("crbox");
+    if(d.crowding && d.crowding.subs.length){
+      Z.bars(cb, d.crowding.subs.slice(0,7).map(function(x){return {name:x.sub,value:x.pctile};}), function(v){return Z.isNum(v)?String(v):"—";});
+      cb.appendChild(el("div",{cls:"note",style:"margin-top:4px"},"自选股池合计 20 日日均成交 "+Z.f(d.crowding.universe.turn20,0)+" 亿港元，处于一年 "+d.crowding.universe.pctile+" 分位"));
+    } else cb.appendChild(el("div",{cls:"placeholder"},"拥挤度数据暂未生成"));
   }).catch(function(e){ document.getElementById("summary").textContent="数据加载失败："+e.message; });
 })();
 </script>
