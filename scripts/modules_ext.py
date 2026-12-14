@@ -98,13 +98,21 @@ def ccass_name(name):
     return "某中资机构" if MASK.search(name or "") else (name or "")
 
 
-_VS = {}
+import threading
+_TL = threading.local()
+
+
+def _vs():
+    if not hasattr(_TL, "vs"):
+        _TL.vs = {}
+    return _TL.vs
 
 
 def ccass_fetch(sess, hk_code, day):
     """港交所 CCASS 持股查询，返回参与者列表。表单隐藏字段复用上一次返回页面里的。"""
     from bs4 import BeautifulSoup
 
+    _VS = _vs()
     if not _VS.get("__VIEWSTATE"):
         g = sess.get(CCASS_URL, headers=UA, timeout=(8, 20))
         soup = BeautifulSoup(g.text, "lxml")
@@ -112,12 +120,10 @@ def ccass_fetch(sess, hk_code, day):
             el = soup.find("input", {"name": k})
             _VS[k] = el.get("value", "") if el else ""
 
-    def v(name):
-        return _VS.get(name, "")
+    VS = _vs()
 
     def v(name):
-        el = soup.find("input", {"name": name})
-        return el.get("value", "") if el else ""
+        return VS.get(name, "")
 
     form = {
         "__EVENTTARGET": "btnSearch", "__EVENTARGUMENT": "",
@@ -131,7 +137,8 @@ def ccass_fetch(sess, hk_code, day):
     soup = BeautifulSoup(p.text, "lxml")
     for k in ("__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"):
         el = soup.find("input", {"name": k})
-        _VS[k] = el.get("value", "") if el else ""
+        if el is not None:
+            _VS[k] = el.get("value", "")
     rows = []
 
     def cell(tr, key):
@@ -178,40 +185,58 @@ def build_ccass(cfg):
     want = [latest]
     if len(days) > 21:
         want += [days[-2], days[-6], days[-21]]
-    sess = requests.Session()
-    fetched, fails, t0 = 0, 0, time.time()
-    budget = float(cfg.get("ccass_budget_sec", 420))  # 每次运行最多花在 CCASS 上的时间，没抓完的下次接着抓
-    stop = False
-    for s in stocks:
-        hk = str(s["hk_code"]).zfill(5)
-        p = hist_dir / f"{hk}.csv"
-        old = pd.read_csv(p, dtype={"pid": str}) if p.exists() else pd.DataFrame(columns=["date", "pid", "name", "shares", "pct"])
-        have = set(old["date"].astype(str))
-        need = [d for d in want if d.isoformat() not in have]
-        if OFFLINE or not need or stop:
-            continue
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    t0 = time.time()
+    budget = float(cfg.get("ccass_budget_sec", 480))  # 每次运行最多花在 CCASS 上的时间，没抓完的下次接着抓
+    olds, tasks = {}, []
+    for k, d in enumerate(want):  # 先抓最新日期（所有股票），再补历史日期
+        for s in stocks:
+            hk = str(s["hk_code"]).zfill(5)
+            if hk not in olds:
+                p = hist_dir / f"{hk}.csv"
+                olds[hk] = pd.read_csv(p, dtype={"pid": str}) if p.exists() else pd.DataFrame(columns=["date", "pid", "name", "shares", "pct"])
+            if d.isoformat() not in set(olds[hk]["date"].astype(str)):
+                tasks.append((s, hk, d))
+    state = {"fails": 0, "stop": False, "ok": 0}
+    lock = threading.Lock()
+
+    def work(t):
+        s, hk, d = t
+        if state["stop"] or time.time() - t0 > budget:
+            return t, None
+        if not hasattr(_TL, "sess"):
+            _TL.sess = requests.Session()
+        try:
+            rows = ccass_fetch(_TL.sess, hk, d)
+            with lock:
+                state["fails"] = 0
+                state["ok"] += 1
+            return t, rows
+        except Exception as e:  # noqa: BLE001
+            _vs().clear()
+            with lock:
+                state["fails"] += 1
+                if state["fails"] >= 8:
+                    state["stop"] = True
+            print(f"  {s['name']} {d}: CCASS 抓取失败 {str(e)[:80]}", flush=True)
+            return t, None
+
+    got = {}
+    if not OFFLINE and tasks:
+        with ThreadPoolExecutor(max_workers=int(cfg.get("ccass_workers", 4))) as ex:
+            for fut in as_completed([ex.submit(work, t) for t in tasks]):
+                (s, hk, d), rows = fut.result()
+                if rows:
+                    got.setdefault(hk, []).append((d, rows))
+        if state["stop"]:
+            warn("CCASS：港交所连续多次请求失败，本次提前结束")
+        left = len(tasks) - state["ok"]
+        if left and time.time() - t0 > budget:
+            print(f"  CCASS 达到时间上限 {budget:.0f} 秒，还有 {left} 个请求下次运行再抓")
+    for hk, lst in got.items():
         new = []
-        for d in need:
-            if time.time() - t0 > budget:
-                print(f"  CCASS 达到时间上限 {budget:.0f} 秒，剩余的下次运行再抓")
-                stop = True
-                break
-            try:
-                rows = ccass_fetch(sess, hk, d)
-                fetched += 1
-                fails = 0
-                time.sleep(0.5)
-            except Exception as e:  # noqa: BLE001
-                fails += 1
-                _VS.clear()
-                print(f"  {s['name']} {d}: CCASS 抓取失败 {str(e)[:80]}", flush=True)
-                if fails >= 4:
-                    warn("CCASS：港交所连续 4 次请求失败，本次跳过")
-                    stop = True
-                    break
-                continue
-            if not rows:
-                continue
+        for d, rows in lst:
             rows.sort(key=lambda x: -x["shares"])
             top = rows[:40]
             # 其余参与者合并成一行，保证分类汇总完整
@@ -222,10 +247,10 @@ def build_ccass(cfg):
                             "pct": sum(x["pct"] for x in grp)})
             for x in top:
                 new.append({"date": d.isoformat(), **x})
-        if new:
-            df = pd.concat([old, pd.DataFrame(new)], ignore_index=True).drop_duplicates(["date", "pid"], keep="last")
-            keep = sorted(df["date"].astype(str).unique())[-130:]
-            df[df["date"].astype(str).isin(keep)].to_csv(p, index=False)
+        df = pd.concat([olds[hk], pd.DataFrame(new)], ignore_index=True).drop_duplicates(["date", "pid"], keep="last")
+        keep = sorted(df["date"].astype(str).unique())[-130:]
+        df[df["date"].astype(str).isin(keep)].to_csv(hist_dir / f"{hk}.csv", index=False)
+    fetched = state["ok"]
     print(f"  CCASS 请求 {fetched} 次，用时 {time.time() - t0:.0f} 秒", flush=True)
 
     out = {"generated_at": now_str(), "date": latest.isoformat(), "stocks": [], "anomalies": [], "cats": [c for c, _ in CATS] + ["其他"]}
@@ -457,6 +482,11 @@ def build_etf(cfg):
         elif len(sn.dropna(subset=["shares"])) >= 2:
             s2 = sn.dropna(subset=["shares"])
             sh_series = pd.Series(s2["shares"].values, index=pd.to_datetime(s2["date"]))
+        elif len(sn.dropna(subset=["aum", "price"])) >= 2:
+            # Yahoo 多数 ETF 不给份额，用 规模 ÷ 单位净值 推算份额（规模更新有滞后时会集中体现在某一天）
+            s2 = sn.dropna(subset=["aum", "price"])
+            s2 = s2[s2["price"] > 0]
+            sh_series = pd.Series((s2["aum"] / s2["price"]).values, index=pd.to_datetime(s2["date"]))
         flows = {}
         flow_series = None
         ccy = "港元" if mkt == "港股" else "美元"
@@ -481,6 +511,7 @@ def build_etf(cfg):
         rows.append({"code": code, "name": name, "market": mkt, "index": idx, "ccy": ccy,
                      "aum": r((num(last["aum"]) or 0) / 1e8, 1) if last is not None and num(last["aum"]) else None,
                      "shares_days": int(len(sh_series)) if sh_series is not None else 0,
+                     "basis": None if sh_series is None else ("份额" if (code in backfill or len(sn.dropna(subset=["shares"])) >= 2) else "规模÷净值"),
                      **flows, **ret, "turn_pctile": vol_p,
                      "flow_series": None if flow_series is None else {
                          "dates": [d.strftime("%Y-%m-%d") for d in flow_series.index[-60:]],
