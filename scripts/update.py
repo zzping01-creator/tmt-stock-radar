@@ -308,6 +308,26 @@ def get_consensus(code):
         elif v:
             ed = v
     out["next_earnings"] = str(ed)[:10] if ed else None
+    # ---- 预期修正模块和催化剂日历用的补充字段 ----
+    r0 = _row(trend, "0y")
+    out["eps_fy0"] = _col(r0, "current")
+    out["eps_fy0_30d"] = _col(r0, "30daysAgo")
+    out["eps_fy0_90d"] = _col(r0, "90daysAgo")
+    r = _row(revs, "+1y")
+    out["up7"] = _col(r, "upLast7days")
+    out["down7"] = _col(r, "downLast7Days", "downLast7days")
+    out["rev_fy1"] = _col(_row(rev_est, "+1y"), "avg")
+    if isinstance(tps, dict):
+        out["tp_high"] = num(tps.get("high"))
+        out["tp_low"] = num(tps.get("low"))
+    out["rec_mean"] = num(info.get("recommendationMean"))
+    out["rec_key"] = info.get("recommendationKey")
+    ms = info.get("firstTradeDateMilliseconds") or (
+        info.get("firstTradeDateEpochUtc") * 1000 if info.get("firstTradeDateEpochUtc") else None)
+    out["listing_date"] = (datetime.fromtimestamp(ms / 1000, tz=HKT).strftime("%Y-%m-%d")
+                           if isinstance(ms, (int, float)) else None)
+    xd = cal.get("Ex-Dividend Date") if isinstance(cal, dict) else None
+    out["ex_dividend"] = str(xd)[:10] if xd else None
     return out
 
 
@@ -639,9 +659,16 @@ def technical_raw(px, bench):
 def fundamental_raw(cons, price, pe_5y, name=""):
     out = {}
     e, e30, e90 = cons.get("eps_fy1"), cons.get("eps_fy1_30d"), cons.get("eps_fy1_90d")
-    if e is not None and e30 not in (None, 0):
+    fx = cons.get("fx")
+    px_fin = price * fx if price and fx else None
+
+    def meaningful(old):
+        # EPS 接近 0（不到股价的 1%）时，百分比修正没有意义，不计分
+        return old not in (None, 0) and (px_fin is None or abs(old) / px_fin >= 0.01)
+
+    if e is not None and meaningful(e30):
         out["eps_rev_30d"] = (e - e30) / abs(e30) * 100
-    if e is not None and e90 not in (None, 0):
+    if e is not None and meaningful(e90):
         out["eps_rev_90d"] = (e - e90) / abs(e90) * 100
     n, up, dn = cons.get("n_analysts"), cons.get("up30"), cons.get("down30")
     if n and up is not None and dn is not None:
@@ -653,10 +680,9 @@ def fundamental_raw(cons, price, pe_5y, name=""):
             out["tp_upside"] = u
         else:
             warn(f"{name} 一致目标价空间 {u:.0f}% 超出 ±150%，已剔除（可能是目标价未更新或口径问题）")
-    fx = cons.get("fx")
     if e and e > 0 and price and fx:
         pe = price * fx / e
-        if 0 < pe < 200:
+        if 2 <= pe < 200:  # 低于 2 倍多半是 Yahoo 数据单位错误
             out["pe_fy1"] = pe
             if pe_5y:
                 out["pe_vs_5y"] = (pe / pe_5y - 1) * 100
@@ -867,6 +893,15 @@ def demo_inputs(stocks):
             "short_float": float(rng.uniform(1, 9)),
             "next_earnings": (datetime.now(HKT).date() + timedelta(days=int(rng.integers(10, 90)))).isoformat(),
         }
+        cc.update({
+            "eps_fy0": eps * 0.85, "eps_fy0_30d": eps * 0.85 / (1 + rng.normal(0, 0.02)),
+            "eps_fy0_90d": eps * 0.85 / (1 + rng.normal(0, 0.05)),
+            "up7": float(rng.integers(0, 4)), "down7": float(rng.integers(0, 3)),
+            "tp_high": cc["tp_mean"] * 1.3, "tp_low": cc["tp_mean"] * 0.75,
+            "rec_mean": float(rng.uniform(1.4, 3.0)), "rec_key": "buy",
+            "listing_date": (datetime.now(HKT).date() - timedelta(days=int(rng.integers(120, 3000)))).isoformat(),
+            "ex_dividend": None,
+        })
         if s["sector"] == "AI/科技":
             cc.update({"eps_fy1": -abs(eps), "rev_growth_fy1": float(rng.uniform(40, 200))})
         cons[s["code"]] = cc
@@ -1034,6 +1069,15 @@ def main():
         )
         cons_rows.append({"date": as_of.isoformat(), "code": s["cons_code"], "eps_fy1": cons.get("eps_fy1"),
                           "tp_mean": cons.get("tp_mean"), "n_analysts": cons.get("n_analysts")})
+
+    # 一致预期明细（预期修正模块、催化剂日历使用）
+    detail = {}
+    for s in stocks:
+        c = cons_all.get(s["code"], {})
+        detail[s["code"]] = {"name": s["name"], "sector": s["sector"], "cons_code": s["cons_code"],
+                             "hk_code": s["hk_code"],
+                             **c}
+    (DATA / "consensus_detail.json").write_text(json.dumps(detail, ensure_ascii=False, default=str), encoding="utf-8")
 
     # 一致预期快照：自建历史，以后可直接算任意区间的修正
     if cons_rows and not DEMO:

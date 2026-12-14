@@ -64,6 +64,11 @@ stocks:
   - {code: "9880.HK", name: "优必选", sector: "AI/科技", hk_code: "09880", benchmark: "3033.HK", pe_5y_avg: null}
   - {code: "2590.HK", name: "极智嘉", sector: "AI/科技", hk_code: "02590", benchmark: "3033.HK", pe_5y_avg: null}
 
+# ---------- 手动事件（显示在"催化剂与解禁"日历里，可留空） ----------
+# 每行一个：date 日期；title 标题；type 可选 earnings/lockup/index/connect/dividend/other；stock 股票名（可选）
+events:
+  # - {date: "2027-01-15", title: "腾讯 年度游戏发布会", type: "other", stock: "腾讯控股"}
+
 # ---------- 2. 三层权重（加起来等于 1） ----------
 weights:
   fundamental: 0.4   # 基本面：一致预期修正、目标价空间、估值、增速

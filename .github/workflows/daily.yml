@@ -4,10 +4,10 @@ on:
   schedule:
     - cron: "30 9 * * 1-5"    # 香港时间 周一至周五 17:30（港股收盘后）
     - cron: "30 23 * * 0-4"   # 香港时间 周一至周五 07:30（美股收盘、港股通数据更新后）
-  workflow_dispatch:
+  workflow_dispatch:           # 允许在 Actions 页面手动点 "Run workflow"
   push:
     branches: [main]
-    paths: ["index.html", "config.yaml", "scripts/**"]
+    paths: ["*.html", "assets/**", "config.yaml", "scripts/**", ".github/workflows/daily.yml"]
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -39,14 +39,27 @@ jobs:
       - name: Fetch data and score
         run: python scripts/update.py
 
+      - name: Build modules
+        continue-on-error: true
+        run: python scripts/modules.py
+
       - name: Save data to repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git diff --cached --quiet || git commit -m "data: $(TZ=Asia/Hong_Kong date +'%Y-%m-%d %H:%M')"
-          git pull --rebase --autostash || true
-          git push
+          cp -r data /tmp/data_new
+          ok=0
+          for i in 1 2 3; do
+            git add data
+            if git diff --cached --quiet; then ok=1; break; fi
+            git commit -q -m "data: $(TZ=Asia/Hong_Kong date +'%Y-%m-%d %H:%M')"
+            if git push; then ok=1; break; fi
+            echo "推送被拒（期间有其他提交），在最新版本上重新放入本次数据后重试（第 $i 次）"
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            rm -rf data && cp -r /tmp/data_new data
+          done
+          [ "$ok" = "1" ] || { echo "数据推送失败"; exit 1; }
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

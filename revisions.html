@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预期修正 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+
+  <section class="sec">
+    <div class="sec-h"><h1>一致预期修正</h1><span class="sub">下一财年 EPS 一致预期相对 7 / 30 / 90 天前的变化；两地上市的用美股 ADR 口径</span></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="sec">
+      <div class="sec-h"><h2>上修最多</h2><span class="right">EPS 30 天修正</span></div>
+      <div id="topup"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><h2>下修最多</h2><span class="right">EPS 30 天修正</span></div>
+      <div id="topdn"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>修正榜</h2><span class="sub">表头可排序</span></div>
+    <div class="chips" id="secchips"></div>
+    <div id="tbl"></div>
+    <div class="note">修正幅度 = (当前一致预期 − N 天前一致预期) ÷ |N 天前一致预期|。EPS 接近 0（不到股价 1%）或预期亏损时，百分比没有意义，显示"—"。上调/下调为近 30 天调高或调低预期的分析师人数；广度 = (上调 − 下调) ÷ 覆盖人数。目标价 30 天变化需要自建历史满 30 天后才会显示（当前已积累 <span id="hd">—</span> 天）。评级均值：1 = 强烈买入，5 = 卖出。</div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>分组汇总</h2></div>
+    <div id="sectors"></div>
+  </section>
+</main>
+
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, DATA=null, SECTOR="全部";
+  Z.header("revisions");
+  Z.foot("数据来源：Yahoo Finance 一致预期（EPS Trend、EPS Revisions、Analyst Price Targets）。覆盖券商数量少于专业终端，港股新股可能缺数据。");
+
+  function pc(v){ return Z.span(Z.sgn(v,1)+(Z.isNum(v)?"%":""), "num "+Z.cls(v)); }
+  function draw(){
+    var d=DATA, s=d.summary;
+    var K=document.getElementById("kpis"); K.innerHTML="";
+    function kpi(label,val,sub,color){ var x=el("div",{cls:"kpi"}); x.appendChild(el("span",{cls:"k"},label)); var v=el("span",{cls:"v"},val); if(color) v.style.color=color; x.appendChild(v); x.appendChild(el("span",{cls:"s"},sub)); K.appendChild(x); }
+    kpi("30 天上修", String(s.up), "只（修正 > +0.5%）", "#800000");
+    kpi("30 天下修", String(s.down), "只（修正 < −0.5%）", "#111");
+    kpi("基本持平", String(s.flat), "只（含无数据）");
+    var up=0, dn=0; d.rows.forEach(function(r){ up+=r.up30||0; dn+=r.down30||0; });
+    kpi("分析师调整人次", up+" / "+dn, "近 30 天 上调 / 下调");
+    kpi("修正广度", Z.sgn((up+dn)?(up-dn)/(up+dn)*100:null,0)+"%", "(上调 − 下调) ÷ 总调整");
+
+    var valid=d.rows.filter(function(r){return Z.isNum(r.fy1_30d);});
+    var su=valid.slice().sort(function(a,b){return b.fy1_30d-a.fy1_30d;}).filter(function(r){return r.fy1_30d>0;}).slice(0,8);
+    var sd=valid.slice().sort(function(a,b){return a.fy1_30d-b.fy1_30d;}).filter(function(r){return r.fy1_30d<0;}).slice(0,8);
+    Z.bars(document.getElementById("topup"), su.map(function(r){return {name:r.name,value:r.fy1_30d};}), function(v){return Z.sgn(v,1)+"%";});
+    Z.bars(document.getElementById("topdn"), sd.map(function(r){return {name:r.name,value:r.fy1_30d};}), function(v){return Z.sgn(v,1)+"%";});
+    if(!su.length) document.getElementById("topup").appendChild(el("div",{cls:"note"},"暂无上修"));
+    if(!sd.length) document.getElementById("topdn").appendChild(el("div",{cls:"note"},"暂无下修"));
+
+    var secs=["全部"]; d.rows.forEach(function(r){ if(secs.indexOf(r.sector)<0) secs.push(r.sector); });
+    var ch=document.getElementById("secchips"); ch.innerHTML=""; ch.appendChild(document.createTextNode("分组："));
+    secs.forEach(function(x){ var b=el("button",{cls:x===SECTOR?"on":""},x); b.addEventListener("click",function(){ SECTOR=x; draw(); }); ch.appendChild(b); });
+    var rows=d.rows.filter(function(r){ return SECTOR==="全部"||r.sector===SECTOR; });
+    Z.table(document.getElementById("tbl"), [
+      {key:"name",label:"股票",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.cons_code)); if(r.loss) s.appendChild(el("span",{cls:"tag",style:"margin-left:4px"},"预期亏损")); return s; }},
+      {key:"n",label:"覆盖",cls:"num",sort:function(r){return r.n;},fmt:function(r){return Z.isNum(r.n)?String(r.n):"—";}},
+      {key:"fy1_7d",label:"7天",sort:function(r){return r.fy1_7d;},fmt:function(r){return pc(r.fy1_7d);}},
+      {key:"fy1_30d",label:"30天",sort:function(r){return r.fy1_30d;},fmt:function(r){return pc(r.fy1_30d);}},
+      {key:"fy1_90d",label:"90天",sort:function(r){return r.fy1_90d;},fmt:function(r){return pc(r.fy1_90d);}},
+      {key:"fy0_30d",label:"本财年30天",title:"本财年 EPS 30 天修正",sort:function(r){return r.fy0_30d;},fmt:function(r){return pc(r.fy0_30d);}},
+      {key:"updn",label:"上调/下调",cls:"num",sort:function(r){return (r.up30||0)-(r.down30||0);},fmt:function(r){ return Z.isNum(r.up30)? (r.up30+" / "+r.down30):"—"; }},
+      {key:"breadth",label:"广度",sort:function(r){return r.breadth;},fmt:function(r){return pc(r.breadth);}},
+      {key:"tp",label:"目标价",cls:"num",fmt:function(r){ return Z.isNum(r.tp)? Z.f(r.tp,2)+" "+(r.tp_ccy||""):"—"; }},
+      {key:"tp_upside",label:"空间",sort:function(r){return r.tp_upside;},fmt:function(r){return pc(r.tp_upside);}},
+      {key:"tp_30d",label:"目标价30天",sort:function(r){return r.tp_30d;},fmt:function(r){return pc(r.tp_30d);}},
+      {key:"rev_growth",label:"收入增速",title:"下一财年收入一致预期增速",sort:function(r){return r.rev_growth;},fmt:function(r){return pc(r.rev_growth);}},
+      {key:"rec",label:"评级均值",cls:"num",sort:function(r){return Z.isNum(r.rec)?-r.rec:null;},fmt:function(r){return Z.f(r.rec,2);}},
+      {key:"signal",label:"打分",sort:function(r){return r.score;},fmt:function(r){ if(!r.signal) return "—"; var s=el("span"); s.appendChild(el("span",{cls:"num",style:"margin-right:6px"},Z.f(r.score))); s.appendChild(el("span",{cls:"sig "+Z.sigCls(r.signal)},r.signal)); return s; }}
+    ], rows, {sortKey:"fy1_30d", sortDir:-1});
+
+    document.getElementById("hd").textContent=d.history_days;
+    Z.table(document.getElementById("sectors"), [
+      {key:"sector",label:"分组",left:true,fmt:function(r){return r.sector;}},
+      {key:"n",label:"有效股票数",cls:"num",fmt:function(r){return String(r.n);}},
+      {key:"median30",label:"30天修正中位数",sort:function(r){return r.median30;},fmt:function(r){return pc(r.median30);}},
+      {key:"ud",label:"上调 / 下调人次",cls:"num",fmt:function(r){return r.up+" / "+r.down;}}
+    ], d.sectors, {sortKey:"median30"});
+  }
+
+  Z.load("data/revisions.json").then(function(d){ DATA=d; Z.setMeta({updated:d.generated_at}); draw(); })
+   .catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
+})();
+</script>
+</body>
+</html>
