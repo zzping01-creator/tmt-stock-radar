@@ -166,3 +166,34 @@ funds:
   top_a: 300
   hk_candidates: 150
   hk_threshold: 20
+
+# ---------- 5. 科技公司业绩日历（earnings.html） ----------
+# semiannual：只发中期 / 年度业绩的港股（推算间隔按半年）；其余自选股按季报处理
+# a_tech：额外跟踪的 A 股科技公司（同花顺 iFinD 提供实际披露日和交易所预约披露日）。代码用 .SH / .SZ
+earnings_calendar:
+  semiannual: ["9899.HK", "9911.HK", "6618.HK", "0241.HK", "1797.HK", "2400.HK", "0136.HK", "0772.HK", "0777.HK", "1896.HK",
+               "2513.HK", "0100.HK", "0020.HK", "9880.HK", "2590.HK"]
+  # 财年不在 12 月结束的公司（月份）。只在没有历史业绩日、按港交所截止日推算时用到
+  fiscal_year_end: {"9988.HK": 3, "0241.HK": 3, "1797.HK": 5, "9901.HK": 5, "TAL": 2}
+  a_tech:
+    - {code: "300308.SZ", name: "中际旭创", sub: "光模块"}
+    - {code: "300502.SZ", name: "新易盛", sub: "光模块"}
+    - {code: "601138.SH", name: "工业富联", sub: "AI 服务器"}
+    - {code: "000977.SZ", name: "浪潮信息", sub: "AI 服务器"}
+    - {code: "603019.SH", name: "中科曙光", sub: "AI 服务器"}
+    - {code: "688256.SH", name: "寒武纪", sub: "AI 芯片"}
+    - {code: "688041.SH", name: "海光信息", sub: "AI 芯片"}
+    - {code: "688981.SH", name: "中芯国际", sub: "晶圆代工"}
+    - {code: "688347.SH", name: "华虹公司", sub: "晶圆代工"}
+    - {code: "002371.SZ", name: "北方华创", sub: "半导体设备"}
+    - {code: "688008.SH", name: "澜起科技", sub: "芯片设计"}
+    - {code: "002463.SZ", name: "沪电股份", sub: "PCB"}
+    - {code: "300476.SZ", name: "胜宏科技", sub: "PCB"}
+    - {code: "002475.SZ", name: "立讯精密", sub: "消费电子"}
+    - {code: "002230.SZ", name: "科大讯飞", sub: "AI 应用"}
+    - {code: "688111.SH", name: "金山办公", sub: "软件"}
+    - {code: "300418.SZ", name: "昆仑万维", sub: "AI 应用"}
+    - {code: "002027.SZ", name: "分众传媒", sub: "传媒"}
+    - {code: "300413.SZ", name: "芒果超媒", sub: "传媒"}
+    - {code: "002555.SZ", name: "三七互娱", sub: "游戏"}
+    - {code: "002624.SZ", name: "完美世界", sub: "游戏"}

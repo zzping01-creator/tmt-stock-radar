@@ -6,6 +6,7 @@
   data/southbound_module.json  港股通分析
   data/revisions.json          预期修正榜
   data/calendar.json           催化剂与解禁日历
+  data/earnings_calendar.json  科技公司业绩日历（scripts/earnings_cal.py）
   data/home.json               首页汇总
 用法：python scripts/modules.py           （正常运行）
       python scripts/modules.py --offline （不联网，只用已保存的数据，测试用）
@@ -768,6 +769,12 @@ def main():
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         warn(f"扩展模块失败：{e}")
+    try:
+        import earnings_cal
+        earnings_cal.build(cfg, offline=OFFLINE)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        warn(f"业绩日历生成失败：{e}")
     build_home(cfg, latest, sbm, rev, cal, ext)
     print(f"完成，{len(WARN)} 条提示")
 

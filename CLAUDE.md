@@ -26,6 +26,7 @@ GitHub Actions（.github/workflows/daily.yml）
   │    ├─ modules_ext.py      CCASS、拥挤度（自选池）、ETF（港美）、信号验证
   │    ├─ market_ext.py       全市场拥挤度（A 股申万一级 / 港股通全体 / 标普500）、A 股 ETF 与国家队
   │    └─ alphapai_intel.py   Alpha派研报 / 点评 / 会议热度、评级与目标价变化、纪要、AI 简报
+  │    └─ earnings_cal.py     科技公司业绩日历（Alpha派 公告与业绩会 + iFinD A 股披露日 + 规则推算）
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
   └─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
@@ -41,7 +42,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 3. 页面与数据
 
-导航顺序（用户指定）：首页、自选股、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁）、Alpha派。
+导航顺序（用户指定）：首页、自选股、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历）、Alpha派。
 
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
@@ -55,10 +56,12 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
 | verify.html | verify.json | 历史回算 IC |
 | calendar.html | calendar.json、earnings_dates.json | Alpha派业绩日；规则推算解禁、季检等 |
+| earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注 |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 
 **已知限制**：
 - 东方财富 push2 接口对 GitHub IP 不通。
+- iFinD 业绩日期：`ths_regular_report_actual_dd_stock`（参数报告期如 2026-09-30）只有 A 股有值；问财"定期报告预计披露日期 YYYYMMDD"给 A 股预约披露日；港股、美股基本为空。港美业绩日只能靠 Alpha派 公告 / 业绩会，没有就推算。
 - iFinD 已试过、取不到的数据：港股一致预期、港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
 
 ## 4. 前端约定
@@ -92,3 +95,4 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] 港股一致预期改用 iFinD（等用户提供指标名：EPS FY1/FY2 一致预期、目标价、评级）
 - [ ] Alpha派正式启用（等用户确认；`scope` 改成 `full`，留意研值）
 - [ ] ETF 资金首页模块的 5 日数据还在积累
+- [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）
