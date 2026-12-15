@@ -156,3 +156,13 @@ etf_cn:
     - {code: "513330", name: "华夏恒生互联网ETF", index: "恒生互联网"}
     - {code: "159920", name: "华夏恒生ETF", index: "恒生指数"}
     - {code: "513090", name: "易方达香港证券ETF", index: "香港证券"}
+
+# 13F 机构持仓（SEC EDGAR）：留空用默认名单（约 45 家对冲基金 / 长线机构）；可写 managers: [{name: "Tiger Global Management", cik: 1167483}, ...]
+holdings_13f:
+  quarters: 12
+
+# 公募基金持仓（天天基金季报前十大）：A股主动权益规模前 top_a + 港股相关候选 hk_candidates，港股占净值 ≥ hk_threshold% 记为港股重仓
+funds:
+  top_a: 300
+  hk_candidates: 150
+  hk_threshold: 20

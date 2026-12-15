@@ -12,7 +12,9 @@
       {id:"southbound", name:"港股通", href:"southbound.html"},
       {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
       {id:"etf", name:"ETF 资金", href:"etf.html"},
-      {id:"crowding", name:"拥挤度", href:"crowding.html"}]},
+      {id:"crowding", name:"拥挤度", href:"crowding.html"},
+      {id:"f13", name:"13F 机构持仓", href:"13f.html"},
+      {id:"funds", name:"基金持仓", href:"funds.html"}]},
     {id:"tech", name:"技术面", sub:[
       {id:"verify", name:"信号验证", href:"verify.html"}]},
     {id:"calendar_top", name:"重要事件日历", sub:[
@@ -104,6 +106,7 @@
     if(!all.length || dates.length<2){ box.appendChild(el("div",{cls:"empty"},opt.emptyText||"暂无数据")); return; }
     var mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
     if(opt.min!==undefined) mn=Math.min(mn,opt.min); if(opt.max!==undefined) mx=Math.max(mx,opt.max);
+    if(series.some(function(s){return s.type==="bar";})){ mn=Math.min(mn,0); mx=Math.max(mx,0); }  // 柱状图从 0 画起
     if(mx===mn){ mx+=1; mn-=1; } var pad=(mx-mn)*0.06; mn-=pad; mx+=pad;
     var n=dates.length;
     function X(i){ return pl+(W-pl-pr)*i/(n-1); } function Y(v){ return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn)); }

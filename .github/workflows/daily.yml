@@ -26,7 +26,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 80
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -55,6 +55,14 @@ jobs:
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
           ALPHAPAI_SCOPE: ${{ github.event.inputs.alphapai_scope }}
         run: python scripts/modules.py
+
+      # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
+      - name: Build holdings
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/holdings.py
 
       - name: Save data to repo
         run: |

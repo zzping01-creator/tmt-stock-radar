@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基金持仓 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+  <section class="sec">
+    <div class="sec-h"><h1>基金持仓</h1><span class="sub">公募基金季报重仓：A股规模前 300 的主动权益基金 + 港股重仓基金</span><span class="right" id="dt"></span></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="lead" id="lead" style="margin-top:8px"></div>
+  </section>
+  <div id="body"></div>
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note"><b>基金池</b>：境内主动权益基金（股票型、混合型，剔除指数 / ETF / 联接 / 增强等被动产品）按规模取前 300，加上最新一季前十大重仓中港股占净值 ≥ 20% 的基金（港股重仓），同一基金的 A / C 份额合并。<b>持仓</b>：只用每季度前十大重仓（季报只披露前十大；半年报和年报的全部持仓也只取前十大，口径一致），所以个股掉出前十大会显示为"清仓"，实际可能只是排名下降。<b>交易效应</b> = 持股数变化 × 本季末价格，<b>价格效应</b> = 上季持股数 × 季内价格变化，只比较两季都有披露的基金；季末价格由持仓市值 ÷ 持股数推算。<b>港股配置比例</b> = 前十大中港股市值 ÷ 前十大合计市值。<b>行业</b>：A股按申万一级、港股按东方财富港股行业，统一归到 GICS 一级（腾讯、阿里、美团等按 GICS 口径归到通信服务 / 可选消费）。<b>调仓最准</b>方法同 13F 页面。</div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script src="assets/holdings.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, C=Z.C, H=HOLD, kpi=H.kpi, yi=H.yi;
+
+  Z.header("funds");
+  Z.foot("数据来源：天天基金网基金季报 / 半年报 / 年报前十大重仓股；基金规模来自新浪财经；行业：A股按申万一级、港股按东方财富港股行业，统一归到 GICS 一级。");
+  Z.load("data/funds.json").then(function(d){
+    Z.setMeta({updated:d.generated_at}); document.getElementById("dt").textContent="最新季度 "+d.latest;
+    var K=document.getElementById("kpis"), n=d.total.length, hr=d.hk_ratio;
+    kpi(K,"覆盖基金", String(d.funds.length), "只 · 规模前列 "+d.n_top+" + 港股重仓 "+d.n_hk);
+    kpi(K,"前十大合计市值", Z.f(d.total[n-1],0), "亿元 · "+d.latest);
+    kpi(K,"净买入（交易效应）", Z.sgn(d.trade_total,0), "亿元 · 对比 "+d.prev, d.trade_total>0?C.RED:null);
+    kpi(K,"港股配置比例", Z.f(hr[n-1],1)+"%", "前十大中港股市值占比 · 上季 "+Z.f(hr[n-2],1)+"%", hr[n-1]>hr[n-2]?C.RED:null);
+    var top=(d.sector_change||[]).filter(function(x){return x.sector!=="其他";});
+    var lead=[];
+    if(top.length) lead.push(d.latest+" 基金净买入最多的行业是"+top[0].sector+"（"+Z.sgn(top[0].trade,0)+" 亿元），净卖出最多的是"+top[top.length-1].sector+"（"+Z.sgn(top[top.length-1].trade,0)+" 亿元）");
+    if(d.adds&&d.adds.length) lead.push("个股加仓第一 "+d.adds[0].name+"，减仓第一 "+(d.reduces[0]||{}).name);
+    var my=(d.mine||[]).filter(function(x){return x.value>0;});
+    if(my.length) lead.push("自选股里基金持仓最多的是"+my[0].name+"（"+Z.f(my[0].value,0)+" 亿元，"+my[0].funds+" 只基金）");
+    document.getElementById("lead").textContent=lead.join("；")+"。";
+    var B=document.getElementById("body");
+    H.lookup(B,{id:"fd",stocksUrl:"data/funds_stocks.json",unit:"亿元",holderWord:"基金",placeholder:"输入股票代码或名称，如 00700、腾讯控股、宁德时代",lookupHint:"最新一季各基金的重仓持股与变化，以及 12 个季度的合计持仓",
+      quick:my.slice(0,6).map(function(x){return [x.key,x.name];}), extraNote:"（以及全部自选股）"});
+    // 自选股的基金持仓
+    var S=H.sec("自选股的基金持仓","港股自选股在公募基金前十大重仓中的持仓（经港股通持有）","亿元"); B.appendChild(S);
+    var tb=el("div"); S.appendChild(tb);
+    Z.table(tb,[
+      {key:"name",label:"股票",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.key)); return s; }},
+      {key:"value",label:"基金持仓市值",cls:"num",sort:function(r){return r.value;},fmt:function(r){return Z.f(r.value,1);}},
+      {key:"funds",label:"重仓基金数",cls:"num",sort:function(r){return r.funds;},fmt:function(r){return r.funds?(r.funds+(Z.isNum(r.funds_prev)?"（上季 "+r.funds_prev+"）":"")):"—";}},
+      {key:"shchg",label:"持股数环比",sort:function(r){return r.shchg;},fmt:function(r){return Z.span(Z.sgn(r.shchg,1,"%"),"num "+Z.cls(r.shchg));}}
+    ], d.mine||[], {sortKey:"value"});
+    // 港股配置比例
+    var R=H.sec("港股配置比例","基金前十大重仓中港股市值占比","%"); B.appendChild(R); var c=el("div",{cls:"chart"}); R.appendChild(c);
+    setTimeout(function(){ Z.chart(c, d.periods, [{label:"港股占比",values:hr,color:C.RED,width:1.8}], {unit:"%",h:150}); },0);
+    H.sectors(B,d,{unit:"亿元",holderWord:"基金"});
+    H.moves(B,d,{unit:"亿元",holderWord:"基金"});
+    H.skill(B,d,{holderWord:"基金"});
+    var M=H.sec("基金列表","规模（亿元）为各份额合计", null); B.appendChild(M); var mt=el("div"); M.appendChild(mt);
+    Z.table(mt,[
+      {key:"name",label:"基金",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.code)); return s; }},
+      {key:"mgr",label:"基金经理",left:true,fmt:function(r){return r.mgr||"—";}},
+      {key:"group",label:"分组",fmt:function(r){return el("span",{cls:"tag"+(r.group==="港股重仓"?" red":"")},r.group);}},
+      {key:"scale",label:"规模",cls:"num",sort:function(r){return r.scale;},fmt:function(r){return Z.f(r.scale,0);}},
+      {key:"hk_pct",label:"港股占净值",cls:"num",sort:function(r){return r.hk_pct;},fmt:function(r){return Z.f(r.hk_pct,1)+"%";}},
+      {key:"top",label:"前五大重仓",left:true,cls:"wrap",fmt:function(r){return (r.top||[]).join("、");}}
+    ], d.funds, {sortKey:"scale"});
+  }).catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
+
+})();
+</script>
+</body>
+</html>
