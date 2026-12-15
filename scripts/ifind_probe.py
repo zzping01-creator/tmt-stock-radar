@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""iFinD 接口探测（第二轮）：融资余额、港股通持股、基金持仓。只打印"有值 / 空 / 错误码"和列名，不打印数值。"""
+"""iFinD 接口探测（第三轮）：业绩披露日期（预约 / 实际）。只打印"有值 / 空 / 错误码"、列名和日期，不打印其他数值。"""
 import json
 import os
-from datetime import date, timedelta
+import re
 
 import requests
 
@@ -10,11 +10,7 @@ BASE = "https://quantapi.51ifind.com/api/v1"
 acc = requests.post(f"{BASE}/get_access_token", headers={"Content-Type": "application/json",
                     "refresh_token": os.environ["IFIND_REFRESH_TOKEN"].strip()}, timeout=30).json()["data"]["access_token"]
 H = {"Content-Type": "application/json", "access_token": acc}
-end = date.today()
-d1 = end - timedelta(days=1)
-while d1.weekday() >= 5:
-    d1 -= timedelta(days=1)
-st = (end - timedelta(days=12)).isoformat()
+DATE = re.compile(r"^(19|20)\d{2}-?\d{2}-?\d{2}")
 
 
 def post(ep, body):
@@ -24,53 +20,61 @@ def post(ep, body):
         return {"errorcode": "EXC", "errmsg": str(e)[:60]}
 
 
-def summarize(j, cols=False):
+def dates_only(v):
+    vals = v if isinstance(v, list) else [v]
+    return [str(x)[:10] for x in vals if x not in (None, "", "--") and DATE.match(str(x))][:3]
+
+
+def summarize(j):
     if j.get("errorcode", 0) != 0:
         return f"失败 {j.get('errorcode')} {str(j.get('errmsg'))[:40]}"
     t = j.get("tables") or []
     if not t:
         return "空"
-    tb = t[0].get("table") or {}
     parts = []
-    for k, v in tb.items():
-        vals = v if isinstance(v, list) else [v]
-        nn = sum(1 for x in vals if x not in (None, "", "--"))
-        parts.append(f"{k}:{nn}/{len(vals)}")
-    return f"成功（{len(t)} 个代码）" + "，".join(parts[:12])
+    for tt in t[:4]:
+        tb = tt.get("table") or {}
+        for k, v in tb.items():
+            vals = v if isinstance(v, list) else [v]
+            nn = sum(1 for x in vals if x not in (None, "", "--"))
+            parts.append(f"{tt.get('thscode', '')}:{k}:{nn}/{len(vals)}{dates_only(v)}")
+    return f"成功（{len(t)} 表）" + "，".join(parts[:10])
 
 
 def bd(code, ind, par):
     return summarize(post("basic_data_service", {"codes": code, "indipara": [{"indicator": ind, "indiparams": par}]}))
 
 
-def ds(code, ind, par=None):
-    return summarize(post("date_sequence", {"codes": code, "startdate": st, "enddate": end.isoformat(), "functionpara": {"Fill": "Blank"},
-                                            "indipara": [{"indicator": ind, "indiparams": par or [""]}]}))
+CODES = "300308.SZ,0700.HK,NVDA.O,BABA.N"
+print("== 1. 实际披露日期（basic_data_service）")
+for ind in ("ths_regular_report_actual_dd_stock", "ths_actual_disclosure_date_stock", "ths_report_actual_dd_stock",
+            "ths_regular_report_disclosure_date_stock"):
+    for par in (["2026-09-30"], ["2026-06-30"], ["2025-12-31"], ["2026", "103"], ["2026", "3"]):
+        print(f"  {ind} {par}:", bd(CODES, ind, par))
 
+print("== 2. 预约披露日期（候选指标名）")
+for ind in ("ths_regular_report_appoint_dd_stock", "ths_appoint_disclosure_date_stock", "ths_regular_report_plan_dd_stock",
+            "ths_reserve_disclosure_date_stock", "ths_scheduled_disclosure_date_stock", "ths_pre_disclosure_date_stock",
+            "ths_first_appoint_dd_stock", "ths_latest_appoint_dd_stock", "ths_regular_report_first_appoint_dd_stock",
+            "ths_regular_report_change_appoint_dd_stock", "ths_next_report_date_stock", "ths_earnings_announcement_date_stock",
+            "ths_expected_report_date_stock", "ths_next_earnings_date_stock"):
+    for par in (["2026-12-31"], ["2027-03-31"], [""]):
+        print(f"  {ind} {par}:", bd(CODES, ind, par))
 
-print("== 1. 融资余额")
-for code in ("000001.SH", "399001.SZ", "000002.SH"):
-    print(f"  {code} basic T-1:", bd(code, "ths_margin_trading_balance_index", [d1.isoformat()]))
-    print(f"  {code} 序列:", ds(code, "ths_margin_trading_balance_index"))
-for ind in ("ths_mt_balance_sh_index", "ths_margin_trading_sell_balance_index", "ths_margin_trade_balance_index", "ths_short_selling_balance_index"):
-    print(f"  000001.SH {ind} 序列:", ds("000001.SH", ind))
-
-print("== 2. 港股通持股（候选指标名，序列）")
-for ind in ("ths_hk_connect_hold_shares_stock", "ths_hksc_hold_shares_stock", "ths_shsc_hold_shares_stock", "ths_sh_hk_hold_shares_stock",
-            "ths_hkconnect_hold_num_stock", "ths_mutual_market_hold_shares_stock", "ths_ggt_hold_shares_stock", "ths_ggt_hold_ratio_stock",
-            "ths_hk_connect_hold_ratio_stock", "ths_southbound_hold_shares_stock", "ths_stock_connect_hold_shares_stock",
-            "ths_hk_stock_connect_hold_shares_stock", "ths_hk_stock_connect_hold_ratio_stock"):
-    print(f"  0700.HK {ind}:", ds("0700.HK", ind))
-
-print("== 3. 基金持仓（候选指标名）")
-q = "2026-09-30"
-for ind, par in (("ths_top_ten_stock_code_fund", [q, "1"]), ("ths_heavy_holding_stock_code_fund", [q, "1"]), ("ths_top10_stock_code_fund", [q, "1"]),
-                 ("ths_stock_hold_code_fund", [q, "1"]), ("ths_hold_stock_code_fund", [q, "1"]), ("ths_top_stock_code_fund", [q, "1"]),
-                 ("ths_fund_shares_fund", [q]), ("ths_fund_scale_fund", [q]), ("ths_fund_manager_current_fund", [""]),
-                 ("ths_stock_mv_to_nav_fund", [q]), ("ths_hk_stock_mv_to_nav_fund", [q])):
-    print(f"  005827.OF {ind}:", bd("005827.OF", ind, par))
-
-print("== 4. 问财（smart_stock_picking）")
-for qs, t in (("腾讯控股 港股通持股比例", "hkstock"), ("港股通持股比例 港股通持股数量", "hkstock"), ("南向资金净买入", "hkstock"),
-              ("易方达蓝筹精选 前十大重仓股", "fund"), ("基金重仓股 2026年三季报", "fund"), ("融资余额", "stock")):
-    print(f"  {qs}（{t}）:", summarize(post("smart_stock_picking", {"searchstring": qs, "searchtype": t})))
+print("== 3. 问财（smart_stock_picking）")
+for qs, t in (("预约披露日期 2026年报", "stock"), ("中际旭创 预约披露日期", "stock"),
+              ("腾讯控股 业绩公布日期", "hkstock"), ("港股 业绩公告日期", "hkstock"), ("港股 董事会会议日期", "hkstock"),
+              ("英伟达 财报发布日期", "usstock"), ("美股 下一次财报日期", "usstock"), ("美股 财报发布日期 科技", "usstock")):
+    j = post("smart_stock_picking", {"searchstring": qs, "searchtype": t})
+    if j.get("errorcode", 0) != 0:
+        print(f"  {qs}（{t}）: 失败 {j.get('errorcode')} {str(j.get('errmsg'))[:40]}")
+        continue
+    tbs = j.get("tables") or []
+    if not tbs:
+        print(f"  {qs}（{t}）: 空")
+        continue
+    tb = tbs[0].get("table") or {}
+    n = max((len(v) for v in tb.values() if isinstance(v, list)), default=0)
+    cols = list(tb.keys())
+    dcols = {k: dates_only(v) for k, v in tb.items() if re.search(r"日|date", k, re.I)}
+    print(f"  {qs}（{t}）: 成功 {n} 行；列 {cols[:14]}；日期列样例 {dcols}")
