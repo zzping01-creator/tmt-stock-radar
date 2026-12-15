@@ -15,6 +15,15 @@ a{color:var(--red);text-decoration:none}a:hover{color:#4d0000}
 .zz-nav a,.zz-nav span{padding:8px 13px;color:#333;border-bottom:3px solid transparent;white-space:nowrap}
 .zz-nav a.on{color:var(--red);font-weight:700;border-bottom-color:var(--red)}
 .zz-nav span.soon{color:#999;cursor:default}
+.zz-nav .dd{position:relative}
+.zz-nav .dd>a.top{display:inline-block}
+.zz-nav .dd>a.top .car{font-style:normal;font-size:10px;margin-left:4px;color:#999}
+.zz-nav .dd.on>a.top .car{color:var(--red)}
+.zz-nav .dd .menu{display:none;position:absolute;left:0;top:100%;z-index:50;min-width:150px;background:#fff;border:1px solid var(--g3);border-top:2px solid var(--red);box-shadow:0 6px 16px rgba(0,0,0,.08);padding:4px 0}
+.zz-nav .dd:hover .menu,.zz-nav .dd:focus-within .menu,.zz-nav .dd.open .menu{display:block}
+.zz-nav .dd .menu a{display:block;padding:8px 16px;border-bottom:0;font-size:14px}
+.zz-nav .dd .menu a:hover{background:#f6f6f6;color:var(--red)}
+.zz-nav .dd .menu a.on{color:var(--red);font-weight:700;border-bottom:0;background:#faf6f6}
 .zz-nav span.soon small{font-size:10px;margin-left:3px;color:#aaa}
 /* 主体 */
 .zz-main{max-width:1360px;margin:0 auto;padding:18px 24px 40px;display:flex;flex-direction:column;gap:22px}

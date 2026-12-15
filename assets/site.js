@@ -2,17 +2,22 @@
 (function(){
   "use strict";
   var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
+  // 一级菜单；有 sub 的在光标移上去（手机上点一下）时展开二级菜单，点一级菜单本身进第一个子页面
   var PAGES=[
     {id:"home", name:"首页", href:"index.html"},
-    {id:"score", name:"自选股打分", href:"score.html"},
-    {id:"southbound", name:"港股通", href:"southbound.html"},
-    {id:"revisions", name:"预期修正", href:"revisions.html"},
-    {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
-    {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
-    {id:"crowding", name:"拥挤度", href:"crowding.html"},
-    {id:"etf", name:"ETF 资金", href:"etf.html"},
-    {id:"verify", name:"信号验证", href:"verify.html"},
-    {id:"private", name:"私有情报", href:"private.html"}
+    {id:"score", name:"自选股", href:"score.html"},
+    {id:"consensus", name:"Consensus", sub:[
+      {id:"revisions", name:"预期修正", href:"revisions.html"}]},
+    {id:"flows", name:"资金面", sub:[
+      {id:"southbound", name:"港股通", href:"southbound.html"},
+      {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
+      {id:"etf", name:"ETF 资金", href:"etf.html"},
+      {id:"crowding", name:"拥挤度", href:"crowding.html"}]},
+    {id:"tech", name:"技术面", sub:[
+      {id:"verify", name:"信号验证", href:"verify.html"}]},
+    {id:"calendar_top", name:"重要事件日历", sub:[
+      {id:"calendar", name:"催化剂与解禁", href:"calendar.html"}]},
+    {id:"private", name:"Alpha派", href:"private.html"}
   ];
 
   function el(tag, attrs, text){
@@ -36,6 +41,24 @@
     h.appendChild(inr);
     var nav=el("nav",{cls:"zz-nav"});
     PAGES.forEach(function(p){
+      if(p.sub){
+        var isOn=p.sub.some(function(c){return c.id===active;});
+        var w=el("div",{cls:"dd"+(isOn?" on":"")});
+        var top=el("a",{href:p.sub[0].href,cls:"top"+(isOn?" on":""),"aria-haspopup":"true"},p.name);
+        top.appendChild(el("i",{cls:"car"},"▾"));
+        var menu=el("div",{cls:"menu"});
+        p.sub.forEach(function(c){ menu.appendChild(el("a",{href:c.href,cls:c.id===active?"on":""},c.name)); });
+        // 触屏：第一次点只展开菜单，再点才进入
+        top.addEventListener("click",function(e){
+          if(window.matchMedia("(hover: none)").matches && !w.classList.contains("open")){
+            e.preventDefault();
+            Array.prototype.forEach.call(nav.querySelectorAll(".dd.open"),function(x){x.classList.remove("open");});
+            w.classList.add("open");
+          }
+        });
+        w.appendChild(top); w.appendChild(menu); nav.appendChild(w);
+        return;
+      }
       if(p.soon){
         var s=el("span",{cls:"soon",title:p.soon+"上线"});
         if(p.lock){ s.innerHTML='<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2" style="vertical-align:-1px;margin-right:4px"><rect x="5" y="11" width="14" height="10"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>'; }
@@ -45,6 +68,9 @@
       }
     });
     h.appendChild(nav);
+    document.addEventListener("click",function(e){  // 点菜单以外的地方收起
+      if(!e.target.closest || !e.target.closest(".zz-nav .dd")) Array.prototype.forEach.call(nav.querySelectorAll(".dd.open"),function(x){x.classList.remove("open");});
+    });
     document.body.insertBefore(h, document.body.firstChild);
     if(meta) setMeta(meta);
   }
