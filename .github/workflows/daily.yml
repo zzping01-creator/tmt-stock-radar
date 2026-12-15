@@ -26,7 +26,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # 排队等待的运行要拿最新的 main（含上一轮刚保存的数据），否则会重复调用 Alpha派
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
