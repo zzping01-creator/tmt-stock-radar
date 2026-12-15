@@ -88,6 +88,15 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python scripts/macro.py
 
+      # 资金面：港股卖空（港交所日报 + 证监会淡仓）与 A股融资融券（东方财富），免费公开数据
+      - name: Build short selling & margin
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/shortmargin.py
+
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
       - name: Build holdings
         if: steps.mode.outputs.full == '1'

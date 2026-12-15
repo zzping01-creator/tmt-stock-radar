@@ -128,6 +128,8 @@ data/                        运行后自动生成：latest.json、行情、港�
 | 页面 | 数据文件 | 来源 | 说明 |
 |---|---|---|---|
 | ccass.html | data/ccass.json, data/ccass/*.csv | 港交所披露易 CCASS 持股查询 | 每只港股保留前 40 大托管方，按港股通 / 外资托管行 / 外资投行 / 中资券商 / 散户券商归类；5 日变化 ≥0.5% 股本记为大额变动，当日一减一增且数量接近记为疑似转仓 |
+| hkshort.html | data/hk_short.json | 港交所每日市场报价（卖空成交日报）、证监会淡仓申报汇总 | 全市场 / 行业 / 自选股卖空比例，淡仓与回补天数，卖空比例与淡仓变化排行 |
+| margin.html | data/margin.json | 东方财富数据中心（沪深北交易所两融数据） | 两融余额、融资净买入、分市场、申万一级行业、概念、A股科技个股与排行 |
 | crowding.html | data/crowding.json | 日线行情、港股通持股 | 子行业（config.yaml 的 `sub` 字段）成交占比一年分位；个股拥挤度 = 成交、20 日涨幅、偏离 60 日线、港股通持股四项一年分位的平均 |
 | etf.html | data/etf.json, data/etf_snapshots.csv | Yahoo Finance | 份额变化 × 价格 = 申赎资金；份额历史从运行起逐日积累 |
 | verify.html | data/verify.json | 复用 update.py 的打分函数 | 过去约一年每 5 个交易日一个截面，技术面 / 资金面因子与之后 5 / 20 日相对收益的秩相关（IC）、五分组收益；实盘 IC 用 scores_history.csv 逐日积累 |

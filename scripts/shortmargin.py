@@ -443,6 +443,7 @@ def build_margin(cfg):
     # ---- 分市场
     try:
         B = em("RPTA_RZRQ_LSDB", sort="DIM_DATE", page_size=30, max_pages=1).sort_values("DIM_DATE")
+        B = B[B["DIM_DATE"].str[:10] <= dts[-1]]  # 沪市当天先出，深市晚一些：用和合计一致的日期
         b0, b5 = B.iloc[-1], B.iloc[-6] if len(B) > 5 else None
         mk = []
         for k, nm in (("H", "沪市"), ("S", "深市"), ("B", "北交所")):
@@ -455,37 +456,62 @@ def build_margin(cfg):
         out["by_market"] = mk
     except Exception as e:  # noqa: BLE001
         print(f"  分市场失败：{str(e)[:60]}", flush=True)
-    # ---- 板块（行业 / 概念）：用最新、1 日前、5 日前、20 日前的融资余额算净买入
+    # ---- 行业（申万一级，用个股明细汇总）/ 概念（东方财富概念板块）：用最新、1 日前、5 日前、20 日前的融资余额算净买入
     want = {"d0": dts[-1], "d1": dts[-2], "d5": dts[-6], "d20": dts[-21]}
-    for typ, key in (("005", "industry"), ("006", "concept")):
-        try:
-            frames = {}
-            for k, d in want.items():
-                f = em("RPTA_WEB_BKJYMX", filt=f"(TRADE_DATE='{d}')(BOARD_TYPE_CODE=\"{typ}\")", page_size=500, max_pages=3)
-                if len(f):
-                    frames[k] = f.set_index("BOARD_NAME")
-            if "d0" not in frames:
-                raise RuntimeError("最新一日无数据")
-            f0 = frames["d0"]
-            rows = []
-            for nm, x in f0.iterrows():
-                fb = pd.to_numeric(x["FIN_BALANCE"], errors="coerce")
-                rec = {"name": nm, "fin": yi(fb, 1), "ratio": r(x.get("FIN_BALANCE_RATIO"), 2),
-                       "sec": yi(pd.to_numeric(x.get("LOAN_BALANCE"), errors="coerce"), 2),
-                       "buy": yi(pd.to_numeric(x.get("FIN_BUY_AMT"), errors="coerce"), 2), "mcap": yi(pd.to_numeric(x.get("NOTLIMITED_MARKETCAP_A"), errors="coerce"), 0)}
-                for k, lab in (("d1", "net1"), ("d5", "net5"), ("d20", "net20")):
-                    if k in frames and nm in frames[k].index:
-                        pv = pd.to_numeric(frames[k].loc[nm, "FIN_BALANCE"], errors="coerce")
-                        if isinstance(pv, pd.Series):
-                            pv = pv.iloc[0]
-                        rec[lab] = yi(fb - pv, 2)
-                        if lab == "net20" and pv:
-                            rec["chg20"] = r((fb / pv - 1) * 100, 1)
-                rows.append(rec)
-            out[key] = rows
-            print(f"  板块两融（{key}）：{len(rows)} 个", flush=True)
-        except Exception as e:  # noqa: BLE001
-            warn(f"板块两融（{key}）失败：{str(e)[:80]}")
+    try:
+        swm = load_json(DATA / "funds" / "sw1_map.json", {}).get("map", {})
+        if not swm:
+            raise RuntimeError("没有申万一级成分（data/funds/sw1_map.json）")
+        agg = {}
+        for k, d in want.items():
+            f = em("RPTA_WEB_RZRQ_GGMX", filt=f"(DATE='{d}')", columns="SCODE,RZYE,RQYE,RZMRE,SZ", page_size=500, max_pages=20)
+            if f.empty:
+                continue
+            for c in ("RZYE", "RQYE", "RZMRE", "SZ"):
+                f[c] = pd.to_numeric(f[c], errors="coerce")
+            f["ind"] = f["SCODE"].astype(str).map(swm)
+            agg[k] = f.dropna(subset=["ind"]).groupby("ind")[["RZYE", "RQYE", "RZMRE", "SZ"]].sum()
+        if "d0" not in agg:
+            raise RuntimeError("最新一日无个股明细")
+        g0, rows = agg["d0"], []
+        for ind, x in g0.iterrows():
+            rec = {"name": ind, "fin": yi(x["RZYE"], 1), "sec": yi(x["RQYE"], 2), "buy": yi(x["RZMRE"], 2),
+                   "ratio": r(x["RZYE"] / x["SZ"] * 100, 2) if x["SZ"] else None}
+            for k, lab in (("d1", "net1"), ("d5", "net5"), ("d20", "net20")):
+                if k in agg and ind in agg[k].index:
+                    pv = agg[k].loc[ind, "RZYE"]
+                    rec[lab] = yi(x["RZYE"] - pv, 2)
+                    if lab == "net20" and pv:
+                        rec["chg20"] = r((x["RZYE"] / pv - 1) * 100, 1)
+            rows.append(rec)
+        out["industry"] = rows
+        print(f"  申万一级两融：{len(rows)} 个行业", flush=True)
+    except Exception as e:  # noqa: BLE001
+        warn(f"行业两融失败：{str(e)[:80]}")
+    try:
+        frames = {}
+        for k, d in want.items():
+            f = em("RPTA_WEB_BKJYMX", filt=f"(TRADE_DATE='{d}')(BOARD_TYPE_CODE=\"006\")", page_size=500, max_pages=3)
+            if len(f):
+                frames[k] = f.drop_duplicates("BOARD_NAME").set_index("BOARD_NAME")
+        if "d0" not in frames:
+            raise RuntimeError("最新一日无数据")
+        rows = []
+        for nm, x in frames["d0"].iterrows():
+            fb = pd.to_numeric(x["FIN_BALANCE"], errors="coerce")
+            rec = {"name": nm, "fin": yi(fb, 1), "ratio": r(x.get("FIN_BALANCE_RATIO"), 2)}
+            for k, lab in (("d1", "net1"), ("d5", "net5"), ("d20", "net20")):
+                if k in frames and nm in frames[k].index:
+                    pv = pd.to_numeric(frames[k].loc[nm, "FIN_BALANCE"], errors="coerce")
+                    rec[lab] = yi(fb - pv, 2)
+                    if lab == "net20" and pv:
+                        rec["chg20"] = r((fb / pv - 1) * 100, 1)
+            rows.append(rec)
+        # 只保留融资余额 ≥ 50 亿元的概念，控制文件大小
+        out["concept"] = [x for x in rows if (x.get("fin") or 0) >= 50]
+        print(f"  概念板块两融：{len(rows)} 个（保留 {len(out['concept'])} 个）", flush=True)
+    except Exception as e:  # noqa: BLE001
+        warn(f"概念板块两融失败：{str(e)[:80]}")
     # ---- 个股：A股科技名单逐日序列 + 全市场排行
     d0 = dts[-1]
     tech = (cfg.get("earnings_calendar") or {}).get("a_tech") or []

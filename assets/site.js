@@ -18,6 +18,8 @@
     {id:"flows", name:"资金面", sub:[
       {id:"southbound", name:"港股通", href:"southbound.html"},
       {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
+      {id:"hkshort", name:"港股卖空", href:"hkshort.html"},
+      {id:"margin", name:"融资融券", href:"margin.html"},
       {id:"etf", name:"ETF 资金", href:"etf.html"},
       {id:"crowding", name:"拥挤度", href:"crowding.html"},
       {id:"f13", name:"13F 机构持仓", href:"13f.html"},

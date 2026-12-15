@@ -28,6 +28,7 @@ GitHub Actions（.github/workflows/daily.yml）
   │    └─ alphapai_intel.py   Alpha派研报 / 点评 / 会议热度、评级与目标价变化、纪要、AI 简报
   │    └─ earnings_cal.py     科技公司业绩日历（Alpha派 公告与业绩会 + iFinD A 股披露日 + 规则推算）
   ├─ scripts/macro.py         宏观（恐慌与风险、中美宏观、跨资产）→ macro.json；行业 · AI → ai_industry.json（只用免费公开数据，不调用 Alpha派）
+  ├─ scripts/shortmargin.py   港股卖空（港交所日报 + 证监会淡仓）→ hk_short.json；A股融资融券（东方财富）→ margin.json
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
   └─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
@@ -43,7 +44,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 3. 页面与数据
 
-导航顺序（用户指定）：首页、自选股、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历）、Alpha派。
+导航顺序（用户指定）：首页、自选股、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / 港股卖空 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历）、Alpha派。
 
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
@@ -52,6 +53,8 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | revisions.html | revisions.json、consensus_history.csv | Yahoo 一致预期（每日缓存 consensus_cache.json） |
 | southbound.html | southbound_module.json | 东方财富数据中心、港交所披露易 |
 | ccass.html | ccass.json | 港交所 CCASS |
+| hkshort.html 港股卖空 | hk_short.json；mkt/hk_short_*.csv、sfc_short_*.csv | 每日：港交所《市场报价》dYYMMDDe.htm 的卖空成交日报（文件约 20MB，只用 Range 取最后 1.5MB）；全市场比例 = 指定证券（不含 ETP）卖空额 ÷ 主板成交额。港交所只保留约 2 个月日报，更早的逐日积累。每周：证监会淡仓申报汇总 CSV（约晚一周）。逐日只存自选股、行业（hk_universe 行业）和全市场；名单可在 config.yaml `hk_short.extra` 加 |
+| margin.html 融资融券 | margin.json | 东方财富数据中心（RPTA_RZRQ_LSHJ 合计、LSDB 分市场、RPTA_WEB_RZRQ_GGMX 个股、RPTA_WEB_BKJYMX 概念）。行业 = 申万一级，用个股明细按 funds/sw1_map.json 汇总。个股名单用 `earnings_calendar.a_tech`。深交所官网对 GitHub 连接被重置，上交所官网可用但只有沪市，所以统一用东方财富 |
 | crowding.html | crowding.json、market_crowding.json | A 股用 iFinD 申万一级（官网备用）；港股和美股用 Yahoo |
 | etf.html | etf.json、etf_cn.json | 港美用 Yahoo；A 股 ETF 份额、国家队、融资余额用 iFinD |
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
@@ -69,6 +72,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - FRED（fred.stlouisfed.org）CSV 对 GitHub Actions 基本超时。用户已在 GitHub Secrets 加了 `FRED_API_KEY`（2026-12-15），macro.py 走官方 API（api.stlouisfed.org），28 个序列都能取到；API 失败时才退回 CSV 和备用源。日志只打印取到几个序列，不打印 URL（URL 里有 key）。单位注意：WALCL、WTREGEN 是百万美元，RRPONTSYD 是十亿美元。
 - akshare 接口会改名（如 bond_zh_us_rate → bond_zh_us_yield_em），macro.py 用 `ak_call` 按新旧名依次尝试；数据源停更超过约 4 个月的月度指标不显示，停更超过 10 天的恐慌指标不计入温度。
 - Yahoo 没有 ^HSTECH，用 3033.HK 代替。
+- 港交所 ASHTMAIN.HTM（update.py 打分用的沽空）只在收盘后有内容；卖空页改用每日《市场报价》存档，含个股成交额，可回补约 2 个月。
 - 用户偏好：宏观数据先用官方网站，非官方源可改用同花顺 iFinD。iFinD 经济数据库接口 `edb_service` 用手册示例指标 ID 测试返回 errorcode -4318（2026-12-16），可能账号没开 EDB 接口权限；EDB 指标 ID 只能在超级命令「工具 → EDB 指标ID 查询」里查，没有搜索接口。
 - 统计局旧接口 easyquery.htm 对 GitHub 返回非 JSON，只能走 akshare 的新站接口（需要 akshare ≥ 1.20）。
 - iFinD 已试过、取不到的数据：港股一致预期、港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
