@@ -464,9 +464,15 @@ def build_macro(cfg):
     print("== 宏观：FRED", flush=True)
     F = {}
     cache_p = DATA / "mkt" / "macro_us_cache.json"
+    api_ok = 0
     for sid in FRED_IDS:
         try:
-            x = fred_api(sid)
+            try:
+                x = fred_api(sid)
+            except Exception as e:  # noqa: BLE001
+                x = None
+                warn(f"FRED API {sid} 失败：{type(e).__name__}")
+            api_ok += x is not None
             F[sid] = x if x is not None else fred(sid)
         except Exception as e:  # noqa: BLE001
             if FRED_FAIL["n"] < 4:
@@ -475,6 +481,7 @@ def build_macro(cfg):
                 FRED_FAIL["n"] += 1
                 warn("FRED 连续失败，其余序列改用备用源 / 缓存")
         time.sleep(0.3)
+    print(f"FRED API 取到 {api_ok}/{len(FRED_IDS)} 个序列", flush=True)
     fill_us_fallback(F)
     # 本次取不到的序列用上次成功的缓存（随 data/ 一起提交）
     cache = load_json(cache_p, {})
