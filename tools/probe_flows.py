@@ -1,52 +1,34 @@
-"""临时探测：港交所沽空 / 日报、证监会淡仓、沪深交易所两融。只打印公开数据的结构。"""
-import re, io, datetime as dt, requests, traceback
+"""临时探测（第二轮）。只打印公开数据的结构。"""
+import re, requests, traceback
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 def show(name, fn):
     print(f"\n===== {name}")
     try: fn()
     except Exception: traceback.print_exc()
-def txt(u):
-    r = requests.get(u, headers=UA, timeout=40); print("status", r.status_code, "len", len(r.content), r.headers.get("content-type"))
-    return r
-def ashtmain():
-    r = txt("https://www.hkex.com.hk/eng/stat/smstat/ssturnover/ncms/ASHTMAIN.HTM")
-    t = re.sub(r"<[^>]+>", " ", r.text).splitlines(); t=[x for x in t if x.strip()]
-    print("\n".join(t[:25])); print("....."); print("\n".join(t[-25:]))
-def dayquot():
-    for d in ["d261215e.htm", "d261212e.htm", "d260615e.htm", "d251215e.htm"]:
-        r = txt("https://www.hkex.com.hk/eng/stat/smstat/dayquot/" + d)
-        if r.status_code != 200: continue
-        t = re.sub(r"<[^>]+>", " ", r.text).splitlines()
-        if d != "d261215e.htm" and d != "d261212e.htm": continue
-        print("\n".join(t[:60]))
-        for kw in ["SHORT SELLING", "TOTAL", "Turnover", "TURNOVER"]:
-            idx = [i for i, x in enumerate(t) if kw in x][:6]
-            for i in idx:
-                print(f"--- [{kw} @ {i}]"); print("\n".join(t[max(0,i-3):i+8]))
-        q = [i for i,x in enumerate(t) if re.match(r"^\s*\*?\s*700\s", x)]
-        for i in q[:3]: print("--- 700"); print("\n".join(t[i-2:i+4]))
-        break
 def sfc():
-    base = dt.date(2026, 12, 11)
-    for k in range(4):
-        d = base - dt.timedelta(days=7*k)
-        for lang in ["EN"]:
-            u = f"https://www.sfc.hk/-/media/{lang}/pdf/spr/{d:%Y/%m/%d}/Short_Position_Reporting_Aggregated_Data_{d:%Y%m%d}.csv"
-            r = txt(u)
-            if r.status_code == 200:
-                print(r.text[:600]); return
+    for u in ["https://www.sfc.hk/-/media/EN/pdf/spr/2026/12/04/Short_Position_Reporting_Aggregated_Data_20261204.csv",
+              "https://www.sfc.hk/-/media/EN/pdf/spr/2025/06/06/Short_Position_Reporting_Aggregated_Data_20250606.csv"]:
+        r = requests.get(u, headers=UA, timeout=40); print(r.status_code, r.headers.get("content-type"), len(r.content)); print(r.text[:500])
+    r = requests.get("https://www.sfc.hk/en/Regulatory-functions/Market/Short-position-reporting/Aggregated-reportable-short-positions-of-specified-shares/Latest-CSV", headers=UA, timeout=40, allow_redirects=True)
+    print("latest", r.status_code, r.url, r.headers.get("content-type"), r.text[:200])
+def rng():
+    u = "https://www.hkex.com.hk/eng/stat/smstat/dayquot/d261214e.htm"
+    h = requests.head(u, headers=UA, timeout=30); print("head", h.status_code, h.headers.get("content-length"), h.headers.get("accept-ranges"))
+    r = requests.get(u, headers={**UA, "Range": "bytes=-1200000"}, timeout=60); print("range", r.status_code, len(r.content), r.headers.get("content-range"))
+    t = r.text; i = t.find("SHORT SELLING TURNOVER - DAILY REPORT"); print("found at", i)
+    j = t.find("Total market turnover"); print(t[j-1500:j+400] if j > 0 else "no total")
+    k = [m.start() for m in re.finditer(r"\n\s+700 ", t)]; print([t[x:x+130] for x in k[:3]])
+    # older date
+    r = requests.get("https://www.hkex.com.hk/eng/stat/smstat/dayquot/d251215e.htm", headers={**UA, "Range": "bytes=-1200000"}, timeout=60); print("old", r.status_code, len(r.content), "SHORT SELLING TURNOVER - DAILY REPORT" in r.text)
 def sse():
-    r = requests.get("https://query.sse.com.cn/marketdata/tradedata/queryMargin.do", headers={**UA, "Referer": "https://www.sse.com.cn/"},
-        params={"isPagination":"true","beginDate":"20261201","endDate":"20261215","tabType":"","stockCode":"","pageHelp.pageSize":"5000","pageHelp.pageNo":"1","pageHelp.beginPage":"1","pageHelp.cacheSize":"1","pageHelp.endPage":"5"}, timeout=30)
-    print("status", r.status_code); j=r.json(); print((j.get("result") or [])[:2])
     import akshare as ak
-    d = ak.stock_margin_detail_sse(date="20261212"); print("sse detail", d.shape); print(d.head(3).to_string())
-def szse():
-    import akshare as ak
-    d = ak.stock_margin_szse(date="20261212"); print(d.to_string())
-    d = ak.stock_margin_detail_szse(date="20261212"); print("szse detail", d.shape); print(d.head(3).to_string())
-def jin10():
-    import akshare as ak
-    d = ak.stock_margin_szse_js(); print(d.shape); print(d.tail(3).to_string())
-for n, f in [("ASHTMAIN", ashtmain), ("dayquot", dayquot), ("SFC", sfc), ("SSE", sse), ("SZSE", szse), ("jin10", jin10)]:
+    d = ak.stock_margin_detail_sse(date="20261214"); print("sse detail", d.shape); print(d.head(3).to_string())
+def em():
+    for rep, extra in [("RPTA_RZRQ_LSHJ", ""), ("RPTA_RZRQ_LSDB", ""), ("RPTA_WEB_RZRQ_GGMX", "&filter=(DATE='2026-12-14')"), ("RPTA_WEB_BKJYMX", "&filter=(TRADE_DATE='2026-12-14')")]:
+        u = f"https://datacenter-web.eastmoney.com/api/data/v1/get?reportName={rep}&columns=ALL&source=WEB&client=WEB&pageSize=3&pageNumber=1{extra}"
+        try:
+            j = requests.get(u, headers=UA, timeout=30).json(); res = j.get("result") or {}
+            print(rep, j.get("success"), j.get("message"), res.get("count"), (res.get("data") or [])[:2])
+        except Exception as e: print(rep, "ERR", e)
+for n, f in [("SFC", sfc), ("RANGE", rng), ("SSE", sse), ("EM", em)]:
     show(n, f)
