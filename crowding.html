@@ -41,7 +41,7 @@
   </div>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
-    <div class="note"><b>行业成交占比</b>：行业日成交额 ÷ 市场合计成交额，按 5 / 10 / 20 日平滑；<b>历史分位</b>是当前平滑值在可得历史中的位置（0–100；A股约一年，港股、美股约两年），≥80 记为拥挤、≤20 记为清淡；±1σ 带为历史均值上下一个标准差。A股用申万一级行业指数（31 个行业，覆盖全部 A 股）；港股用全部港股通标的（约 550 只，覆盖港股大部分成交），行业按东方财富港股 F10 所属行业；美股用标普 500 成分股，行业按 GICS 一级行业；港股、美股每 30 天更新一次股票池。<b>市场热度</b> = 市场成交额分位、前 5 大行业成交集中度分位、广度分位的平均：A股广度为上涨家数占比（从开始运行起逐日积累），港股、美股为站上 50 日均线的股票占比。成交放大 + 集中度走高往往对应主题行情的后段。<br><br><b>自选股池 · 子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
+    <div class="note"><b>行业成交占比</b>：行业日成交额 ÷ 市场合计成交额，按 5 / 10 / 20 日平滑；<b>历史分位</b>是当前平滑值在可得历史中的位置（0–100；A股约一年，港股、美股约两年），≥80 记为拥挤、≤20 记为清淡；±1σ 带为历史均值上下一个标准差。A股用申万一级行业指数（31 个行业，覆盖全部 A 股）；港股用全部港股通标的（约 550 只，覆盖港股大部分成交），行业按东方财富港股 F10 所属行业；美股用标普 500 成分股，行业按 GICS 一级行业；港股、美股每 30 天更新一次股票池。<b>市场热度</b> = 市场成交额分位、前 5 大行业成交集中度分位、广度分位（A股另加融资余额分位，来自同花顺 iFinD）的平均：A股广度为上涨家数占比（从开始运行起逐日积累），港股、美股为站上 50 日均线的股票占比。成交放大 + 集中度走高往往对应主题行情的后段。<br><br><b>自选股池 · 子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
   </section>
 </main>
 <script src="assets/site.js"></script>
@@ -72,10 +72,11 @@
     var c=el("section",{cls:"sec"});
     var h=el("div",{cls:"sec-h"}); h.appendChild(el("h2",null,b.label)); h.appendChild(el("span",{cls:"right"},"截至 "+(b.as_of||"—"))); c.appendChild(h);
     var K=el("div",{cls:"kpis"}); c.appendChild(K);
-    var hs=b.heat||{}; kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度分位均值", hs.score>=70?C.RED:null);
+    var hs=b.heat||{}; kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度"+(b.margin?" / 融资":"")+"分位均值", hs.score>=70?C.RED:null);
     kpi(K,"日均成交 · 20日", Z.f(b.turnover.cur,0), b.unit+" · 分位 "+pctTxt(b.turnover.pct));
     kpi(K,"前5行业集中度", Z.f(b.conc.cur,1)+"%", "分位 "+pctTxt(b.conc.pct));
     if(b.breadth) kpi(K,b.breadth.label, Z.f(b.breadth.cur,0)+"%", b.breadth.pct!==null&&b.breadth.pct!==undefined?"分位 "+b.breadth.pct:"积累中 "+b.breadth.days+" 天");
+    if(b.margin) kpi(K,"融资余额", Z.f(b.margin.cur,0), "亿元 · 20日 "+Z.sgn(b.margin.chg20,0)+" · 分位 "+pctTxt(b.margin.pct));
     var idx=b.index||{}, ik=Object.keys(idx)[0];
     if(ik) kpi(K,ik+" · 20日", Z.sgn(idx[ik].ret20,1,"%"), "60日 "+Z.sgn(idx[ik].ret60,1,"%"));
     var cs=b.industries.map(function(i){ var r=calc(i,WIN); return {name:i.name,pct:r.pct}; }).filter(function(x){return Z.isNum(x.pct);});
@@ -113,10 +114,11 @@
     var sec=el("section",{cls:"sec"}); var h=el("div",{cls:"sec-h"}); h.appendChild(el("h2",null,b.label+" · 行业拥挤度")); h.appendChild(el("span",{cls:"sub"},b.coverage)); h.appendChild(el("span",{cls:"right"},"截至 "+b.as_of)); sec.appendChild(h);
     var K=el("div",{cls:"kpis"}); sec.appendChild(K);
     var hs=b.heat||{};
-    kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度分位均值", hs.score>=70?C.RED:null);
+    kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度"+(b.margin?" / 融资":"")+"分位均值", hs.score>=70?C.RED:null);
     kpi(K,"日均成交 · 20日", Z.f(b.turnover.cur,0), b.unit+" · 分位 "+pctTxt(b.turnover.pct));
     kpi(K,"前5行业集中度", Z.f(b.conc.cur,1)+"%", "分位 "+pctTxt(b.conc.pct));
     if(b.breadth) kpi(K,b.breadth.label, Z.f(b.breadth.cur,0)+"%", b.breadth.pct!==null&&b.breadth.pct!==undefined?"分位 "+b.breadth.pct:"积累中 "+b.breadth.days+" 天");
+    if(b.margin) kpi(K,"融资余额", Z.f(b.margin.cur,0), "亿元 · 20日 "+Z.sgn(b.margin.chg20,0)+" · 分位 "+pctTxt(b.margin.pct));
     var hot=rows.filter(function(r){return r.pct>=80;}), cold=rows.filter(function(r){return Z.isNum(r.pct)&&r.pct<=20;});
     kpi(K,"拥挤 / 清淡行业", hot.length+" / "+cold.length, "共 "+rows.length+" 个行业", hot.length?C.RED:null);
     Object.keys(b.index||{}).forEach(function(k){ kpi(K,k+" · 20日", Z.sgn(b.index[k].ret20,1,"%"), "5日 "+Z.sgn(b.index[k].ret5,1,"%")); });

@@ -265,7 +265,41 @@ def build_a(cfg, budget):
                           "pct": pctile(bh["pct_up"], num(bh["pct_up"].iloc[-1])),
                           "dates": bh["date"].tolist()[-250:], "values": [round(float(v), 1) for v in bh["pct_up"].iloc[-250:]]}
     blk["index"] = a_index_info(IF)
+    if IF:
+        m = a_margin(IF)
+        if m:
+            blk["margin"] = m
     return blk
+
+
+def a_margin(IF):
+    """沪深两市融资余额（iFinD，上证指数 + 深证成指口径），逐日序列。"""
+    p = MKT / "a_margin.csv"
+    old = pd.read_csv(p) if p.exists() else pd.DataFrame(columns=["date", "code", "v"])
+    today = datetime.now(HKT).date()
+    start = today - timedelta(days=20 if len(old) > 300 else 760)
+    try:
+        s_ = IF.series(["000001.SH", "399001.SZ"], "ths_margin_trading_balance_index", start, today)
+        s_["v"] = pd.to_numeric(s_["ths_margin_trading_balance_index"], errors="coerce")
+        new = s_.dropna(subset=["v"])[["date", "code", "v"]]
+        if len(new):
+            old = pd.concat([old, new], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
+            old.to_csv(p, index=False)
+    except Exception as e:  # noqa: BLE001
+        print(f"  iFinD 融资余额失败：{str(e)[:60]}", flush=True)
+    if old.empty:
+        return None
+    w = old.pivot_table(index="date", columns="code", values="v", aggfunc="last").sort_index().dropna()
+    if w.empty:
+        return None
+    tot = w.sum(axis=1)
+    med = float(tot.median())
+    tot = tot * (10 ** round(math.log10(2e12 / med))) / 1e8 if med > 0 else tot  # 统一成亿元（两市融资余额约 2 万亿元量级）
+    cur = float(tot.iloc[-1])
+    print(f"  A股融资余额（iFinD）{len(tot)} 个交易日", flush=True)
+    return {"cur": r(cur, 0), "chg20": r(cur - tot.iloc[-21], 0) if len(tot) > 21 else None,
+            "chg5": r(cur - tot.iloc[-6], 0) if len(tot) > 6 else None, "pct": pctile(tot.iloc[-500:], cur),
+            "date": tot.index[-1], "dates": list(tot.index[-250:]), "values": [round(float(v), 0) for v in tot.iloc[-250:]]}
 
 
 def a_index_info(IF):
@@ -435,7 +469,7 @@ def build_universe_market(cfg, mkt, budget):
 def market_heat(blk):
     """市场热度：成交额分位、集中度分位、广度分位的平均。"""
     parts = {"turnover": (blk.get("turnover") or {}).get("pct"), "conc": (blk.get("conc") or {}).get("pct"),
-             "breadth": (blk.get("breadth") or {}).get("pct")}
+             "breadth": (blk.get("breadth") or {}).get("pct"), "margin": (blk.get("margin") or {}).get("pct")}
     v = [x for x in parts.values() if x is not None]
     return {"score": round(float(np.mean(v))) if v else None, **parts}
 
