@@ -30,8 +30,8 @@ DATA = ROOT / "data"
 HKT = timezone(timedelta(hours=8))
 OFFLINE = "--offline" in sys.argv
 WARN = []
-SEC_UA = {"User-Agent": "tmt-stock-radar research dashboard (github.com/zzping01-creator) noreply@github.com",
-          "Accept-Encoding": "gzip, deflate"}
+SEC_UA = {"User-Agent": "ZZ Research zzping01-creator@users.noreply.github.com", "Accept-Encoding": "gzip, deflate"}
+WEB_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 
 
 def warn(m):
@@ -380,6 +380,46 @@ def parse_infotable(xml_bytes, period):
                                    value=("value", "sum")).reset_index()
 
 
+RX_13FINFO = re.compile(r'href="/13f/(\d{18})-[^"]*?-q([1-4])-(\d{4})(-restatement|-new-holdings)?"')
+
+
+def fetch_13finfo(cik, nq, have, sess):
+    """备用：13f.info（SEC 13F 数据的公开镜像，开源项目 sec-13f-filings），带 ticker。返回 [DataFrame]。"""
+    rr = sess.get(f"https://13f.info/manager/{int(cik):010d}", headers=WEB_UA, timeout=30)
+    if rr.status_code != 200:
+        return None, f"manager {rr.status_code}"
+    per = {}
+    for acc, q, y, suf in RX_13FINFO.findall(rr.text):
+        period = (pd.Timestamp(year=int(y), month=int(q) * 3, day=1) + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")
+        if suf == "-new-holdings":
+            continue
+        cur = per.get(period)
+        if cur is None or suf == "-restatement":
+            per[period] = acc
+    out = []
+    for period in sorted(per)[-nq:]:
+        acc = per[period]
+        if acc in have:
+            continue
+        time.sleep(0.4)
+        jr = sess.get(f"https://13f.info/data/13f/{acc}", headers={**WEB_UA, "Accept": "application/json"}, timeout=40)
+        if jr.status_code != 200:
+            continue
+        rows = []
+        for x in jr.json().get("data") or []:
+            if len(x) < 7 or (len(x) > 7 and x[7]):  # 第 8 列为 put / call 时跳过
+                continue
+            rows.append({"ticker": x[0] or "", "issuer": x[1] or "", "cls": x[2] or "", "cusip": str(x[3] or "").upper(),
+                         "value": (num(x[4]) or 0) * 1000, "shares": num(x[6]) or 0})
+        if not rows:
+            continue
+        df = pd.DataFrame(rows).groupby("cusip").agg(ticker=("ticker", "first"), issuer=("issuer", "first"), cls=("cls", "first"),
+                                                     shares=("shares", "sum"), value=("value", "sum")).reset_index()
+        df["period"], df["acc"] = period, acc
+        out.append(df)
+    return out, None
+
+
 def fetch_13f(cfg, budget=420):
     d13 = DATA / "13f"
     d13.mkdir(exist_ok=True)
@@ -391,10 +431,45 @@ def fetch_13f(cfg, budget=420):
     t0 = time.time()
     newf = 0
     fails = 0
+    # 先探测 SEC 能否访问；被拒（403）就改用 13f.info
+    probe = sec_get("https://data.sec.gov/submissions/CIK0001067983.json", sess)
+    use_sec = probe is not None and probe.status_code == 200
+    print(f"  13F 数据源：{'SEC EDGAR' if use_sec else '13f.info（SEC 返回 ' + str(SEC_LAST['status']) + '）'}", flush=True)
     for name, cik in mgrs:
-        if fails >= 3:
-            warn(f"13F：SEC 连续拒绝访问（状态 {SEC_LAST['status']}：{SEC_LAST['body'][:100]}），本次跳过")
+        if fails >= 4:
+            warn(f"13F：数据源连续失败（{SEC_LAST['status']}），本次提前结束")
             break
+        if not use_sec:
+            if time.time() - t0 > budget:
+                warn("13F：达到时间上限，剩余机构下次运行再取")
+                break
+            m = meta.get(name) or {}
+            cik = cik or m.get("cik")
+            if not cik or (m.get("checked") == date.today().isoformat()):
+                continue
+            p = d13 / f"{int(cik)}.csv.gz"
+            old = pd.read_csv(p, dtype={"cusip": str}) if p.exists() else pd.DataFrame(columns=["period", "cusip", "ticker", "issuer", "cls", "shares", "value", "acc"])
+            try:
+                new, err = fetch_13finfo(cik, nq, set(old["acc"].astype(str)) if len(old) else set(), sess)
+            except Exception as e:  # noqa: BLE001
+                new, err = None, str(e)[:80]
+            if new is None:
+                fails += 1
+                SEC_LAST["status"] = err
+                print(f"  13F {name}: 13f.info 获取失败（{err}）", flush=True)
+                continue
+            fails = 0
+            if new:
+                allf = pd.concat([old] + new, ignore_index=True).sort_values("acc").drop_duplicates(["period", "cusip"], keep="last")
+                keepp = sorted(allf["period"].unique())[-nq:]
+                allf[allf["period"].isin(keepp)].to_csv(p, index=False, compression="gzip")
+                newf += len(new)
+            allp = pd.read_csv(p) if p.exists() else pd.DataFrame(columns=["period"])
+            meta[name] = {"cik": int(cik), "entity": name, "checked": date.today().isoformat(),
+                          "last_period": str(allp["period"].max()) if len(allp) else None, "last_filed": None, "src": "13f.info"}
+            if not len(allp):
+                meta[name]["none"] = True
+            continue
         if time.time() - t0 > budget:
             warn("13F：达到时间上限，剩余机构下次运行再取")
             break
@@ -483,6 +558,10 @@ def build_13f(cfg):
     H["period"] = pd.to_datetime(H["period"])
     # 季度末对齐（个别机构报告日不是季末）
     H["period"] = H["period"] + pd.offsets.QuarterEnd(0)
+    if "ticker" not in H.columns:
+        H["ticker"] = ""
+    H["ticker"] = H["ticker"].fillna("").astype(str)
+    tick_of = H[H["ticker"] != ""].drop_duplicates("cusip", keep="last").set_index("cusip")["ticker"].to_dict()
     H = H.groupby(["holder", "period", "cusip"]).agg(issuer=("issuer", "first"), shares=("shares", "sum"), value=("value", "sum")).reset_index()
     H = H.rename(columns={"cusip": "key", "issuer": "name"})
     # 只用大部分机构已申报的季度（最新一季申报截止前可能只有少数机构）
@@ -512,7 +591,15 @@ def build_13f(cfg):
         china_of[nm] = hit
         return hit
 
+    china_tick = {t: (t, n, s) for t, n, rx, s in CHINA_RX}
+    sp_tick = {sym.replace(".", "-"): sec_ for sym, sec_ in (uni.get("industry") or {}).items()}
+
     def sector_of(k, nm):
+        t = tick_of.get(k, "").replace(".", "-")
+        if t in china_tick:
+            return china_tick[t][2]
+        if t in sp_tick:
+            return sp_tick[t] or "其他"
         c = china(nm)
         if c:
             return c[2]
@@ -533,15 +620,21 @@ def build_13f(cfg):
         return "其他"
 
     def label_of(k, nm):
+        t = tick_of.get(k, "")
+        if t in china_tick:
+            return f"{china_tick[t][1]}（{t}）"
         c = china(nm)
-        return f"{c[1]}（{c[0]}）" if c else nm.title()
+        if c:
+            return f"{c[1]}（{c[0]}）"
+        return f"{nm.title()}（{t}）" if t else nm.title()
 
     out, lk, px, sec, names = analyze(H, lambda h: cik2name.get(h, str(h)), periods, sector_of, label_of, "亿美元")
     # 中概股追踪
     rows = []
     P = sorted(periods)
     for k in H["key"].unique():
-        c = china(names.get(k, ""))
+        t = tick_of.get(k, "")
+        c = china_tick.get(t) or china(names.get(k, ""))
         if not c:
             continue
         g = H[H["key"] == k]
@@ -579,7 +672,8 @@ def build_13f(cfg):
             g = g[g["period"] == g["period"].max()] if len(g) else g
         tv = g["value"].sum()
         top = g.sort_values("value", ascending=False).head(5)
-        chv = sum(v for k, v in zip(g["key"], g["value"]) if china(names.get(k, "")) and sector_of(k, names.get(k, "")) != "ETF")
+        chv = sum(v for k, v in zip(g["key"], g["value"])
+                  if (china_tick.get(tick_of.get(k, "")) or china(names.get(k, ""))) and sector_of(k, names.get(k, "")) != "ETF")
         managers.append({"name": name, "entity": m.get("entity"), "period": qlabel(g["period"].max()) if len(g) else None,
                          "filed": m.get("last_filed"), "value": r(tv / 1e8, 1), "n": int(len(g)),
                          "china_pct": r(chv / tv * 100, 1) if tv else None,
