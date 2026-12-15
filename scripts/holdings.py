@@ -314,18 +314,24 @@ DEFAULT_13F = [
 ]
 
 
-def sec_get(url, sess, tries=3):
+SEC_LAST = {"status": None, "body": ""}
+
+
+def sec_get(url, sess, tries=2):
     for i in range(tries):
         try:
             time.sleep(0.15)
-            rr = sess.get(url, headers=SEC_UA, timeout=40)
+            rr = sess.get(url, headers=SEC_UA, timeout=30)
+            SEC_LAST["status"] = rr.status_code
+            SEC_LAST["body"] = re.sub(r"\s+", " ", rr.text[:160]) if rr.status_code != 200 else ""
             if rr.status_code == 200:
                 return rr
-            if rr.status_code in (403, 429):
+            if rr.status_code == 429:
                 time.sleep(3 * (i + 1))
                 continue
             return rr
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            SEC_LAST["status"], SEC_LAST["body"] = "error", str(e)[:120]
             time.sleep(2 * (i + 1))
     return None
 
@@ -384,7 +390,11 @@ def fetch_13f(cfg, budget=420):
     sess = requests.Session()
     t0 = time.time()
     newf = 0
+    fails = 0
     for name, cik in mgrs:
+        if fails >= 3:
+            warn(f"13F：SEC 连续拒绝访问（状态 {SEC_LAST['status']}：{SEC_LAST['body'][:100]}），本次跳过")
+            break
         if time.time() - t0 > budget:
             warn("13F：达到时间上限，剩余机构下次运行再取")
             break
@@ -400,8 +410,10 @@ def fetch_13f(cfg, budget=420):
             continue
         rr = sec_get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", sess)
         if rr is None or rr.status_code != 200:
-            print(f"  13F {name}: 申报列表获取失败", flush=True)
+            fails += 1
+            print(f"  13F {name}: 申报列表获取失败（{SEC_LAST['status']}）", flush=True)
             continue
+        fails = 0
         js = rr.json()
         rec = js.get("filings", {}).get("recent", {})
         fl = pd.DataFrame({k: rec.get(k, []) for k in ("form", "accessionNumber", "reportDate", "filingDate")})
