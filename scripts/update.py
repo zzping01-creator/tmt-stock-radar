@@ -13,6 +13,7 @@
 """
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -941,19 +942,47 @@ def main():
         prices = get_all_prices(codes)
         print("== 一致预期")
         cons_all, fx_cache = {}, {}
-        for s in stocks:
+        # 一致预期一天变化很小：同一天（香港时间）已取过的直接复用，其余 4 线程并发抓取
+        from concurrent.futures import ThreadPoolExecutor
+        cp = DATA / "consensus_cache.json"
+        today_s = datetime.now(HKT).strftime("%Y-%m-%d")
+        try:
+            cache = json.loads(cp.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            cache = {}
+        if cache.get("date") != today_s or os.environ.get("FORCE_CONSENSUS") == "1":
+            cache = {"date": today_s, "items": {}}
+        need = [s["cons_code"] for s in stocks if s["cons_code"] not in cache["items"]]
+
+        def _get(code):
             try:
-                c = get_consensus(s["cons_code"])
+                return code, get_consensus(code), None
             except Exception as e:  # noqa: BLE001
-                warn(f"{s['name']} 一致预期抓取失败：{e}")
-                c = {}
+                return code, {}, e
+
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for code, c, err in ex.map(_get, need):
+                if err is None and c:
+                    cache["items"][code] = c
+                elif err is not None:
+                    warn(f"{code} 一致预期抓取失败：{err}")
+        try:
+            def _js(o):
+                if isinstance(o, (np.floating, np.integer)):
+                    return None if (isinstance(o, np.floating) and np.isnan(o)) else o.item()
+                return str(o)
+            cp.write_text(json.dumps(cache, ensure_ascii=False, default=_js), encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
+        print(f"  一致预期：今天已缓存 {len(cache['items']) - len([c for c in need if c in cache['items']])} 只，本次抓取 {len(need)} 只")
+        for s in stocks:
+            c = dict(cache["items"].get(s["cons_code"]) or {})
             key = (c.get("px_ccy"), c.get("fin_ccy"))
             if key not in fx_cache:
                 fx_cache[key] = get_fx(*key)
             c["fx"] = fx_cache[key]
             cons_all[s["code"]] = c
             print(f"  {s['cons_code']}: EPS FY1={c.get('eps_fy1')} TP={c.get('tp_mean')} {key}")
-            time.sleep(0.4)
         print("== 港股通持股")
         frames = []
         for s in stocks:

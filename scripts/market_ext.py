@@ -209,6 +209,10 @@ def build_a(cfg, budget):
             h = retry(ak.index_hist_sw, symbol=code, period="day", tries=2)
         except Exception as e:  # noqa: BLE001
             print(f"  申万 {code}: 失败 {str(e)[:60]}", flush=True)
+            fails = locals().get("fails", 0) + 1
+            if fails >= 3:
+                print("  申万官网连续失败，本次跳过", flush=True)
+                break
             continue
         if h is None or h.empty:
             continue
@@ -442,8 +446,14 @@ def build_market_crowding(cfg):
     if OFFLINE:
         return None
     out = {"generated_at": now_str(), "markets": {}}
+    prev = load_json(DATA / "market_crowding.json", {}).get("markets", {})
+    today_s = datetime.now(HKT).strftime("%Y-%m-%d")
     for key, label, fn in (("A", "A股", lambda: build_a(cfg, 240)), ("HK", "港股", lambda: build_universe_market(cfg, "hk", 300)),
                            ("US", "美股", lambda: build_universe_market(cfg, "us", 300))):
+        if key in ("HK", "US") and (prev.get(key) or {}).get("run_date") == today_s:
+            out["markets"][key] = prev[key]  # 港股 / 美股要下载上千只股票的行情，一天算一次
+            print(f"  {label}拥挤度今天已算过，复用", flush=True)
+            continue
         try:
             blk = fn()
         except Exception as e:  # noqa: BLE001
@@ -451,6 +461,7 @@ def build_market_crowding(cfg):
             warn(f"{label}拥挤度失败：{e}")
             blk = None
         if blk:
+            blk["run_date"] = today_s
             blk["label"] = label
             blk["heat"] = market_heat(blk)
             blk["as_of"] = blk["dates"][-1] if blk.get("dates") else None
@@ -594,6 +605,13 @@ def build_etf_cn(cfg):
     T = pxd.pivot_table(index="date", columns="code", values="amount", aggfunc="last").sort_index()
     dates = sorted(set(S.index) & set(P.index))
     S, P = S.reindex(dates), P.reindex(dates)
+    while len(S) > 2:
+        a_, b_ = S.iloc[-1], S.iloc[-2]
+        m_ = a_.notna() & b_.notna()
+        if m_.sum() and (a_[m_] == b_[m_]).all():
+            S, P = S.iloc[:-1], P.iloc[:-1]  # 当天份额还没公布
+        else:
+            break
     # 份额变化 × 当日收盘价 ≈ 净申购（亿元）；缺失日不计
     F = (S.diff() * P) / 1e8
     rows = []
