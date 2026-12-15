@@ -118,6 +118,9 @@ CHINA_ADR = [
 ]
 CHINA_RX = [(t, n, re.compile(p), s) for t, n, p, s in CHINA_ADR]
 RX_ETF = re.compile(r"\bETF\b|ISHARES|SPDR|INVESCO QQQ|VANGUARD|SELECT SECTOR|PROSHARES|DIREXION|\bTRUST\b.*SER|FUND\b")
+YF_SECTOR = {"Technology": "信息技术", "Healthcare": "医疗保健", "Financial Services": "金融", "Consumer Cyclical": "可选消费",
+             "Consumer Defensive": "必需消费", "Communication Services": "通信服务", "Industrials": "工业", "Energy": "能源",
+             "Utilities": "公用事业", "Real Estate": "房地产", "Basic Materials": "原材料"}
 STOP = {"INC", "CORP", "CORPORATION", "CO", "LTD", "LIMITED", "PLC", "HLDGS", "HOLDINGS", "HLDG", "GROUP", "GRP", "THE", "CL", "CLASS",
         "A", "B", "C", "NEW", "COM", "SA", "NV", "AG", "LP", "LLC", "N", "V", "DEL", "CAP", "SHS", "ORD", "ADR", "SPONSORED"}
 
@@ -555,15 +558,26 @@ def build_13f(cfg):
         warn("13F：没有可用数据")
         return None
     H = pd.concat(frames, ignore_index=True)
+    H["issuer"] = H["issuer"].fillna("").astype(str)
+    H["cusip"] = H["cusip"].fillna("").astype(str)
+    H = H[H["cusip"] != ""]
     H["period"] = pd.to_datetime(H["period"])
     # 季度末对齐（个别机构报告日不是季末）
     H["period"] = H["period"] + pd.offsets.QuarterEnd(0)
     if "ticker" not in H.columns:
         H["ticker"] = ""
-    H["ticker"] = H["ticker"].fillna("").astype(str)
-    tick_of = H[H["ticker"] != ""].drop_duplicates("cusip", keep="last").set_index("cusip")["ticker"].to_dict()
-    H = H.groupby(["holder", "period", "cusip"]).agg(issuer=("issuer", "first"), shares=("shares", "sum"), value=("value", "sum")).reset_index()
-    H = H.rename(columns={"cusip": "key", "issuer": "name"})
+    H["ticker"] = H["ticker"].fillna("").astype(str).str.strip()
+    # 同一 CUSIP 有 ticker 的统一补上；有 ticker 的按 ticker 合并（公司重组换 CUSIP 时不会被拆成一卖一买）
+    t_by_cusip = H[H["ticker"] != ""].drop_duplicates("cusip", keep="last").set_index("cusip")["ticker"].to_dict()
+    H["ticker"] = H["cusip"].map(t_by_cusip).fillna(H["ticker"])
+    H["k2"] = np.where(H["ticker"] != "", H["ticker"], H["cusip"])
+    # 去掉机构持有自身（如 Pershing Square 持有自己的上市主体）
+    first_tok = {c: (norm_name(n) or [""])[0] for c, n in cik2name.items()}
+    self_hold = H.apply(lambda x: bool(first_tok.get(x["holder"])) and (norm_name(x["issuer"]) or [""])[0] == first_tok.get(x["holder"]), axis=1)
+    H = H[~self_hold]
+    tick_of = {k: k for k in H.loc[H["ticker"] != "", "k2"].unique()}
+    H = H.groupby(["holder", "period", "k2"]).agg(issuer=("issuer", "last"), shares=("shares", "sum"), value=("value", "sum")).reset_index()
+    H = H.rename(columns={"k2": "key", "issuer": "name"})
     # 只用大部分机构已申报的季度（最新一季申报截止前可能只有少数机构）
     cnt = H.groupby("period")["holder"].nunique()
     full = cnt[cnt >= max(3, cnt.max() * 0.6)].index
@@ -593,6 +607,29 @@ def build_13f(cfg):
 
     china_tick = {t: (t, n, s) for t, n, rx, s in CHINA_RX}
     sp_tick = {sym.replace(".", "-"): sec_ for sym, sec_ in (uni.get("industry") or {}).items()}
+    # 标普 500 和中概名单之外、持仓较大的股票：用 Yahoo Finance sector 补（缓存）
+    yp = DATA / "13f" / "sectors.json"
+    ysec = load_json(yp, {})
+    if not OFFLINE:
+        lastq = H[H["period"] == H["period"].max()].groupby("key")["value"].sum().sort_values(ascending=False)
+        need = [k for k in lastq.index[:400] if k in tick_of and k.replace(".", "-") not in sp_tick and k not in china_tick and k not in ysec][:200]
+        if need:
+            import yfinance as yf
+
+            def look(t):
+                try:
+                    info = yf.Ticker(t.replace(".", "-")).get_info()
+                    return t, ("ETF" if info.get("quoteType") == "ETF" else YF_SECTOR.get(info.get("sector") or "", "其他"))
+                except Exception:  # noqa: BLE001
+                    return t, None
+
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                for fut in as_completed([ex.submit(look, t) for t in need]):
+                    t, s_ = fut.result()
+                    if s_:
+                        ysec[t] = s_
+            yp.write_text(json.dumps(ysec, ensure_ascii=False), encoding="utf-8")
+            print(f"  13F 行业补充 {len(need)} 只（Yahoo）", flush=True)
 
     def sector_of(k, nm):
         t = tick_of.get(k, "").replace(".", "-")
@@ -600,6 +637,8 @@ def build_13f(cfg):
             return china_tick[t][2]
         if t in sp_tick:
             return sp_tick[t] or "其他"
+        if t and ysec.get(t.replace("-", ".")) or ysec.get(t):
+            return ysec.get(t) or ysec.get(t.replace("-", "."))
         c = china(nm)
         if c:
             return c[2]
