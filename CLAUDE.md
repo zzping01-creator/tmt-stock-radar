@@ -56,7 +56,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
 | verify.html | verify.json | 历史回算 IC |
 | calendar.html | calendar.json、earnings_dates.json | Alpha派业绩日；规则推算解禁、季检等 |
-| earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注 |
+| earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 
 **已知限制**：

@@ -42,7 +42,7 @@
 
   <section class="row">
     <div class="sec" style="flex:999 1 620px">
-      <div class="sec-h"><h2>即将发布</h2><span class="sub">每家公司下一次业绩</span></div>
+      <div class="sec-h"><h2>即将发布</h2><span class="sub">每家公司下一次业绩 · 每周一更新</span></div>
       <div class="chips" id="chips"></div>
       <div class="chips" id="chips2" style="margin-top:6px"></div>
       <div id="list"></div>
@@ -164,7 +164,13 @@
     document.getElementById("nodata").textContent=nd.length?("暂无日期（缺少历史业绩日，等有公告后自动补上）："+nd.map(function(r){return r.name;}).join("、")):"";
   }
 
-  Z.load("data/earnings_calendar.json").then(function(d){ DATA=d; Z.setMeta({updated:d.generated_at}); draw(); })
+  Z.load("data/earnings_calendar.json").then(function(d){
+    // 数据每周一更新一次：距今天数按浏览器当天重算，过期的预测日顺延到今天
+    var now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    d.today=ymd(t0);
+    d.rows.forEach(function(r){ if(!r.date) return; var n=Math.round((parse(r.date)-t0)/864e5); if(n<0&&r.status==="预测"){ r.date=d.today; n=0; } r.days=n; });
+    d.rows.sort(function(a,b){ return (a.date||"9999")<(b.date||"9999")?-1:((a.date||"9999")>(b.date||"9999")?1:0); });
+    DATA=d; Z.setMeta({updated:d.generated_at}); draw(); })
    .catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
 })();
 </script>

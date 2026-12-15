@@ -10,6 +10,10 @@ on:
         description: "Alpha派 调用范围（留空 = 按 config.yaml；test 只跑测试股票；full 全部；off 不调用）"
         required: false
         default: ""
+      earnings_refresh:
+        description: "业绩日历默认每周一更新；填 1 则本次也更新"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["*.html", "assets/**", "config.yaml", "scripts/**", ".github/workflows/daily.yml"]
@@ -71,6 +75,7 @@ jobs:
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
           IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
           ALPHAPAI_SCOPE: ${{ github.event.inputs.alphapai_scope }}
+          EARNINGS_FORCE: ${{ github.event.inputs.earnings_refresh }}
         run: python scripts/modules.py
 
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块

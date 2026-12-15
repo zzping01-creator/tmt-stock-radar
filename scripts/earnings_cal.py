@@ -168,9 +168,26 @@ def ifind_hk_appoint(codes, periods):
 
 
 # ---------- 主流程 ----------
+def due(cfg, today):
+    """每周只更新一次：每周 run_weekday（默认周一，0=周一）当天的第一次运行；文件缺失或设置 EARNINGS_FORCE=1 时也运行。"""
+    import os
+    if os.environ.get("EARNINGS_FORCE") == "1":
+        return True
+    old = load("earnings_calendar.json", None)
+    if not old:
+        return True
+    wd = int((cfg.get("earnings_calendar") or {}).get("run_weekday", 0))
+    if today.weekday() != wd:
+        return False
+    return not str(old.get("generated_at", "")).startswith(today.isoformat())
+
+
 def build(cfg, offline=False):
     print("== 科技公司业绩日历")
     today = datetime.now(HKT).date()
+    if not due(cfg, today):
+        print("  每周更新一次，本次跳过")
+        return None
     ec = cfg.get("earnings_calendar") or {}
     semis = set(ec.get("semiannual") or [])
     fye = {k: int(v) for k, v in (ec.get("fiscal_year_end") or {}).items()}
