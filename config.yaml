@@ -123,11 +123,10 @@ alphapai:
   qa_wait_sec: 600
   list_budget_sec: 600
 
-# 全市场拥挤度：港股取成交额前 N 只、美股取市值前 N 只，行业分类每次运行最多新查 industry_lookup_per_run 只（结果缓存）
+# 全市场拥挤度：A股 = 申万一级行业；港股 = 全部港股通标的（行业按东方财富 F10，每次运行最多新查 industry_lookup_per_run 只，结果缓存）；
+# 美股 = 标普 500 成分股（GICS 一级行业）。股票池每 30 天重选一次
 market_crowding:
-  hk_universe: 300
-  us_universe: 300
-  industry_lookup_per_run: 150
+  industry_lookup_per_run: 300
 
 # A股 ETF：national_team = 汇金系重仓的宽基 ETF（来源：2025 年报 / 2025 中报前十大持有人披露，可按最新定期报告增删）
 #          hk_china = A股上市、投向港股 / 中概互联网的 ETF（内地资金经 ETF 买港股科技的通道）

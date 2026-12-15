@@ -83,9 +83,9 @@ def retry(fn, *a, tries=3, **k):
 
 
 # ============================================================ 行业层面的通用汇总
-US_SECTOR = {"Technology": "信息技术", "Healthcare": "医疗保健", "Financial Services": "金融", "Consumer Cyclical": "可选消费",
-             "Consumer Defensive": "必需消费", "Communication Services": "通信服务", "Industrials": "工业", "Energy": "能源",
-             "Utilities": "公用事业", "Real Estate": "房地产", "Basic Materials": "原材料"}
+US_SECTOR = {"Information Technology": "信息技术", "Health Care": "医疗保健", "Financials": "金融", "Consumer Discretionary": "可选消费",
+             "Consumer Staples": "必需消费", "Communication Services": "通信服务", "Industrials": "工业", "Energy": "能源",
+             "Utilities": "公用事业", "Real Estate": "房地产", "Materials": "原材料"}
 HIDE = {"未分类"}
 
 
@@ -160,44 +160,37 @@ def index_info(tickers):
     return out
 
 
-# ============================================================ A 股：东方财富行业板块
+# ============================================================ A 股：申万一级行业指数
+SW1 = {"801010": "农林牧渔", "801030": "基础化工", "801040": "钢铁", "801050": "有色金属", "801080": "电子",
+       "801110": "家用电器", "801120": "食品饮料", "801130": "纺织服饰", "801140": "轻工制造", "801150": "医药生物",
+       "801160": "公用事业", "801170": "交通运输", "801180": "房地产", "801200": "商贸零售", "801210": "社会服务",
+       "801230": "综合", "801710": "建筑材料", "801720": "建筑装饰", "801730": "电力设备", "801740": "国防军工",
+       "801750": "计算机", "801760": "传媒", "801770": "通信", "801780": "银行", "801790": "非银金融",
+       "801880": "汽车", "801890": "机械设备", "801950": "煤炭", "801960": "石油石化", "801970": "环保", "801980": "美容护理"}
+
+
 def build_a(cfg, budget):
     import akshare as ak
     t0 = time.time()
-    p = MKT / "a_boards.csv"
+    p = MKT / "a_sw1.csv"
     old = pd.read_csv(p, dtype={"code": str}) if p.exists() else pd.DataFrame(columns=["date", "code", "name", "amount", "close"])
-    boards = retry(ak.stock_board_industry_name_em)
-    boards = boards.rename(columns=str)
-    today = datetime.now(HKT).date()
-    have_full = set(old["code"].unique()) if len(old) else set()
-    tasks = []
-    for _, b in boards.iterrows():
-        code = str(b["板块代码"])
-        start = (today - timedelta(days=760)) if code not in have_full else (today - timedelta(days=20))
-        tasks.append((code, str(b["板块名称"]), start))
-
-    def work(t):
-        code, name, start = t
-        if time.time() - t0 > budget:
-            return t, None
-        try:
-            h = retry(ak.stock_board_industry_hist_em, symbol=code, start_date=start.strftime("%Y%m%d"),
-                      end_date=today.strftime("%Y%m%d"), period="日k", adjust="")
-            return t, h
-        except Exception:  # noqa: BLE001
-            return t, None
-
     rows, ok = [], 0
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        for fut in as_completed([ex.submit(work, t) for t in tasks]):
-            (code, name, _), h = fut.result()
-            if h is None or h.empty:
-                continue
-            ok += 1
-            for _, x in h.iterrows():
-                rows.append({"date": str(x["日期"])[:10], "code": code, "name": name,
-                             "amount": num(x["成交额"]), "close": num(x["收盘"])})
-    print(f"  A股行业板块 {len(boards)} 个，更新 {ok} 个，用时 {time.time() - t0:.0f} 秒", flush=True)
+    for code, name in SW1.items():
+        if time.time() - t0 > budget:
+            break
+        try:
+            h = retry(ak.index_hist_sw, symbol=code, period="day", tries=2)
+        except Exception as e:  # noqa: BLE001
+            print(f"  申万 {code}: 失败 {str(e)[:60]}", flush=True)
+            continue
+        if h is None or h.empty:
+            continue
+        ok += 1
+        h = h.tail(520)
+        for _, x in h.iterrows():
+            rows.append({"date": str(x["日期"])[:10], "code": code, "name": name, "amount": num(x["成交额"]), "close": num(x["收盘"])})
+        time.sleep(0.3)
+    print(f"  A股申万一级行业 {len(SW1)} 个，更新 {ok} 个，用时 {time.time() - t0:.0f} 秒", flush=True)
     if rows:
         df = pd.concat([old, pd.DataFrame(rows)], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
         keep = sorted(df["date"].unique())[-520:]
@@ -207,26 +200,31 @@ def build_a(cfg, budget):
         df = old
     if df.empty:
         return None
-    # 涨跌家数：快照逐日积累
-    bp = MKT / "a_breadth.csv"
-    bh = pd.read_csv(bp) if bp.exists() else pd.DataFrame(columns=["date", "up", "down"])
-    last_day = sorted(df["date"].unique())[-1]
-    up = pd.to_numeric(boards.get("上涨家数"), errors="coerce").sum()
-    dn = pd.to_numeric(boards.get("下跌家数"), errors="coerce").sum()
-    if up + dn > 0:
-        bh = pd.concat([bh, pd.DataFrame([{"date": last_day, "up": up, "down": dn}])]).drop_duplicates("date", keep="last")
-        bh.to_csv(bp, index=False)
-    name_of = df.drop_duplicates("code", keep="last").set_index("code")["name"]
-    amt = df.pivot_table(index="date", columns="code", values="amount", aggfunc="last")
+    amt = df.pivot_table(index="date", columns="name", values="amount", aggfunc="last")
     amt.index = pd.to_datetime(amt.index)
-    amt.columns = [name_of.get(c, c) for c in amt.columns]
-    cl = df.pivot_table(index="date", columns="code", values="close", aggfunc="last")
+    # 统一成"元"：A股日成交额量级约 1e12 元
+    med = float(amt.sum(axis=1).median() or 0)
+    if med > 0:
+        amt = amt * (10 ** round(math.log10(1e12 / med)))
+    cl = df.pivot_table(index="date", columns="name", values="close", aggfunc="last")
     cl.index = pd.to_datetime(cl.index)
-    cl.columns = [name_of.get(c, c) for c in cl.columns]
     ret = {c: r((cl[c].dropna().iloc[-1] / cl[c].dropna().iloc[-21] - 1) * 100, 1) for c in cl.columns if len(cl[c].dropna()) > 21}
     blk = industry_block(amt, ret_by_ind=ret)
     blk["unit"] = "亿元"
-    blk["coverage"] = "东方财富行业板块，覆盖沪深全部 A 股"
+    blk["coverage"] = "申万一级行业（31 个，覆盖全部 A 股）"
+    # 涨跌家数：快照逐日积累
+    bp = MKT / "a_breadth.csv"
+    bh = pd.read_csv(bp) if bp.exists() else pd.DataFrame(columns=["date", "up", "down"])
+    try:
+        lg = retry(ak.stock_market_activity_legu, tries=2)
+        kv = dict(zip(lg["item"].astype(str), lg["value"]))
+        up, dn = num(kv.get("上涨")), num(kv.get("下跌"))
+        d = str(kv.get("统计日期") or "")[:10] or blk["dates"][-1]
+        if up and dn:
+            bh = pd.concat([bh, pd.DataFrame([{"date": d, "up": up, "down": dn}])]).drop_duplicates("date", keep="last")
+            bh.to_csv(bp, index=False)
+    except Exception as e:  # noqa: BLE001
+        print(f"  A股涨跌家数获取失败：{str(e)[:60]}", flush=True)
     if len(bh):
         bh = bh.sort_values("date")
         bh["pct_up"] = bh["up"] / (bh["up"] + bh["down"]) * 100
@@ -279,55 +277,60 @@ def build_universe_market(cfg, mkt, budget):
     stale = not uni.get("date") or (today - date.fromisoformat(uni["date"])).days >= 30 or len(uni.get("tickers") or []) < N * 0.5
     if stale:
         if mkt == "hk":
-            spot = retry(ak.stock_hk_spot_em)
-            spot["成交额"] = pd.to_numeric(spot["成交额"], errors="coerce")
-            spot = spot.dropna(subset=["成交额"]).sort_values("成交额", ascending=False)
-            codes = [str(c).zfill(5) for c in spot["代码"].head(N)]
-            names = dict(zip([str(c).zfill(5) for c in spot["代码"]], spot["名称"]))
+            # 全部港股通标的（东方财富数据中心），约 550 只，覆盖港股大部分成交
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import modules as MD
+            got = {}
+            for k in range(1, 10):
+                d = (today - timedelta(days=k)).isoformat()
+                try:
+                    got = MD.market_wide_holdings(d)
+                except Exception:  # noqa: BLE001
+                    got = {}
+                if got:
+                    break
+            if not got:
+                raise RuntimeError("港股通标的列表获取失败")
+            codes = list(got.keys())
             mine = [str(s["hk_code"]).zfill(5) for s in cfg["stocks"] if s.get("hk_code")]
             codes = list(dict.fromkeys(codes + mine))
             tickers = {c: f"{int(c):04d}.HK" for c in codes}
+            names = {c: (got.get(c) or {}).get("name") for c in codes}
+            uni = {"date": today.isoformat(), "tickers": tickers, "names": names, "industry": uni.get("industry") or {}}
         else:
-            spot = retry(ak.stock_us_spot_em)
-            spot["总市值"] = pd.to_numeric(spot["总市值"], errors="coerce")
-            spot = spot.dropna(subset=["总市值"]).sort_values("总市值", ascending=False)
-            codes = [str(c).split(".")[-1] for c in spot["代码"].head(int(N * 1.3))]
-            names = dict(zip([str(c).split(".")[-1] for c in spot["代码"]], spot["名称"]))
-            tickers = {c: c.replace(".", "-").replace("_", "-") for c in codes}
-        uni = {"date": today.isoformat(), "tickers": tickers, "names": {c: names.get(c) for c in tickers},
-               "industry": uni.get("industry") or {}}
-        print(f"  {mkt.upper()} 股票池重选 {len(tickers)} 只", flush=True)
-    # 行业（缓存）
+            # 标普 500 成分股及 GICS 行业（Wikipedia）
+            import io
+            import requests
+            html = requests.get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+                                headers={"User-Agent": "Mozilla/5.0"}, timeout=30).text
+            t = pd.read_html(io.StringIO(html))[0]
+            t["Symbol"] = t["Symbol"].astype(str)
+            tickers = {sym: sym.replace(".", "-") for sym in t["Symbol"]}
+            names = dict(zip(t["Symbol"], t["Security"]))
+            ind = {sym: US_SECTOR.get(sec, sec) for sym, sec in zip(t["Symbol"], t["GICS Sector"])}
+            uni = {"date": today.isoformat(), "tickers": tickers, "names": names, "industry": ind}
+        print(f"  {mkt.upper()} 股票池重选 {len(uni['tickers'])} 只", flush=True)
+    # 港股行业：东方财富 F10 所属行业（缓存，逐次补齐）
     ind = uni.setdefault("industry", {})
-    need = [c for c in uni["tickers"] if c not in ind]
+    need = [c for c in uni["tickers"] if c not in ind] if mkt == "hk" else []
     if need:
-        lim = int(mc.get("industry_lookup_per_run", 150))
+        lim = int(mc.get("industry_lookup_per_run", 300))
 
         def look(c):
             try:
-                if mkt == "hk":
-                    d = retry(ak.stock_hk_company_profile_em, symbol=c, tries=2)
-                    v = str(d["所属行业"].iloc[0]) if len(d) and "所属行业" in d else ""
-                else:
-                    import yfinance as yf
-                    info = yf.Ticker(uni["tickers"][c]).get_info()
-                    v = info.get("sector") or ("ETF" if info.get("quoteType") == "ETF" else "")
-                return c, v
+                d = retry(ak.stock_hk_company_profile_em, symbol=c, tries=2)
+                return c, (str(d["所属行业"].iloc[0]) if len(d) and "所属行业" in d else "")
             except Exception:  # noqa: BLE001
                 return c, None
 
         got = 0
-        with ThreadPoolExecutor(max_workers=4) as ex:
+        with ThreadPoolExecutor(max_workers=3) as ex:
             for fut in as_completed([ex.submit(look, c) for c in need[:lim]]):
                 c, v = fut.result()
                 if v is not None:
                     ind[c] = v or "其他"
                     got += 1
-        print(f"  {mkt.upper()} 行业分类新增 {got} 只（待查 {max(0, len(need) - lim)}）", flush=True)
-    # 美股：去掉 ETF，按市值保留前 N 只
-    if mkt == "us":
-        keep = [c for c in uni["tickers"] if ind.get(c) not in ("ETF",)][:N]
-        uni["tickers"] = {c: uni["tickers"][c] for c in keep}
+        print(f"  HK 行业分类新增 {got} 只（待查 {max(0, len(need) - lim)}）", flush=True)
     up.write_text(json.dumps(uni, ensure_ascii=False), encoding="utf-8")
     # 行情：股票池刚重选或历史不足时下载 2 年，否则下载近 6 个月覆盖
     ap = MKT / f"{mkt}_ind_amount.csv"
@@ -340,11 +343,7 @@ def build_universe_market(cfg, mkt, budget):
         return None
     rev = {v: k for k, v in uni["tickers"].items()}
     grp = {t: (ind.get(rev.get(t)) or "未分类") for t in A.columns}
-    if mkt == "us":
-        grp = {t: US_SECTOR.get(g, g) for t, g in grp.items()}
     A_ind = A.T.groupby(grp).sum(min_count=1).T
-    if mkt == "us":
-        A_ind = A_ind.drop(columns=[c for c in ("未分类", "ETF") if c in A_ind.columns])
     br = breadth_from_closes(C)
     if hist is not None and not full:
         A_ind = pd.concat([hist[hist.index < A_ind.index[0]], A_ind]).sort_index()
@@ -365,8 +364,8 @@ def build_universe_market(cfg, mkt, budget):
     blk = industry_block(A_ind, members=members, ret_by_ind=ret)
     cov = None
     blk["unit"] = "亿港元" if mkt == "hk" else "亿美元"
-    blk["coverage"] = (f"成交额前 {len(uni['tickers'])} 只港股（含自选股），行业按东方财富港股 F10 所属行业" if mkt == "hk"
-                       else f"市值前 {len(uni['tickers'])} 只美股，行业按 Yahoo Finance sector")
+    blk["coverage"] = (f"全部港股通标的 {len(uni['tickers'])} 只（含自选股），行业按东方财富港股 F10 所属行业" if mkt == "hk"
+                       else f"标普 500 成分股 {len(uni['tickers'])} 只，行业按 GICS 一级行业")
     blk["breadth"] = {"label": "站上 50 日均线占比", "cur": r(br.iloc[-1], 1), "days": len(br),
                       "pct": pctile(br, num(br.iloc[-1])),
                       "dates": [d.strftime("%Y-%m-%d") for d in br.index[-250:]], "values": [round(float(v), 1) for v in br.iloc[-250:]]}
@@ -452,31 +451,23 @@ def build_etf_cn(cfg):
         import akshare as ak
         t0 = time.time()
         today = datetime.now(HKT).date()
-        # 1) 行情（东方财富）
+        # 1) 行情（Yahoo Finance：沪市 .SS、深市 .SZ）
+        ymap = {c: c + (".SS" if c.startswith(("5", "6")) else ".SZ") for c in codes}
+        C_, A_ = yf_matrix(list(ymap.values()), "1y")
         px_rows = []
-
-        def px(c):
-            try:
-                h = retry(ak.fund_etf_hist_em, symbol=c, period="daily",
-                          start_date=(today - timedelta(days=200)).strftime("%Y%m%d"), end_date=today.strftime("%Y%m%d"), adjust="")
-                return c, h
-            except Exception:  # noqa: BLE001
-                return c, None
-
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            for fut in as_completed([ex.submit(px, c) for c in codes]):
-                c, h = fut.result()
-                if h is None or h.empty:
-                    continue
-                for _, x in h.iterrows():
-                    px_rows.append({"date": str(x["日期"])[:10], "code": c, "close": num(x["收盘"]), "amount": num(x["成交额"])})
+        if C_ is not None:
+            inv = {v: k for k, v in ymap.items()}
+            for t in C_.columns:
+                for d, v in C_[t].dropna().items():
+                    px_rows.append({"date": d.strftime("%Y-%m-%d"), "code": inv[t], "close": float(v),
+                                    "amount": num(A_[t].get(d))})
         if px_rows:
             old = pd.read_csv(pp, dtype={"code": str}) if pp.exists() else pd.DataFrame()
             pxd = pd.concat([old, pd.DataFrame(px_rows)], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
             pxd.to_csv(pp, index=False)
         pxd = pd.read_csv(pp, dtype={"code": str}) if pp.exists() else pd.DataFrame()
         tdays = sorted(pxd[pxd["code"] == "510300"]["date"].unique()) if len(pxd) else []
-        print(f"  ETF 行情 {pxd['code'].nunique() if len(pxd) else 0} 只", flush=True)
+        print(f"  ETF 行情 {pxd['code'].nunique() if len(pxd) else 0} 只，交易日 {len(tdays)} 天", flush=True)
         # 2) 上交所份额：按交易日回补近 60 日
         sh_codes = {c for c in codes if c.startswith(("5", "6"))}
         have = set(sh[sh["src"] == "sse"]["date"].astype(str)) if len(sh) else set()
