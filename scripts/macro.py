@@ -376,11 +376,22 @@ def nbs_monthly(path, rows, period="2016-"):
     return out
 
 
-def merge_src(primary, backup):
+MERGE_LOG = []
+
+
+def merge_src(primary, backup, name=None):
     """官方为主，备用源只补官方没有的月份（多为官方新站还没更新的最新一个月）。"""
     if primary is None or not len(primary):
         return backup
     if backup is None or not len(backup):
+        return primary
+    both = primary.index.intersection(backup.index)[-12:]
+    if len(both) >= 3:
+        gap = (primary[both] - backup[both]).abs().median()
+        if gap > 0.3:  # 口径不一致（如累计 vs 当月），不拿备用源续接
+            MERGE_LOG.append(f"{name or '?'} 口径差 {gap:.1f}，不续接")
+            return primary
+    elif len(both) == 0:
         return primary
     extra = backup[~backup.index.isin(primary.index) & (backup.index > primary.index.max())]
     return pd.concat([primary, extra]).sort_index()
@@ -599,14 +610,14 @@ def build_macro(cfg):
     SRC = {}
     for k in set(N) | set(E) | {"M1同比", "M2同比"}:
         prim, bak = N.get(k), (E.get(k) if k in E else C.get(k))
-        m = merge_src(prim, bak)
+        m = merge_src(prim, bak, k)
         if m is None:
             continue
         C[k] = m
         SRC[k] = "统计局" if prim is not None and len(prim) and m.index.max() == prim.index.max() else ("统计局 + 东方财富" if prim is not None and len(prim) else "东方财富")
     for k in ("制造业PMI", "非制造业PMI", "CPI同比", "PPI同比", "新增人民币贷款", "社融增量"):
         SRC.setdefault(k, "东方财富")
-    print(f"  东方财富备用：{len(E)} 列", flush=True)
+    print(f"  东方财富备用：{len(E)} 列；{'；'.join(MERGE_LOG) or '口径一致'}", flush=True)
 
     # 中美国债收益率（东方财富）
     try:
