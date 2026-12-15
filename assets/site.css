@@ -1,10 +1,10 @@
 /* ZZ工作台 · 公共样式（黑 / 灰 / 暗红） */
-:root{--red:#800000;--red2:#a64d4d;--ink:#111;--g1:#444;--g2:#777;--g3:#b5b5b5;--g4:#e4e4e4;--g5:#f4f4f4}
+:root{--green:#2f7d55;--red:#800000;--red2:#a64d4d;--ink:#111;--g1:#444;--g2:#777;--g3:#b5b5b5;--g4:#e4e4e4;--g5:#f4f4f4}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans SC","Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.45}
 a{color:var(--red);text-decoration:none}a:hover{color:#4d0000}
 .num{font-variant-numeric:tabular-nums;font-family:Inter,"Helvetica Neue",Arial,sans-serif}
-.up{color:var(--red)}.dn{color:var(--ink)}.na{color:var(--g3)}
+.up{color:var(--red)}.dn{color:var(--green)}.na{color:var(--g3)}
 /* 顶栏 */
 .zz-head{border-top:6px solid var(--red);border-bottom:1px solid var(--g3);background:#fff}
 .zz-head .in{max-width:1360px;margin:0 auto;padding:14px 24px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 24px}
@@ -65,14 +65,14 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .sig.cau{background:var(--ink);color:#fff}
 .bar{position:relative;display:inline-block;width:80px;height:8px;background:var(--g4);vertical-align:middle;margin-left:6px}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
-.bar i.k{background:var(--ink)}
+.bar i.k{background:var(--green)}
 /* 条形列表 */
 .bl{display:flex;flex-direction:column;gap:6px;font-size:13px}
 .bl .r{display:grid;grid-template-columns:88px 1fr 60px;align-items:center;gap:8px}
 .bl .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bl .b{height:10px;background:transparent;position:relative}
 .bl .b i{position:absolute;top:0;bottom:0;left:0;background:var(--red)}
-.bl .b i.k{background:var(--ink)}
+.bl .b i.k{background:var(--green)}
 .bl .sep{height:1px;background:var(--g3);margin:2px 0}
 /* 列表 */
 .li{display:flex;flex-direction:column;font-size:13px}
@@ -97,3 +97,23 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .more{text-align:center;margin:6px 0 2px}
 .more-btn{font:inherit;font-size:13px;color:var(--red);background:#fff;border:1px solid var(--g3);padding:5px 16px;cursor:pointer}
 .more-btn:hover{border-color:var(--red);background:#faf6f6}
+
+/* ===== 热力图 / 象限图 / 色块 ===== */
+.zz-tip{position:fixed;z-index:999;display:none;background:#fff;border:1px solid var(--g3);border-left:3px solid var(--red);box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;line-height:1.5;pointer-events:none;max-width:260px}
+.hm-wrap{overflow-x:auto}
+.hm{border-collapse:separate;border-spacing:2px;font-size:11px}
+.hm th.cl{font-weight:400;color:var(--g2);font-size:10px;padding:0 1px 3px;white-space:nowrap;text-align:center;max-width:44px;overflow:hidden}
+.hm td.c{min-width:26px;height:22px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;border-radius:2px;background:#fafafa}
+.hm td.c:hover{outline:2px solid var(--ink)}
+.hm .rl{text-align:left;white-space:nowrap;padding-right:8px;font-size:12px;color:var(--ink);position:sticky;left:0;background:#fff;z-index:1}
+.hm .rl small{color:var(--g2);margin-left:4px;font-size:10px}
+.hm-lg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--g2);margin:6px 0 2px}
+.hm-lg i{display:inline-block;width:140px;height:8px;border-radius:2px}
+.tl-wrap{display:flex;flex-wrap:wrap;gap:10px}
+.tl-g{flex:1 1 200px;min-width:180px}
+.tl-h{font-size:12px;color:var(--g1);font-weight:700;margin-bottom:3px}
+.tl-b{display:flex;flex-wrap:wrap;gap:3px}
+.tl{flex:1 1 78px;min-width:72px;padding:5px 6px;border-radius:2px;cursor:pointer;line-height:1.25}
+.tl b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl span{font-size:11px;font-variant-numeric:tabular-nums}
+.tl:hover{outline:2px solid var(--ink)}

@@ -15,6 +15,10 @@
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <section class="sec">
+    <div class="sec-h"><h2>预期 vs 股价 象限</h2><span class="sub">横轴近 30 日 FY1 EPS 一致预期修正，纵轴近 20 日涨跌；右下 = 预期上修但股价还没反应</span></div>
+    <div id="rquad"></div>
+  </section>
   <section class="grid2">
     <div class="sec">
       <div class="sec-h"><h2>上修最多</h2><span class="right">EPS 30 天修正</span></div>
@@ -97,7 +101,17 @@
     ], d.sectors, {sortKey:"median30"});
   }
 
-  Z.load("data/revisions.json").then(function(d){ DATA=d; Z.setMeta({updated:d.generated_at}); draw(); })
+  Z.load("data/revisions.json").then(function(d){ DATA=d; Z.setMeta({updated:d.generated_at}); draw();
+    Z.load("data/latest.json").then(function(L){
+      var px={}; L.stocks.forEach(function(s){ px[s.code]=s.chg_20d; });
+      var pts=d.rows.filter(function(r){return Z.isNum(r.fy1_30d)&&Z.isNum(px[r.code]);}).map(function(r){
+        var x=Math.max(-30,Math.min(30,r.fy1_30d)); return {x:x, y:px[r.code], label:r.name, id:r.code, note:"上调 "+(r.up30||0)+" / 下调 "+(r.down30||0)+" 家"+(Z.isNum(r.tp_upside)?" · 目标价空间 "+Z.sgn(r.tp_upside,0,"%"):"")}; });
+      Z.quadrant(document.getElementById("rquad"), pts, {xLabel:"FY1 EPS 30 日修正 %", yLabel:"20 日涨跌 %", xMid:0, yMid:0,
+        xFmt:function(v){return Z.sgn(v,0,"%");}, yFmt:function(v){return Z.sgn(v,0,"%");},
+        quads:["上修且上涨 · 趋势确认","下修但仍在涨 · 警惕","下修且下跌","上修但未涨 · 潜在机会"], h:380,
+        onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
+    }).catch(function(){});
+  })
    .catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
 })();
 </script>

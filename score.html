@@ -29,7 +29,7 @@
   tbody tr{cursor:pointer}
   tbody tr:hover td{background:var(--g5)}
   .code{color:var(--g2);font-size:11.5px;margin-left:4px}
-  .up{color:var(--red)} .dn{color:var(--ink)}
+  .up{color:var(--red)} .dn{color:#2f7d55}
   .reason{white-space:normal;min-width:260px;max-width:420px;text-align:left;font-size:12.5px;color:var(--g1)}
   .bar{position:relative;display:inline-block;width:92px;height:10px;background:var(--g4);vertical-align:middle;margin-left:6px}
   .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
@@ -105,6 +105,9 @@
     </table>
   </div>
   <div id="rank-more"></div>
+
+  <h2>因子热力图 <span style="font-size:12px;color:#777;font-weight:400">（每格 = 因子得分 0–100，红高绿低；点一格切换下方个股）</span></h2>
+  <div id="fhm"></div>
 
   <h2 id="detail-h">个股拆解 <span style="font-size:12px;color:#777;font-weight:400">（点击排名表中的股票切换）</span></h2>
   <div id="cards"></div>
@@ -264,6 +267,17 @@
     });
     var mw=document.getElementById("rank-more"); mw.innerHTML="";
     if(total>12) mw.appendChild(ZZ.moreBtn(RANK_OPEN, total, function(){ RANK_OPEN=!RANK_OPEN; render(DATA); if(!RANK_OPEN) document.getElementById("rank").scrollIntoView({block:"nearest"}); }));
+
+    // 因子热力图：当前分组的股票（按综合分排序）× 全部因子
+    var fl=[]; ["fundamental","technical","flow"].forEach(function(k){ ((shown[0]||{layers:{}}).layers[k]||{factors:[]}).factors.forEach(function(f){ fl.push({layer:k,key:f.key,short:f.short||f.label}); }); });
+    var hs=shown.slice().sort(function(a,b){return (b.score||0)-(a.score||0);});
+    ZZ.heatmap(document.getElementById("fhm"), {rows:hs.map(function(s){return s.name;}), rowNote:hs.map(function(s){return ZZ.f(s.score,0);}),
+      cols:fl.map(function(f){return f.short;}), corner:"股票 · 综合分",
+      data:hs.map(function(s){ return fl.map(function(f){ var L=s.layers[f.layer]; var x=(L&&L.factors||[]).filter(function(q){return q.key===f.key;})[0]; return x?x.score:null; }); }),
+      lo:0, mid:50, hi:100, showVal:true, fmt:function(v){return ZZ.f(v,0);}, limit:15, legend:["0 弱","100 强"],
+      tipFmt:function(ri,ci,v){ var s=hs[ri], f=fl[ci], L=s.layers[f.layer]; var x=(L&&L.factors||[]).filter(function(q){return q.key===f.key;})[0];
+        return (x?(x.label+"<br>原始值："+(x.raw_fmt||ZZ.f(x.raw,2))+"<br>得分："+ZZ.f(x.score,0)):"无数据")+"<br>（"+({fundamental:"基本面",technical:"技术面",flow:"资金面"})[f.layer]+"）"; },
+      onClick:function(ri){ SEL=hs[ri].code; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); }});
 
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
@@ -438,7 +452,8 @@
 
   fetch("data/latest.json?ts="+Date.now(),{cache:"no-store"})
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
-    .then(render)
+    .then(function(d){ var h=decodeURIComponent((location.hash||"").slice(1)); if(h && d.stocks.some(function(s){return s.code===h;})){ SEL=h; var st=d.stocks.filter(function(s){return s.code===h;})[0]; if(SECTOR!=="全部"&&st.sector!==SECTOR) SECTOR="全部"; }
+      render(d); if(h && SEL===h) setTimeout(function(){ document.getElementById("detail-h").scrollIntoView({block:"start"}); },300); })
     .catch(function(e){ document.getElementById("meta").textContent="数据加载失败："+e.message+"（检查 data/latest.json 是否存在）"; });
 })();
 </script>

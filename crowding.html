@@ -20,6 +20,10 @@
     <div class="sec-h"><h2>自选股池</h2><span class="sub">成交额、涨幅、偏离均线、港股通持股的一年分位</span><span class="right" id="dt2"></span></div>
     <div class="kpis" id="kpis"></div>
   </section>
+  <section class="sec">
+    <div class="sec-h"><h2>个股拥挤度 vs 20 日涨跌</h2><span class="sub">右上 = 拥挤且上涨（过热）；左下 = 冷清且下跌</span></div>
+    <div id="pquad"></div>
+  </section>
   <div class="grid2">
     <section class="sec">
       <div class="sec-h"><h2>子行业 · 成交占比一年分位</h2><span class="sub">点击查看走势</span></div>
@@ -130,6 +134,28 @@
     var s2=el("section",{cls:"sec"}); s2.appendChild(el("div",{cls:"sec-h"},"")); s2.firstChild.appendChild(el("h2",null,"过于清淡 TOP 8")); s2.firstChild.appendChild(el("span",{cls:"right"},"历史分位"));
     var b2=el("div"); s2.appendChild(b2); Z.bars(b2, sorted.slice(-8).reverse().map(function(r){return {name:r.name,value:r.pct};}), function(v){return String(v);});
     g2.appendChild(s1); g2.appendChild(s2); P.appendChild(g2);
+    // 行业 × 近 12 周的拥挤分位（热力图）+ 拥挤度 vs 20 日涨跌（象限图）
+    var g3=el("div",{cls:"grid2"});
+    var s3=el("section",{cls:"sec"}); var h3=el("div",{cls:"sec-h"}); h3.appendChild(el("h2",null,"拥挤度变化热力图")); h3.appendChild(el("span",{cls:"sub"},"行业 × 近 12 周的历史分位（"+WIN+" 日平滑），按当前分位排序")); s3.appendChild(h3);
+    var hmb=el("div"); s3.appendChild(hmb);
+    var s4=el("section",{cls:"sec"}); var h4=el("div",{cls:"sec-h"}); h4.appendChild(el("h2",null,"拥挤度 vs 涨跌")); h4.appendChild(el("span",{cls:"sub"},"右上 = 拥挤且上涨（过热）；左下 = 冷清且下跌（可能见底）")); s4.appendChild(h4);
+    var qb=el("div"); s4.appendChild(qb);
+    g3.appendChild(s3); g3.appendChild(s4); P.appendChild(g3);
+    (function(){
+      var dates=M.markets[TAB].dates, n=dates.length, idx=[]; for(var k=11;k>=0;k--){ var i=n-1-k*5; if(i>=0) idx.push(i); }
+      var rs=rows.filter(function(r){return Z.isNum(r.pct);}).sort(function(a,b){return b.pct-a.pct;});
+      var data=rs.map(function(r){ var sm=r.calc.sm, hist=sm.filter(Z.isNum).slice().sort(function(a,b){return a-b;});
+        return idx.map(function(i){ var v=sm[i]; if(!Z.isNum(v)||hist.length<40) return null; var lo=0,hi=hist.length; while(lo<hi){ var m=(lo+hi)>>1; if(hist[m]<=v) lo=m+1; else hi=m; } return Math.round(lo/hist.length*100); }); });
+      setTimeout(function(){
+        Z.heatmap(hmb, {rows:rs.map(function(r){return r.name;}), cols:idx.map(function(i){return dates[i].slice(5);}), data:data, lo:0, mid:50, hi:100,
+          showVal:true, fmt:function(v){return String(Math.round(v));}, limit:12, colEvery:2, legend:["0 清淡","100 拥挤"], corner:"行业",
+          onClick:function(ri){ SEL[TAB]=rs[ri].name; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
+        Z.quadrant(qb, rows.filter(function(r){return Z.isNum(r.pct)&&Z.isNum(r.ret20);}).map(function(r){ return {x:r.pct, y:r.ret20, label:r.name, note:"成交占比 "+Z.f(r.cur,2)+"%"}; }),
+          {xLabel:"拥挤分位", yLabel:"20 日涨跌 %", xMid:50, yMid:0, xMin:0, xMax:100, xClamp:true, yFmt:function(v){return Z.sgn(v,0,"%");},
+           quads:["拥挤且上涨 · 过热","清淡但上涨 · 资金未跟","清淡且下跌 · 可能见底","拥挤但下跌 · 踩踏风险"], h:340,
+           onClick:function(p){ SEL[TAB]=p.label; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
+      },0);
+    })();
     var sel=SEL[TAB]||(sorted[0]&&sorted[0].name);
     var cur=rows.filter(function(r){return r.name===sel;})[0];
     var sd=el("section",{cls:"sec",id:"inddetail"}); var hh=el("div",{cls:"sec-h"}); hh.appendChild(el("h2",null,(cur?cur.name:"")+" · 成交占比（"+WIN+" 日平滑）")); hh.appendChild(el("span",{cls:"right"},"实线 = 占比；虚线 = 历史均值 ±1σ")); sd.appendChild(hh);
@@ -167,6 +193,10 @@
   function p(v){ return Z.isNum(v)?String(v):"—"; }
   function draw(){
     var d=D; document.getElementById("dt2").textContent="截至 "+d.as_of;
+    Z.quadrant(document.getElementById("pquad"), d.stocks.filter(function(s){return Z.isNum(s.score)&&Z.isNum(s.ret20);}).map(function(s){ return {x:s.score, y:s.ret20, label:s.name, id:s.code, note:s.sub+" · "+(s.label||"")}; }),
+      {xLabel:"拥挤度", yLabel:"20 日涨跌 %", xMid:50, yMid:0, xMin:0, xMax:100, xClamp:true, yFmt:function(v){return Z.sgn(v,0,"%");},
+       quads:["拥挤且上涨 · 过热","冷清但上涨","冷清且下跌 · 可能见底","拥挤但下跌 · 踩踏风险"], h:340,
+       onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
     var K=document.getElementById("kpis"); K.innerHTML="";
     var hot=d.stocks.filter(function(s){return s.label==="拥挤";}), cold=d.stocks.filter(function(s){return s.label==="冷清";});
     kpi(K,"股票池合计成交", Z.f(d.universe.turn20,0), "亿港元/日 · 一年 "+p(d.universe.pctile)+" 分位");

@@ -24,6 +24,12 @@
     <div class="note">持股占比 = 港股通持股占已发行股份比例；变化单位为百分点（pp）。估算净买入 = 持股数变化 × 最新收盘价，剔除了股价涨跌对持股市值的影响。一年分位 = 当前占比在过去一年中的位置（100 = 一年最高）。连续天数为正表示连续增持，为负表示连续减持。</div>
   </section>
 
+  <section class="sec">
+    <div class="sec-h"><h2>南向资金热力图</h2><span class="sub">子行业 × 近 20 个交易日的估算净买入（亿港元），红 = 买入、绿 = 卖出；点一格看该子行业的个股</span></div>
+    <div class="chips" id="sbhsw"></div>
+    <div id="sbhm"></div>
+  </section>
+
   <section class="grid2">
     <div class="sec">
       <div class="sec-h"><h2>分组汇总</h2><span class="right">估算净买入 · 亿港元</span></div>
@@ -119,7 +125,25 @@
     Z.chart(c, r.series.dates, [{values:r.series.values, color:"#800000", width:1.6, label:"持股占比"}], {h:160, unit:"%"});
   }
 
+  function drawSbHm(d, sub){
+    var sd=d.sub_daily, box=document.getElementById("sbhm"), sw=document.getElementById("sbhsw"); sw.innerHTML="";
+    if(!sd){ box.appendChild(el("div",{cls:"placeholder"},"下次运行后出现")); return; }
+    var cols=sd.dates.map(function(x){return x.slice(5);}), rows, data;
+    if(sub){
+      var b=el("button",{cls:""},"‹ 返回全部子行业"); b.addEventListener("click",function(){ drawSbHm(d,null); }); sw.appendChild(b); sw.appendChild(document.createTextNode(" "+sub+" · 个股"));
+      var st=sd.stocks.filter(function(x){return x.sub===sub;}); rows=st.map(function(x){return x.name;}); data=st.map(function(x){return x.values;});
+    } else {
+      var rs=sd.rows.slice().sort(function(a,b){ return b.values.reduce(function(s,v){return s+(v||0);},0)-a.values.reduce(function(s,v){return s+(v||0);},0); });
+      rows=rs.map(function(x){return x.sub;}); data=rs.map(function(x){return x.values;});
+    }
+    var mx=0; data.forEach(function(r){ r.forEach(function(v){ if(Z.isNum(v)) mx=Math.max(mx,Math.abs(v)); }); }); mx=mx*0.7||1;
+    var tot=data.map(function(r){ return r.reduce(function(s,v){return s+(v||0);},0); });
+    Z.heatmap(box, {rows:rows, rowNote:tot.map(function(v){return Z.sgn(v,1);}), cols:cols, data:data, lo:-mx, mid:0, hi:mx, showVal:false, colEvery:2, limit:15,
+      fmt:function(v){return Z.sgn(v,2);}, legend:["净卖出","净买入"], corner:sub?"个股 · 20日合计":"子行业 · 20日合计",
+      onClick:sub?null:function(ri){ drawSbHm(d, rows[ri]); }});
+  }
   Z.load("data/southbound_module.json").then(function(d){
+    drawSbHm(d, null);
     DATA=d; Z.setMeta({updated:d.generated_at});
     var b=document.getElementById("banners"); (d.warnings||[]).forEach(function(w){ b.appendChild(el("div",{cls:"warn"},w)); });
     draw();

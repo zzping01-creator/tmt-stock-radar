@@ -624,8 +624,7 @@ def build_verify(cfg):
             ds.append(d.strftime("%Y-%m-%d"))
         st5, st20 = ic_stats(ic5), ic_stats(ic20)
         res.append({"key": key, "label": lab, "kind": kind, "ic5": st5, "ic20": st20})
-        if key in ("combo", "technical", "flow"):
-            ic_series[key] = {"dates": ds, "values": [None if v is None else round(v, 3) for v in ic20]}
+        ic_series[key] = {"label": lab, "kind": kind, "dates": ds, "values": [None if v is None else round(v, 3) for v in ic20]}
     # 合成得分五分组：未来 20 日相对收益
     q = []
     for d, g in R.dropna(subset=["combo"]).groupby("date"):

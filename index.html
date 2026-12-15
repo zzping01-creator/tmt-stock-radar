@@ -16,6 +16,17 @@
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <section class="grid2">
+    <div class="sec">
+      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴基本面分，纵轴技术面 + 资金面分；点一个点看个股</span></div>
+      <div id="quad"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><h2>板块热力图</h2><span class="sub">按子行业分组，颜色 = 涨跌</span><span class="right chips" id="hmsw" style="margin:0"></span></div>
+      <div id="tiles"></div>
+    </div>
+  </section>
+
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
       <div class="sec-h"><h2>自选股打分</h2><span class="sub" id="wts"></span><a class="right" href="score.html">查看全部 →</a></div>
@@ -56,6 +67,27 @@
   var Z=ZZ, el=Z.el;
   Z.header("home");
   Z.foot();
+
+  // ===== 自选股象限 + 板块热力图
+  var HMK="chg_1d";
+  Promise.all([Z.load("data/latest.json"), Z.load("data/crowding.json").catch(function(){return {stocks:[]};})]).then(function(a){
+    var L=a[0], CR=a[1], sub={}; (CR.stocks||[]).forEach(function(s){ sub[s.code]=s.sub; });
+    var w=L.weights||{technical:0.3,flow:0.3}, wt=w.technical||0.3, wf=w.flow||0.3;
+    var pts=L.stocks.map(function(s){ var t=s.layers.technical.score, f=s.layers.flow.score, ty=(Z.isNum(t)&&Z.isNum(f))?(t*wt+f*wf)/(wt+wf):(Z.isNum(t)?t:f);
+      return {x:s.layers.fundamental.score, y:ty, label:s.name, id:s.code, note:"综合分 "+Z.f(s.score,1)+" · "+s.signal}; });
+    Z.quadrant(document.getElementById("quad"), pts, {xLabel:"基本面分", yLabel:"技术面 + 资金面分", xMid:50, yMid:50, xMin:0, xMax:100, yMin:0, yMax:100, xClamp:true, yClamp:true,
+      quads:["共振 · 重点关注","交易性机会","回避","基本面好 · 等技术面"], h:360, labelN:18, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
+    function drawTiles(){
+      var sw=document.getElementById("hmsw"); sw.innerHTML="";
+      [["chg_1d","1 日"],["chg_20d","20 日"]].forEach(function(x){ var b=el("button",{cls:x[0]===HMK?"on":""},x[1]); b.addEventListener("click",function(){ HMK=x[0]; drawTiles(); }); sw.appendChild(b); });
+      var g={}; L.stocks.forEach(function(s){ var k=sub[s.code]||s.sector||"其他"; (g[k]=g[k]||[]).push({label:s.name,value:s[HMK],id:s.code,note:"20 日 "+Z.sgn(s.chg_20d,1,"%")+" · 综合分 "+Z.f(s.score,0)}); });
+      var groups=Object.keys(g).map(function(k){ var v=g[k].filter(function(x){return Z.isNum(x.value);}); var avg=v.length?v.reduce(function(a,b){return a+b.value;},0)/v.length:null;
+        return {name:k, note:Z.sgn(avg,1,"%"), avg:avg, items:g[k].sort(function(a,b){return (b.value||0)-(a.value||0);})}; }).sort(function(a,b){return (b.avg||0)-(a.avg||0);});
+      var rng=HMK==="chg_1d"?4:20;
+      Z.tiles(document.getElementById("tiles"), groups, {lo:-rng, mid:0, hi:rng, fmt:function(v){return Z.sgn(v,1,"%");}, tipLabel:HMK==="chg_1d"?"1 日涨跌 ":"20 日涨跌 ", onClick:function(it){ location.href="score.html#"+encodeURIComponent(it.id); }});
+    }
+    drawTiles();
+  });
 
   Z.load("data/home.json").then(function(d){
     Z.setMeta({as_of:d.as_of, updated:d.updated_at});

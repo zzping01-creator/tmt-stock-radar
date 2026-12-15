@@ -39,6 +39,10 @@
   </div>
 
   <section class="sec">
+    <div class="sec-h"><h2>卖方关注度 vs 评级调整</h2><span class="sub">横轴近 7 日研报数 ÷ 30 日周均，纵轴近 30 日上调 − 下调次数（评级 + 目标价）；右上 = 卖方集中看好</span></div>
+    <div id="iquad"></div>
+  </section>
+  <section class="sec">
     <div class="sec-h"><h2>评级与目标价变动</h2><span class="sub">近 30 日，从研报和点评标题识别；首次覆盖、评级上下调、目标价调整</span></div>
     <div class="chips" id="mvchips"></div>
     <div id="moves"></div>
@@ -213,7 +217,12 @@
     ], cur.comments, {});
     if(!cur.comments.length) document.getElementById("coms").appendChild(el("div",{cls:"note"},"近 30 日无点评"));
   }
-  Z.load("data/intel.json").then(function(d){ D=d; Z.setMeta({updated:d.generated_at}); draw(); })
+  Z.load("data/intel.json").then(function(d){ D=d; Z.setMeta({updated:d.generated_at}); draw();
+    Z.quadrant(document.getElementById("iquad"), d.rows.filter(function(r){return r.r30>=4;}).map(function(r){ return {x:r.heat, y:(r.up30||0)-(r.down30||0), label:r.name, id:r.code, note:"近 7 日研报 "+r.r7+" 篇 · 上调 "+(r.up30||0)+" / 下调 "+(r.down30||0)}; }),
+      {xLabel:"关注度变化（倍）", yLabel:"净上调次数", xMid:1, yMid:0, xFmt:function(v){return Z.f(v,1)+"x";}, yFmt:function(v){return Z.sgn(v,0);},
+       quads:["升温且上调 · 卖方集中看好","关注下降但上调","冷淡且下调","升温但下调 · 分歧加大"], h:360,
+       onClick:function(p){ SEL=p.id; draw(); document.getElementById("detailsec").scrollIntoView({behavior:"smooth"}); }});
+  })
    .catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
 })();
 </script>

@@ -174,6 +174,7 @@ def build_southbound(cfg, latest):
     p = DATA / "southbound.csv"
     sb = pd.read_csv(p, dtype={"hk_code": str}) if p.exists() else pd.DataFrame()
     rows = []
+    DAILY = {}
     for code, s in names.items():
         d = sb[sb["hk_code"] == code] if not sb.empty else pd.DataFrame()
         if d.empty:
@@ -197,6 +198,20 @@ def build_southbound(cfg, latest):
                 return round((sh[-1] - sh[-1 - k]) * last_px / 1e8, 2)
             return None
 
+        # 每日估算净买入（持股数变化 × 当日收盘价，亿港元），给热力图用
+        daily = {}
+        if px is not None and len(px):
+            pxs = px.copy()
+            pxs.index = pd.to_datetime(pxs.index).strftime("%Y-%m-%d")
+            for i in range(max(1, len(dates) - 25), len(dates)):
+                if np.isnan(sh[i]) or np.isnan(sh[i - 1]):
+                    continue
+                pv = pxs.get(dates[i])
+                if pv is None or pd.isna(pv):
+                    pv = last_px
+                if pv:
+                    daily[dates[i]] = round((sh[i] - sh[i - 1]) * float(pv) / 1e8, 3)
+        DAILY[code] = (s.get("sub") or s.get("sector") or "其他", s["name"], daily)
         hist = pct[-250:]
         pctile = round(float((hist <= pct[-1]).mean() * 100)) if len(hist) >= 20 else None
         streak = 0
@@ -230,6 +245,18 @@ def build_southbound(cfg, latest):
         g["flow20"] += r["flow20"] or 0
         g["up"] += 1 if (r["chg5"] or 0) > 0 else 0
     out["sectors"] = [{**g, "flow5": round(g["flow5"], 1), "flow20": round(g["flow20"], 1)} for g in secs.values()]
+    # 1c'. 子行业 × 近 20 个交易日的估算净买入（热力图）
+    alld = sorted({d for _, _, dl in DAILY.values() for d in dl})[-20:]
+    if alld:
+        subs, stk = {}, []
+        for code, (sub, nm, dl) in DAILY.items():
+            vals = [dl.get(d) for d in alld]
+            stk.append({"name": nm, "sub": sub, "values": vals})
+            acc = subs.setdefault(sub, [0.0] * len(alld))
+            for i, v in enumerate(vals):
+                acc[i] += v or 0
+        out["sub_daily"] = {"dates": alld, "rows": [{"sub": k, "values": [round(v, 2) for v in vs]} for k, vs in subs.items()],
+                            "stocks": stk}
 
     # 1d. 全市场 5 日净买入排行（东方财富全量持股，两天相减 × 价格）
     if not OFFLINE and flow and len(flow) >= 6:

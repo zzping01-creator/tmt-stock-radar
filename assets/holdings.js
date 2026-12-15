@@ -75,12 +75,15 @@
       {key:"trade",label:"交易",sort:function(r){return r.trade;},fmt:function(r){return yi(r.trade);}},
       {key:"price",label:"价格",sort:function(r){return r.price;},fmt:function(r){return yi(r.price);}}
     ], d.sector_change||[], {sortKey:"trade", limit:12});
-    var tr=sec("行业占比走势", "最新一季占比前 6 的行业", "%"); box.appendChild(tr);
-    var ch=el("div",{cls:"chart"}); tr.appendChild(ch); var lg=el("div"); tr.appendChild(lg);
-    var keys=Object.keys(d.sector_trend).filter(function(k){return k!=="其他";}).sort(function(a,b){ var x=d.sector_trend; return (x[b][n-1]||0)-(x[a][n-1]||0); }).slice(0,6);
-    var cols=[C.RED,C.INK,"#b55",C.G3,"#999","#d9a"];
-    setTimeout(function(){ Z.chart(ch, d.periods, keys.map(function(k,i){ return {label:k,values:d.sector_trend[k],color:cols[i],width:i<2?1.8:1.2}; }), {unit:"%"}); },0);
-    lg.appendChild(Z.legend(keys.map(function(k,i){return [k,cols[i]];})));
+    var tr=sec("行业仓位热力图", "格内数字 = 该行业占"+opt.holderWord+"持仓的比例（%）；颜色 = 相对该行业 12 个季度平均的高低：红 = 超配、绿 = 低配", null); box.appendChild(tr);
+    var hb=el("div"); tr.appendChild(hb);
+    var keys=Object.keys(d.sector_trend).sort(function(a,b){ var x=d.sector_trend; return (x[b][n-1]||0)-(x[a][n-1]||0); });
+    var dev=keys.map(function(k){ var v=d.sector_trend[k], ok=v.filter(Z.isNum), m=ok.reduce(function(s,x){return s+x;},0)/(ok.length||1), sd=Math.sqrt(ok.reduce(function(s,x){return s+(x-m)*(x-m);},0)/(ok.length||1))||1;
+      return v.map(function(x){ return Z.isNum(x)?(x-m)/sd:null; }); });
+    Z.heatmap(hb, {rows:keys, cols:d.periods, data:dev, lo:-2, mid:0, hi:2, limit:0, legend:["低配","超配"], corner:"行业",
+      tipFmt:function(ri,ci,v){ return "占比 "+Z.f(d.sector_trend[keys[ri]][ci],1)+"%<br>相对 12 季平均 "+(Z.isNum(v)?Z.sgn(v,1)+"σ":"—"); }});
+    // 格内显示占比
+    Array.prototype.forEach.call(hb.querySelectorAll("tbody tr"),function(trw,ri){ Array.prototype.forEach.call(trw.querySelectorAll("td.c"),function(td,ci){ var v=d.sector_trend[keys[ri]][ci]; td.textContent=Z.isNum(v)?Z.f(v,1):""; }); });
   }
 
   // ---------- 加仓 / 减仓 TOP 30
