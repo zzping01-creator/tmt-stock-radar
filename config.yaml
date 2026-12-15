@@ -115,6 +115,8 @@ factors:
 # 私有情报（Alpha派）：研报 / 点评 / 纪要列表每天拉一次；AI 简报每只股票 brief_refresh_days 天更新一次
 # 单次运行消耗研值达到 max_points_per_run 即停止所有 Alpha派 调用，剩下的下次运行接着做
 alphapai:
+  scope: test          # test：测试阶段只跑下面几只，省研值；正式启用时改成 full（全部 47 只）；off：完全不调用
+  test_tickers: ["0700.HK", "9988.HK", "3690.HK"]
   max_points_per_run: 1000
   qa_per_run: 47
   brief_refresh_days: 5

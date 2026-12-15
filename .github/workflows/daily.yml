@@ -5,6 +5,11 @@ on:
     - cron: "30 9 * * 1-5"    # 香港时间 周一至周五 17:30（港股收盘后）
     - cron: "30 23 * * 0-4"   # 香港时间 周一至周五 07:30（美股收盘、港股通数据更新后）
   workflow_dispatch:           # 允许在 Actions 页面手动点 "Run workflow"
+    inputs:
+      alphapai_scope:
+        description: "Alpha派 调用范围（留空 = 按 config.yaml；test 只跑测试股票；full 全部；off 不调用）"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["*.html", "assets/**", "config.yaml", "scripts/**", ".github/workflows/daily.yml"]
@@ -48,6 +53,7 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+          ALPHAPAI_SCOPE: ${{ github.event.inputs.alphapai_scope }}
         run: python scripts/modules.py
 
       - name: Save data to repo

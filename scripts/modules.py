@@ -422,7 +422,10 @@ def fetch_earnings_dates(cfg):
     start = (today - timedelta(days=45)).isoformat()
     calls0 = 0
     found = 0
-    for s in cfg["stocks"]:
+    import alphapai_intel as _AI
+    scope, ap_list = _AI.ap_stocks(cfg)
+    print(f"  范围：{scope}，查业绩日期的股票 {len(ap_list)} 只")
+    for s in ap_list:
         code = s["code"]
         c = cache.get(code) or {}
         # 已有未来的确定日期：不再查；其余每 2 天查一次

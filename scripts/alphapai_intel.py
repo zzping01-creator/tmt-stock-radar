@@ -33,6 +33,19 @@ STATS = {"calls": 0, "throttled": 0, "errors": 0}
 BUDGET = {"p0": None, "max": 1000, "stopped": False, "used": None}
 
 
+def ap_stocks(cfg):
+    """本次允许调用 Alpha派 的股票。scope=test 只跑 test_tickers（测试阶段省研值），full 跑全部，off 不调用。
+    环境变量 ALPHAPAI_SCOPE 可临时覆盖（手动运行时选择）。"""
+    ac = cfg.get("alphapai") or {}
+    scope = (os.environ.get("ALPHAPAI_SCOPE") or ac.get("scope") or "test").strip().lower()
+    if scope == "off":
+        return scope, []
+    if scope == "full":
+        return scope, list(cfg["stocks"])
+    keep = set(ac.get("test_tickers") or ["0700.HK", "9988.HK", "3690.HK"])
+    return "test", [s for s in cfg["stocks"] if s["code"] in keep]
+
+
 def warn(m):
     print("WARN:", m, flush=True)
     WARN.append(m)
@@ -246,12 +259,12 @@ def markets(s):
     return m or ["HK"]
 
 
-def collect_lists(cfg, today, symcache):
+def collect_lists(cfg, today, symcache, stocks):
     start = (today - timedelta(days=30)).isoformat()
     out = {}
     t0 = time.time()
     budget = float((cfg.get("alphapai") or {}).get("list_budget_sec", 600))
-    for s in cfg["stocks"]:
+    for s in stocks:
         if time.time() - t0 > budget:
             warn("私有情报：列表达到时间上限，未完成的股票沿用上次数据")
             break
@@ -357,12 +370,12 @@ def split_change(ans):
     return ""
 
 
-def make_briefs(cfg, today, rank, old_briefs):
+def make_briefs(cfg, today, rank, old_briefs, allowed):
     ac = cfg.get("alphapai") or {}
     n_max = int(ac.get("qa_per_run", 47))
     refresh = int(ac.get("brief_refresh_days", 5))
     names = {s["code"]: s for s in cfg["stocks"]}
-    todo = [c for c in rank if not (old_briefs.get(c) and days_ago(old_briefs[c].get("date"), today) < refresh)][:n_max]
+    todo = [c for c in rank if c in allowed and not (old_briefs.get(c) and days_ago(old_briefs[c].get("date"), today) < refresh)][:n_max]
     if not todo:
         return old_briefs, 0
     print(f"  AI 简报：需要生成 {len(todo)} 只", flush=True)
@@ -429,6 +442,11 @@ def build(cfg):
         print("  未配置 ALPHAPAI_API_KEY，跳过")
         return old or None
     ac = cfg.get("alphapai") or {}
+    scope, stocks = ap_stocks(cfg)
+    allowed = {s["code"] for s in stocks}
+    print(f"  范围：{scope}，本次调用 Alpha派 的股票 {len(stocks)} 只（其余沿用已有数据）", flush=True)
+    if not stocks:
+        return old or None
     BUDGET["max"] = float(ac.get("max_points_per_run", 1000))
     BUDGET["p0"] = points()
     if BUDGET["p0"] is None:
@@ -437,12 +455,16 @@ def build(cfg):
     lists = cache.get("lists") or {}
     symcache = {k: (v if isinstance(v, list) else [v]) for k, v in (cache.get("symbols") or {}).items()}
     lists_date = old.get("lists_date")
+    dates = cache.get("dates") or {}  # 每只股票列表最后更新日
     try:
-        if FORCE or lists_date != today.isoformat() or not any("meetings" in v for v in lists.values()):
-            new = collect_lists(cfg, today, symcache)
+        need = [s for s in stocks if FORCE or dates.get(s["code"]) != today.isoformat()
+                or "meetings" not in (lists.get(s["code"]) or {})]
+        if need:
+            new = collect_lists(cfg, today, symcache, need)
             lists = {**lists, **new}
-            if len(new) >= len(cfg["stocks"]) * 0.8:
-                lists_date = today.isoformat()
+            for k in new:
+                dates[k] = today.isoformat()
+            lists_date = today.isoformat() if new else lists_date
             print(f"  研报/点评/纪要列表更新 {len(new)} 只", flush=True)
         else:
             print("  研报/点评/纪要列表今天已更新，复用", flush=True)
@@ -482,7 +504,7 @@ def build(cfg):
     done = 0
     if BUDGET["p0"] is not None and not BUDGET["stopped"]:
         try:
-            briefs, done = make_briefs(cfg, today, rank, briefs)
+            briefs, done = make_briefs(cfg, today, rank, briefs, allowed)
         except BudgetStop:
             pass
     for b in briefs.values():  # 旧简报补一遍清洗
@@ -499,10 +521,10 @@ def build(cfg):
         p1 = points()
         if p1 is not None:
             BUDGET["used"] = BUDGET["p0"] - p1
-    cp.write_text(json.dumps({"lists": lists, "symbols": symcache}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    cp.write_text(json.dumps({"lists": lists, "symbols": symcache, "dates": dates}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "lists_date": lists_date,
            "rows": rows, "briefs": briefs, "moves": moves[:80],
-           "stats": {"briefs": len(briefs), "new_briefs": done, "budget_stopped": BUDGET["stopped"],
+           "stats": {"briefs": len(briefs), "new_briefs": done, "budget_stopped": BUDGET["stopped"], "scope": scope,
                      "max_points": BUDGET["max"]},
            "warnings": WARN}
     p.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
