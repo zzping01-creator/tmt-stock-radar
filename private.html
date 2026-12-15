@@ -14,6 +14,8 @@
   .brief sup{color:#999;font-size:10px}
   .refs{margin-top:8px;font-size:12px;color:#666;line-height:1.6}
   .refs span{display:block}
+  .chg{border-left:3px solid var(--red);background:#faf6f6;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.7}
+  .chg b{color:var(--red)}
 </style>
 </head>
 <body>
@@ -21,7 +23,7 @@
   <div id="banners"></div>
 
   <section class="sec">
-    <div class="sec-h"><h1>私有情报</h1><span class="sub">卖方研报、机构点评与 AI 观点简报（Alpha派）</span><span class="right" id="dt"></span></div>
+    <div class="sec-h"><h1>私有情报</h1><span class="sub">卖方研报、点评、会议纪要、评级与目标价变动、AI 观点简报（Alpha派）</span><span class="right" id="dt"></span></div>
     <div class="kpis" id="kpis"></div>
   </section>
 
@@ -37,6 +39,17 @@
   </div>
 
   <section class="sec">
+    <div class="sec-h"><h2>评级与目标价变动</h2><span class="sub">近 30 日，从研报和点评标题识别；首次覆盖、评级上下调、目标价调整</span></div>
+    <div class="chips" id="mvchips"></div>
+    <div id="moves"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>观点变化</h2><span class="sub">新一期 AI 简报与上一期对比，有实质变化的股票</span></div>
+    <div id="changes"></div>
+  </section>
+
+  <section class="sec">
     <div class="sec-h"><h2>个股一览</h2><span class="sub">点击一行查看 AI 简报和最新研报、点评；表头可排序</span></div>
     <div class="chips" id="chips"></div>
     <div id="tbl"></div>
@@ -46,6 +59,10 @@
     <div class="sec-h"><h2 id="dtitle">AI 观点简报</h2><span class="right" id="dsub"></span></div>
     <div id="brief"></div>
     <div class="grid2" style="margin-top:14px">
+      <div><div class="sec-h"><h2>评级与目标价</h2><span class="right" id="rdist"></span></div><div id="srat"></div></div>
+      <div><div class="sec-h"><h2>会议纪要</h2><span class="right">近 30 日</span></div><div id="meets"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
       <div><div class="sec-h"><h2>最新研报</h2><span class="right">近 30 日</span></div><div id="reps"></div></div>
       <div><div class="sec-h"><h2>最新点评</h2><span class="right">近 30 日</span></div><div id="coms"></div></div>
     </div>
@@ -53,7 +70,7 @@
 
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
-    <div class="note">研报和点评来自 Alpha派，按股票代码 / 名称检索近 30 日内容，每天更新一次；页面只列标题、机构和日期，不转载正文。<b>关注度升温</b> = 近 7 日研报数 ÷（近 30 日研报数 ÷ 30 × 7），大于 1 表示本周卖方覆盖明显多于平时，通常对应业绩、事件或观点切换；30 日研报少于 4 篇的不计算。<b>AI 观点简报</b>由 Alpha派 PaiPai 问答基于近两周研报、点评和纪要生成，按关注度轮换刷新，每只股票约 5 天更新一次；AI 生成内容可能有误，引用的研判以原文为准。</div>
+    <div class="note">研报、点评和会议纪要来自 Alpha派，按股票代码（港股、美股、A 股代码一并检索）/ 名称检索近 30 日内容，每天更新一次；页面只列标题、机构和日期，不转载正文。<b>评级与目标价变动</b>从标题识别（如"维持买入，目标价下调至 133 美元""Maintain OW & Cut TP by 9%""下调至持有"），标题里没写的不会被识别；<b>评级分布</b>取每家机构近 30 日最新一次表态。<b>关注度升温</b> = 近 7 日研报数 ÷（近 30 日研报数 ÷ 30 × 7），大于 1 表示本周卖方覆盖明显多于平时，通常对应业绩、事件或观点切换；30 日研报少于 4 篇的不计算。<b>AI 观点简报</b>由 Alpha派 PaiPai 问答基于近两周研报、点评和纪要生成，按关注度轮换刷新，每只股票约 5 天更新一次，新一期会对照上一期指出观点变化；AI 生成内容可能有误，引用的研判以原文为准。</div>
   </section>
 </main>
 
@@ -61,7 +78,14 @@
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el, C=Z.C, D=null, SEL=null, F="全部";
+  var Z=ZZ, el=Z.el, C=Z.C, D=null, SEL=null, F="全部", MF="全部";
+  function mvtag(e){
+    var t=[], up=e.action==="上调评级"||e.tp_dir==="上调", dn=e.action==="下调评级"||e.tp_dir==="下调";
+    if(e.action) t.push(e.action);
+    if(e.tp_dir&&e.tp_dir!=="维持") t.push("目标价"+e.tp_dir+(e.tp_pct?" "+e.tp_pct:""));
+    return el("span",{cls:"tag"+(up?" fill":(dn?" blk":""))},t.join(" · ")||"—");
+  }
+  function stance(e){ return e.stance?el("span",{cls:"tag"+(e.stance==="看多"?" red":(e.stance==="看空"?" blk":""))},e.rating_word||e.stance):"—"; }
   Z.header("private");
   Z.foot("数据来源：Alpha派（研报、点评、PaiPai 问答）。AI 简报为机器生成，仅供跟踪参考。");
   function kpi(K,l,v,s,c){ var x=el("div",{cls:"kpi"}); x.appendChild(el("span",{cls:"k"},l)); var vv=el("span",{cls:"v"},v); if(c) vv.style.color=c; x.appendChild(vv); x.appendChild(el("span",{cls:"s"},s)); K.appendChild(x); }
@@ -88,11 +112,39 @@
     var s7=rows.reduce(function(a,r){return a+r.r7;},0), s30=rows.reduce(function(a,r){return a+r.r30;},0), f30=rows.reduce(function(a,r){return a+r.foreign30;},0);
     var c7=rows.reduce(function(a,r){return a+r.c7;},0), nb=rows.filter(function(r){return r.brief_date;}).length;
     var hot=rows.filter(function(r){return r.heat>=1.5;});
-    kpi(K,"近 7 日研报", String(s7), "篇 · 47 只合计");
-    kpi(K,"近 30 日研报", String(s30), "篇 · 外资占 "+(s30?Math.round(f30/s30*100):0)+"%");
+    kpi(K,"近 7 日研报", String(s7), "篇 · 30 日 "+s30+" 篇，外资占 "+(s30?Math.round(f30/s30*100):0)+"%");
     kpi(K,"近 7 日点评", String(c7), "条");
     kpi(K,"关注度升温", String(hot.length), hot.slice(0,3).map(function(r){return r.name;}).join("、")||"无", hot.length?C.RED:null);
-    kpi(K,"AI 简报", nb+" / "+rows.length, "已生成 · 每次运行轮换刷新");
+    var m30=rows.reduce(function(a,r){return a+(r.m30||0);},0), mv=d.moves||[];
+    var ups=mv.filter(function(e){return e.action==="上调评级"||e.tp_dir==="上调";}).length, dns=mv.filter(function(e){return e.action==="下调评级"||e.tp_dir==="下调";}).length;
+    var chs=rows.filter(function(r){return r.changed;});
+    kpi(K,"近 30 日纪要", String(m30), "场 · 业绩会 / 公司 / 专家交流");
+    kpi(K,"评级 / 目标价调整", ups+" / "+dns, "上调 / 下调（近 30 日）", dns>ups?C.INK:C.RED);
+    kpi(K,"观点变化", String(chs.length), chs.slice(0,3).map(function(r){return r.name;}).join("、")||"暂无", chs.length?C.RED:null);
+    kpi(K,"AI 简报", nb+" / "+rows.length, "已生成 · 每只约 5 天更新");
+    // 评级与目标价变动
+    var mc=document.getElementById("mvchips"); mc.innerHTML=""; mc.appendChild(document.createTextNode("筛选："));
+    ["全部","评级变动","目标价上调","目标价下调","首次覆盖"].forEach(function(c){ var b=el("button",{cls:c===MF?"on":""},c); b.addEventListener("click",function(){MF=c;draw();}); mc.appendChild(b); });
+    var mvs=mv.filter(function(e){ return MF==="全部"||(MF==="评级变动"&&/评级/.test(e.action||""))||(MF==="目标价上调"&&e.tp_dir==="上调")||(MF==="目标价下调"&&e.tp_dir==="下调")||(MF==="首次覆盖"&&e.action==="首次覆盖"); });
+    var MB=document.getElementById("moves"); MB.innerHTML="";
+    if(!mvs.length) MB.appendChild(el("div",{cls:"note"},"近 30 日标题里没有识别到相关变动"));
+    else Z.table(MB,[
+      {key:"time",label:"日期",left:true,fmt:function(r){return r.time.slice(5);}},
+      {key:"name",label:"股票",left:true,fmt:function(r){return el("b",null,r.name);}},
+      {key:"inst",label:"机构",left:true,fmt:function(r){return r.inst||"—";}},
+      {key:"ev",label:"变动",fmt:mvtag},
+      {key:"stance",label:"评级",fmt:stance},
+      {key:"tp",label:"目标价",cls:"num",fmt:function(r){return r.tp||"—";}},
+      {key:"title",label:"标题",left:true,cls:"wrap",fmt:function(r){return r.title;}}
+    ], mvs.slice(0,30), {onClick:function(r){ SEL=r.code; draw(); document.getElementById("detailsec").scrollIntoView({behavior:"smooth"}); }});
+    // 观点变化
+    var CB=document.getElementById("changes"); CB.innerHTML="";
+    if(!chs.length) CB.appendChild(el("div",{cls:"placeholder"},"暂无。每只股票第二期简报生成后（约 5 天）开始与上一期对比"));
+    else Z.table(CB,[
+      {key:"name",label:"股票",left:true,fmt:function(r){return el("b",null,r.name);}},
+      {key:"d",label:"对比",left:true,fmt:function(r){ var b=d.briefs[r.code]; return (b.prev_date||"").slice(5)+" → "+b.date.slice(5); }},
+      {key:"c",label:"变化",left:true,cls:"wrap",fmt:function(r){ var x=el("span"); x.innerHTML=md(d.briefs[r.code].change).replace(/<\/?(p|h4|ul|li)>/g," "); return x; }}
+    ], chs, {onClick:function(r){ SEL=r.code; draw(); document.getElementById("detailsec").scrollIntoView({behavior:"smooth"}); }});
 
     Z.bars(document.getElementById("topbars"), rows.slice().sort(function(a,b){return b.r7-a.r7;}).slice(0,10).map(function(r){return {name:r.name,value:r.r7};}), function(v){return String(v);});
     var hs=rows.filter(function(r){return Z.isNum(r.heat);}).sort(function(a,b){return b.heat-a.heat;}).slice(0,10);
@@ -111,8 +163,11 @@
       {key:"deep30",label:"深度",cls:"num",sort:function(r){return r.deep30;},fmt:function(r){return String(r.deep30);}},
       {key:"inst30",label:"覆盖机构",cls:"num",sort:function(r){return r.inst30;},fmt:function(r){return String(r.inst30);}},
       {key:"c7",label:"7日点评",cls:"num",sort:function(r){return r.c7;},fmt:function(r){return String(r.c7);}},
+      {key:"m30",label:"30日纪要",cls:"num",sort:function(r){return r.m30;},fmt:function(r){return n(r.m30);}},
+      {key:"dist",label:"看多/中性/看空",cls:"num",sort:function(r){ var t=(r.bull||0)+(r.neutral||0)+(r.bear||0); return t?r.bull/t:null; },fmt:function(r){ var t=(r.bull||0)+(r.neutral||0)+(r.bear||0); return t?(r.bull+" / "+r.neutral+" / "+r.bear):"—"; }},
+      {key:"adj",label:"调整↑/↓",cls:"num",sort:function(r){return (r.up30||0)-(r.down30||0);},fmt:function(r){ if(!r.up30&&!r.down30) return "—"; var s=el("span",null,(r.up30||0)+" / "+(r.down30||0)); if(r.down30>r.up30) s.style.fontWeight="700"; else if(r.up30>r.down30){s.style.color=C.RED;s.style.fontWeight="700";} return s; }},
       {key:"heat",label:"关注度变化",cls:"num",sort:function(r){return r.heat;},fmt:function(r){ var s=el("span",null,Z.isNum(r.heat)?Z.f(r.heat,1)+"x":"—"); if(r.heat>=1.5){s.style.color=C.RED;s.style.fontWeight="700";} return s; }},
-      {key:"brief_date",label:"AI 简报",sort:function(r){return r.brief_date?Number(r.brief_date.replace(/-/g,"")):null;},fmt:function(r){return r.brief_date?el("span",{cls:"tag red"},r.brief_date.slice(5)):"—";}}
+      {key:"brief_date",label:"AI 简报",sort:function(r){return r.brief_date?Number(r.brief_date.replace(/-/g,"")):null;},fmt:function(r){ if(!r.brief_date) return "—"; var s=el("span"); s.appendChild(el("span",{cls:"tag"},r.brief_date.slice(5))); if(r.changed){ s.appendChild(document.createTextNode(" ")); s.appendChild(el("span",{cls:"tag fill"},"有变化")); } return s; }}
     ], rs, {sortKey:"r7", selected:function(r){return r.code===SEL;}, onClick:function(r){ SEL=r.code; draw(); document.getElementById("detailsec").scrollIntoView({behavior:"smooth"}); }});
 
     if(!SEL){ var f=rows.filter(function(r){return r.brief_date;}).sort(function(a,b){return b.r7-a.r7;})[0]||rows.slice().sort(function(a,b){return b.r7-a.r7;})[0]; SEL=f&&f.code; }
@@ -121,10 +176,29 @@
     var b=d.briefs[cur.code], B=document.getElementById("brief"); B.innerHTML="";
     document.getElementById("dsub").textContent=b?("生成于 "+b.date+" · 基于近两周研报、点评、纪要"):"";
     if(b){
+      if(b.change && b.prev_date){ var cg=el("div",{cls:"chg"}); cg.innerHTML="<b>与 "+esc(b.prev_date)+" 相比："+(b.changed?"有变化":"无明显变化")+"</b><br>"+md(b.change).replace(/<\/?(p|h4|ul|li)>/g," "); B.appendChild(cg); }
       var x=el("div",{cls:"brief"}); x.innerHTML=md(b.answer); B.appendChild(x);
       if(b.refs&&b.refs.length){ var rf=el("div",{cls:"refs"}); rf.appendChild(el("b",null,"引用来源"));
         b.refs.forEach(function(r){ rf.appendChild(el("span",null,"["+(r.n||"")+"] "+[r.date,r.inst,r.title].filter(Boolean).join(" · "))); }); B.appendChild(rf); }
     } else B.appendChild(el("div",{cls:"placeholder"},"这只股票的简报还没生成，系统按卖方关注度轮换生成，每次运行 6 只"));
+    var tot=(cur.bull||0)+(cur.neutral||0)+(cur.bear||0);
+    document.getElementById("rdist").textContent=tot?("机构最新表态：看多 "+cur.bull+" · 中性 "+cur.neutral+" · 看空 "+cur.bear):"近 30 日";
+    var SR=document.getElementById("srat"); SR.innerHTML="";
+    if(!(cur.ratings||[]).length) SR.appendChild(el("div",{cls:"note"},"近 30 日标题里没有识别到评级或目标价"));
+    else Z.table(SR,[
+      {key:"time",label:"日期",left:true,fmt:function(r){return r.time.slice(5);}},
+      {key:"inst",label:"机构",left:true,fmt:function(r){return r.inst||"—";}},
+      {key:"stance",label:"评级",fmt:stance},
+      {key:"ev",label:"变动",fmt:function(r){ return (r.action||(r.tp_dir&&r.tp_dir!=="维持"))?mvtag(r):"维持"; }},
+      {key:"tp",label:"目标价",cls:"num",fmt:function(r){return r.tp||(r.tp_pct||"—");}}
+    ], cur.ratings, {});
+    var MT=document.getElementById("meets"); MT.innerHTML="";
+    if(!(cur.meetings||[]).length) MT.appendChild(el("div",{cls:"note"},"近 30 日无会议纪要"));
+    else Z.table(MT,[
+      {key:"time",label:"日期",left:true,fmt:function(r){return r.time.slice(5,10);}},
+      {key:"type",label:"类型",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("span",{cls:"tag"},r.type||"纪要")); if(r.exec){ s.appendChild(document.createTextNode(" ")); s.appendChild(el("span",{cls:"tag red"},"高管")); } return s; }},
+      {key:"title",label:"标题",left:true,cls:"wrap",fmt:function(r){return r.title+(r.mins?"（"+r.mins+" 分钟）":"");}}
+    ], cur.meetings, {});
     Z.table(document.getElementById("reps"),[
       {key:"time",label:"日期",left:true,fmt:function(r){return r.time.slice(5);}},
       {key:"inst",label:"机构",left:true,fmt:function(r){return r.inst||"—";}},

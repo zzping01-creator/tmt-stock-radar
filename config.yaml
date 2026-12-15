@@ -55,8 +55,8 @@ stocks:
   - {code: "1896.HK", name: "猫眼娱乐", sub: "音乐与文娱", sector: "互联网", hk_code: "01896", benchmark: "3033.HK", pe_5y_avg: 19.3}
   # ---- 电信运营商 ----
   - {code: "0762.HK", name: "中国联通", sub: "电信运营商", sector: "电信", hk_code: "00762", benchmark: "2800.HK", pe_5y_avg: null}
-  - {code: "0941.HK", name: "中国移动", sub: "电信运营商", sector: "电信", hk_code: "00941", benchmark: "2800.HK", pe_5y_avg: null}
-  - {code: "0728.HK", name: "中国电信", sub: "电信运营商", sector: "电信", hk_code: "00728", benchmark: "2800.HK", pe_5y_avg: null}
+  - {code: "0941.HK", name: "中国移动", sub: "电信运营商", sector: "电信", hk_code: "00941", a_code: "600941.SH", benchmark: "2800.HK", pe_5y_avg: null}
+  - {code: "0728.HK", name: "中国电信", sub: "电信运营商", sector: "电信", hk_code: "00728", a_code: "601728.SH", benchmark: "2800.HK", pe_5y_avg: null}
   # ---- AI / 大模型 / 机器人 ----
   - {code: "2513.HK", name: "智谱", sub: "AI 大模型", sector: "AI/科技", hk_code: "02513", benchmark: "3033.HK", pe_5y_avg: null}
   - {code: "0100.HK", name: "MiniMax", sub: "AI 大模型", sector: "AI/科技", hk_code: "00100", benchmark: "3033.HK", pe_5y_avg: null}
@@ -112,9 +112,11 @@ factors:
   short_trend:   {bad: 3,    good: -3}    # 近 5 日沽空比例 - 近 60 日均值（百分点，越低越好）
   short_float:   {bad: 8,    good: 2}     # 美股：沽空占流通股 %（越低越好）
 
-# 私有情报（Alpha派）：研报 / 点评列表每天拉一次；AI 简报每次运行最多生成 qa_per_run 只，同一只股票 brief_refresh_days 天内不重复生成
+# 私有情报（Alpha派）：研报 / 点评 / 纪要列表每天拉一次；AI 简报每只股票 brief_refresh_days 天更新一次
+# 单次运行消耗研值达到 max_points_per_run 即停止所有 Alpha派 调用，剩下的下次运行接着做
 alphapai:
-  qa_per_run: 6
+  max_points_per_run: 1000
+  qa_per_run: 47
   brief_refresh_days: 5
-  qa_wait_sec: 300
-  list_budget_sec: 480
+  qa_wait_sec: 600
+  list_budget_sec: 600
