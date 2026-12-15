@@ -669,8 +669,18 @@ def build_verify(cfg):
 
 def run_all(cfg, sbm=None):
     res = {}
+    import market_ext as MX
+    MX.OFFLINE = OFFLINE
+
+    def mx(fn):
+        out = fn(cfg)
+        WARN.extend(MX.WARN)
+        MX.WARN.clear()
+        return out
+
     for name, fn in (("crowding", lambda: build_crowding(cfg, sbm)), ("verify", lambda: build_verify(cfg)),
-                     ("etf", lambda: build_etf(cfg)), ("ccass", lambda: build_ccass(cfg))):
+                     ("etf", lambda: build_etf(cfg)), ("etf_cn", lambda: mx(MX.build_etf_cn)),
+                     ("market_crowding", lambda: mx(MX.build_market_crowding)), ("ccass", lambda: build_ccass(cfg))):
         try:
             res[name] = fn()
         except Exception as e:  # noqa: BLE001

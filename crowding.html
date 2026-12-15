@@ -11,7 +11,13 @@
   <div id="banners"></div>
 
   <section class="sec">
-    <div class="sec-h"><h1>拥挤度</h1><span class="sub">成交额、涨幅、偏离均线、港股通持股的一年分位，判断交易是否过热或冷清</span><span class="right" id="dt"></span></div>
+    <div class="sec-h"><h1>拥挤度</h1><span class="sub">A股、港股、美股全市场与各行业的成交拥挤度，以及自选股池的个股拥挤度</span><span class="right" id="dt"></span></div>
+    <div class="chips" id="mtabs"></div>
+  </section>
+  <div id="pane-mkt"></div>
+  <div id="pane-pool" style="display:none">
+  <section class="sec">
+    <div class="sec-h"><h2>自选股池</h2><span class="sub">成交额、涨幅、偏离均线、港股通持股的一年分位</span><span class="right" id="dt2"></span></div>
     <div class="kpis" id="kpis"></div>
   </section>
   <div class="grid2">
@@ -32,9 +38,10 @@
     <div class="chips" id="chips"></div>
     <div id="tbl"></div>
   </section>
+  </div>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
-    <div class="note"><b>子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
+    <div class="note"><b>行业成交占比</b>：行业日成交额 ÷ 市场合计成交额，按 5 / 10 / 20 日平滑；<b>历史分位</b>是当前平滑值在约两年历史中的位置（0–100），≥80 记为拥挤、≤20 记为清淡；±1σ 带为历史均值上下一个标准差。A股用东方财富行业板块（覆盖全部 A 股）；港股取成交额前 300 只（含自选股），行业按东方财富港股 F10 所属行业；美股取市值前 300 只，行业按 Yahoo Finance sector；港股、美股每 30 天重选一次股票池。<b>市场热度</b> = 市场成交额分位、前 5 大行业成交集中度分位、广度分位的平均：A股广度为上涨家数占比（从开始运行起逐日积累），港股、美股为站上 50 日均线的股票占比。成交放大 + 集中度走高往往对应主题行情的后段。<br><br><b>自选股池 · 子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
   </section>
 </main>
 <script src="assets/site.js"></script>
@@ -46,12 +53,116 @@
   function fail(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); }
 
   Z.header("crowding");
-  Z.foot("数据来源：日线行情（Yahoo Finance / 东方财富）、港股通持股（东方财富）。");
+  Z.foot("数据来源：A股行业板块（东方财富）、港股 / 美股日线（Yahoo Finance）、行业分类（东方财富港股 F10、Yahoo Finance）、港股通持股（东方财富）。");
+  // ===================== 全市场 / 行业拥挤度
+  var M=null, TAB="ALL", WIN=20, SEL={};
+  function pctTxt(v){ return Z.isNum(v)?String(v):"—"; }
+  function calc(ind, w){
+    var raw=ind.raw, sm=[], s=0, q=[];
+    for(var i=0;i<raw.length;i++){ var v=raw[i]; q.push(Z.isNum(v)?v:null); if(q.length>w) q.shift(); var ok=q.filter(Z.isNum); sm.push(ok.length>=Math.ceil(w*0.6)?ok.reduce(function(a,b){return a+b;},0)/ok.length:null); }
+    var hist=sm.filter(Z.isNum), cur=sm[sm.length-1];
+    if(!Z.isNum(cur)||hist.length<40) return {sm:sm,cur:cur,pct:null};
+    var mean=hist.reduce(function(a,b){return a+b;},0)/hist.length, sd=Math.sqrt(hist.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/hist.length);
+    var pct=Math.round(hist.filter(function(v){return v<=cur;}).length/hist.length*100);
+    var prev=sm[sm.length-21];
+    return {sm:sm,cur:cur,pct:pct,mean:mean,sd:sd,chg:Z.isNum(prev)?cur-prev:null};
+  }
+  function heatTag(p){ if(!Z.isNum(p)) return el("span",{cls:"tag"},"—"); return el("span",{cls:"tag"+(p>=80?" fill":(p<=20?" blk":""))},p>=80?"拥挤":(p<=20?"清淡":"正常")); }
+  function mkCard(k, b){
+    var c=el("section",{cls:"sec"});
+    var h=el("div",{cls:"sec-h"}); h.appendChild(el("h2",null,b.label)); h.appendChild(el("span",{cls:"right"},"截至 "+(b.as_of||"—"))); c.appendChild(h);
+    var K=el("div",{cls:"kpis"}); c.appendChild(K);
+    var hs=b.heat||{}; kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度分位均值", hs.score>=70?C.RED:null);
+    kpi(K,"日均成交 · 20日", Z.f(b.turnover.cur,0), b.unit+" · 分位 "+pctTxt(b.turnover.pct));
+    kpi(K,"前5行业集中度", Z.f(b.conc.cur,1)+"%", "分位 "+pctTxt(b.conc.pct));
+    if(b.breadth) kpi(K,b.breadth.label, Z.f(b.breadth.cur,0)+"%", b.breadth.pct!==null&&b.breadth.pct!==undefined?"分位 "+b.breadth.pct:"积累中 "+b.breadth.days+" 天");
+    var idx=b.index||{}, ik=Object.keys(idx)[0];
+    if(ik) kpi(K,ik+" · 20日", Z.sgn(idx[ik].ret20,1,"%"), "60日 "+Z.sgn(idx[ik].ret60,1,"%"));
+    var cs=b.industries.map(function(i){ var r=calc(i,WIN); return {name:i.name,pct:r.pct}; }).filter(function(x){return Z.isNum(x.pct);});
+    cs.sort(function(a,b){return b.pct-a.pct;});
+    var g=el("div",{cls:"grid2",style:"margin-top:10px"});
+    var l=el("div"); l.appendChild(el("div",{cls:"note",style:"font-weight:700;color:#800000"},"最拥挤"));
+    Z.bars(l, cs.slice(0,5).map(function(x){return {name:x.name,value:x.pct};}), function(v){return String(v);});
+    var rgt=el("div"); rgt.appendChild(el("div",{cls:"note",style:"font-weight:700;color:#111"},"最清淡"));
+    Z.bars(rgt, cs.slice(-5).reverse().map(function(x){return {name:x.name,value:x.pct};}), function(v){return String(v);});
+    g.appendChild(l); g.appendChild(rgt); c.appendChild(g);
+    var ch=el("div",{cls:"chart",style:"margin-top:10px"}); c.appendChild(ch);
+    setTimeout(function(){ Z.chart(ch, b.turnover.dates, [{label:"日均成交",values:b.turnover.values,color:C.RED}], {h:110}); },0);
+    var more=el("a",{href:"#",cls:"note",style:"display:block;margin-top:6px"},"查看"+b.label+"全部行业 →");
+    more.addEventListener("click",function(e){e.preventDefault(); TAB=k; drawMkt(); window.scrollTo(0,0);});
+    c.appendChild(more);
+    return c;
+  }
+  function drawMkt(){
+    var tabs=document.getElementById("mtabs"); tabs.innerHTML="";
+    [["ALL","全市场概览"],["A","A股行业"],["HK","港股行业"],["US","美股行业"],["POOL","自选股池"]].forEach(function(t){
+      if(M && t[0]!=="ALL" && t[0]!=="POOL" && !M.markets[t[0]]) return;
+      var b=el("button",{cls:t[0]===TAB?"on":""},t[1]); b.addEventListener("click",function(){TAB=t[0]; drawMkt();}); tabs.appendChild(b);
+    });
+    var P=document.getElementById("pane-mkt"), pool=document.getElementById("pane-pool");
+    pool.style.display=TAB==="POOL"?"":"none"; P.style.display=TAB==="POOL"?"none":""; P.innerHTML="";
+    if(TAB==="POOL"){ if(D) draw(); return; }
+    if(!M){ P.appendChild(el("div",{cls:"placeholder"},"全市场拥挤度数据生成中（下一次运行后出现）")); return; }
+    var wbar=el("div",{cls:"chips"}); wbar.appendChild(document.createTextNode("平滑窗口："));
+    [5,10,20].forEach(function(w){ var b=el("button",{cls:w===WIN?"on":""},w+" 日"); b.addEventListener("click",function(){WIN=w; drawMkt();}); wbar.appendChild(b); });
+    P.appendChild(wbar);
+    if(TAB==="ALL"){
+      var g=el("div",{cls:"grid3"}); ["A","HK","US"].forEach(function(k){ if(M.markets[k]) g.appendChild(mkCard(k,M.markets[k])); }); P.appendChild(g); return;
+    }
+    var b=M.markets[TAB]; var rows=b.industries.map(function(i){ var r=calc(i,WIN); return {name:i.name,n:i.n,cur:r.cur,pct:r.pct,mean:r.mean,chg:r.chg,amt20:i.amt20,ret20:i.ret20,ind:i,calc:r}; });
+    var sec=el("section",{cls:"sec"}); var h=el("div",{cls:"sec-h"}); h.appendChild(el("h2",null,b.label+" · 行业拥挤度")); h.appendChild(el("span",{cls:"sub"},b.coverage)); h.appendChild(el("span",{cls:"right"},"截至 "+b.as_of)); sec.appendChild(h);
+    var K=el("div",{cls:"kpis"}); sec.appendChild(K);
+    var hs=b.heat||{};
+    kpi(K,"市场热度", pctTxt(hs.score), "成交 / 集中度 / 广度分位均值", hs.score>=70?C.RED:null);
+    kpi(K,"日均成交 · 20日", Z.f(b.turnover.cur,0), b.unit+" · 分位 "+pctTxt(b.turnover.pct));
+    kpi(K,"前5行业集中度", Z.f(b.conc.cur,1)+"%", "分位 "+pctTxt(b.conc.pct));
+    if(b.breadth) kpi(K,b.breadth.label, Z.f(b.breadth.cur,0)+"%", b.breadth.pct!==null&&b.breadth.pct!==undefined?"分位 "+b.breadth.pct:"积累中 "+b.breadth.days+" 天");
+    var hot=rows.filter(function(r){return r.pct>=80;}), cold=rows.filter(function(r){return Z.isNum(r.pct)&&r.pct<=20;});
+    kpi(K,"拥挤 / 清淡行业", hot.length+" / "+cold.length, "共 "+rows.length+" 个行业", hot.length?C.RED:null);
+    Object.keys(b.index||{}).forEach(function(k){ kpi(K,k+" · 20日", Z.sgn(b.index[k].ret20,1,"%"), "5日 "+Z.sgn(b.index[k].ret5,1,"%")); });
+    P.appendChild(sec);
+    var sorted=rows.filter(function(r){return Z.isNum(r.pct);}).sort(function(a,b){return b.pct-a.pct;});
+    var g2=el("div",{cls:"grid2"});
+    var s1=el("section",{cls:"sec"}); s1.appendChild(el("div",{cls:"sec-h"},"")); s1.firstChild.appendChild(el("h2",null,"严重拥挤 TOP 8")); s1.firstChild.appendChild(el("span",{cls:"right"},"历史分位"));
+    var b1=el("div"); s1.appendChild(b1); Z.bars(b1, sorted.slice(0,8).map(function(r){return {name:r.name,value:r.pct};}), function(v){return String(v);});
+    var s2=el("section",{cls:"sec"}); s2.appendChild(el("div",{cls:"sec-h"},"")); s2.firstChild.appendChild(el("h2",null,"过于清淡 TOP 8")); s2.firstChild.appendChild(el("span",{cls:"right"},"历史分位"));
+    var b2=el("div"); s2.appendChild(b2); Z.bars(b2, sorted.slice(-8).reverse().map(function(r){return {name:r.name,value:r.pct};}), function(v){return String(v);});
+    g2.appendChild(s1); g2.appendChild(s2); P.appendChild(g2);
+    var sel=SEL[TAB]||(sorted[0]&&sorted[0].name);
+    var cur=rows.filter(function(r){return r.name===sel;})[0];
+    var sd=el("section",{cls:"sec",id:"inddetail"}); var hh=el("div",{cls:"sec-h"}); hh.appendChild(el("h2",null,(cur?cur.name:"")+" · 成交占比（"+WIN+" 日平滑）")); hh.appendChild(el("span",{cls:"right"},"实线 = 占比；虚线 = 历史均值 ±1σ")); sd.appendChild(hh);
+    var gch=el("div",{cls:"grid2"}); var c1=el("div",{cls:"chart"}), c2=el("div",{cls:"chart"}); var w1=el("div"), w2=el("div");
+    w1.appendChild(c1); w2.appendChild(el("div",{cls:"note"},"占比历史分位（0–100）")); w2.appendChild(c2); gch.appendChild(w1); gch.appendChild(w2); sd.appendChild(gch);
+    P.appendChild(sd);
+    if(cur){ setTimeout(function(){
+      var r=cur.calc, n=Math.min(250,r.sm.length), ds=M.markets[TAB].dates.slice(-n), sm=r.sm.slice(-n);
+      var mean=sm.map(function(){return r.mean;}), up=sm.map(function(){return r.mean+r.sd;}), dn=sm.map(function(){return r.mean-r.sd;});
+      Z.chart(c1, ds, [{label:"占比",values:sm.map(function(v){return Z.isNum(v)?+v.toFixed(3):null;}),color:C.RED,width:1.8},{label:"均值",values:mean,color:C.G3,dash:"4,3",width:1},{label:"+1σ",values:up,color:C.G3,dash:"2,3",width:1},{label:"-1σ",values:dn,color:C.G3,dash:"2,3",width:1}], {unit:"%"});
+      var hist=r.sm.filter(Z.isNum).slice(), sortedH=hist.slice().sort(function(a,b){return a-b;});
+      var pser=sm.map(function(v){ if(!Z.isNum(v)) return null; var lo=0,hi=sortedH.length; while(lo<hi){ var mid=(lo+hi)>>1; if(sortedH[mid]<=v) lo=mid+1; else hi=mid; } return Math.round(lo/sortedH.length*100); });
+      Z.chart(c2, ds, [{label:"分位",values:pser,color:C.INK}], {min:0,max:100,refs:[20,50,80]});
+    },0); }
+    var st=el("section",{cls:"sec"}); var th=el("div",{cls:"sec-h"}); th.appendChild(el("h2",null,"全部行业")); th.appendChild(el("span",{cls:"sub"},"点击一行看走势；表头可排序")); st.appendChild(th);
+    var tb=el("div"); st.appendChild(tb); P.appendChild(st);
+    Z.table(tb,[
+      {key:"name",label:"行业",left:true,fmt:function(r){return el("b",null,r.name);}},
+      {key:"n",label:"成分",cls:"num",sort:function(r){return r.n;},fmt:function(r){return Z.isNum(r.n)?String(r.n):"—";}},
+      {key:"cur",label:"成交占比",cls:"num",sort:function(r){return r.cur;},fmt:function(r){return Z.f(r.cur,2)+"%";}},
+      {key:"chg",label:"20日变化",sort:function(r){return r.chg;},fmt:function(r){return Z.span(Z.sgn(r.chg,2),"num "+Z.cls(r.chg));}},
+      {key:"mean",label:"历史均值",cls:"num",sort:function(r){return r.mean;},fmt:function(r){return Z.f(r.mean,2)+"%";}},
+      {key:"pct",label:"历史分位",cls:"num",sort:function(r){return r.pct;},fmt:function(r){ var s=el("b",null,pctTxt(r.pct)); if(r.pct>=80) s.style.color=C.RED; return s; }},
+      {key:"st",label:"状态",fmt:function(r){return heatTag(r.pct);}},
+      {key:"ret20",label:"20日涨跌",sort:function(r){return r.ret20;},fmt:function(r){return Z.span(Z.sgn(r.ret20,1,"%"),"num "+Z.cls(r.ret20));}},
+      {key:"amt20",label:"日均成交("+b.unit+")",cls:"num",sort:function(r){return r.amt20;},fmt:function(r){return Z.f(r.amt20,1);}}
+    ], rows, {sortKey:"pct", selected:function(r){return r.name===sel;}, onClick:function(r){ SEL[TAB]=r.name; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
+  }
+  Z.load("data/market_crowding.json").then(function(d){ M=d; drawMkt(); }).catch(function(){ M=null; drawMkt(); });
+  drawMkt();
   var D, SUB=null, F="全部";
   function lab(s){ return s.label==="拥挤"?el("span",{cls:"tag fill"},"拥挤"):(s.label==="冷清"?el("span",{cls:"tag blk"},"冷清"):el("span",{cls:"tag"},s.label||"—")); }
   function p(v){ return Z.isNum(v)?String(v):"—"; }
   function draw(){
-    var d=D; document.getElementById("dt").textContent="截至 "+d.as_of;
+    var d=D; document.getElementById("dt2").textContent="截至 "+d.as_of;
     var K=document.getElementById("kpis"); K.innerHTML="";
     var hot=d.stocks.filter(function(s){return s.label==="拥挤";}), cold=d.stocks.filter(function(s){return s.label==="冷清";});
     kpi(K,"股票池合计成交", Z.f(d.universe.turn20,0), "亿港元/日 · 一年 "+p(d.universe.pctile)+" 分位");
@@ -88,7 +199,7 @@
       {key:"p_southbound",label:"港股通分位",cls:"num",sort:function(r){return r.p_southbound;},fmt:function(r){return p(r.p_southbound);}}
     ], rows, {sortKey:"score"});
   }
-  Z.load("data/crowding.json").then(function(d){ D=d; Z.setMeta({as_of:d.as_of, updated:d.generated_at}); draw(); window.addEventListener("resize",function(){ if(D) draw(); }); }).catch(fail);
+  Z.load("data/crowding.json").then(function(d){ D=d; Z.setMeta({as_of:d.as_of, updated:d.generated_at}); if(TAB==="POOL") draw(); window.addEventListener("resize",function(){ if(TAB==="POOL"&&D) draw(); }); }).catch(fail);
 
 })();
 </script>

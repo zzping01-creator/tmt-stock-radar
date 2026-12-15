@@ -122,3 +122,38 @@ alphapai:
   brief_refresh_days: 5
   qa_wait_sec: 600
   list_budget_sec: 600
+
+# 全市场拥挤度：港股取成交额前 N 只、美股取市值前 N 只，行业分类每次运行最多新查 industry_lookup_per_run 只（结果缓存）
+market_crowding:
+  hk_universe: 300
+  us_universe: 300
+  industry_lookup_per_run: 150
+
+# A股 ETF：national_team = 汇金系重仓的宽基 ETF（来源：2025 年报 / 2025 中报前十大持有人披露，可按最新定期报告增删）
+#          hk_china = A股上市、投向港股 / 中概互联网的 ETF（内地资金经 ETF 买港股科技的通道）
+etf_cn:
+  national_team:
+    - {code: "510300", name: "华泰柏瑞沪深300ETF", index: "沪深300"}
+    - {code: "510310", name: "易方达沪深300ETF", index: "沪深300"}
+    - {code: "510330", name: "华夏沪深300ETF", index: "沪深300"}
+    - {code: "159919", name: "嘉实沪深300ETF", index: "沪深300"}
+    - {code: "510050", name: "华夏上证50ETF", index: "上证50"}
+    - {code: "510180", name: "华安上证180ETF", index: "上证180"}
+    - {code: "510500", name: "南方中证500ETF", index: "中证500"}
+    - {code: "512500", name: "华夏中证500ETF", index: "中证500"}
+    - {code: "159922", name: "嘉实中证500ETF", index: "中证500"}
+    - {code: "512100", name: "南方中证1000ETF", index: "中证1000"}
+    - {code: "159845", name: "华夏中证1000ETF", index: "中证1000"}
+    - {code: "560010", name: "广发中证1000ETF", index: "中证1000"}
+    - {code: "159915", name: "易方达创业板ETF", index: "创业板"}
+    - {code: "159977", name: "天弘创业板ETF", index: "创业板"}
+    - {code: "588080", name: "易方达科创50ETF", index: "科创50"}
+    - {code: "159901", name: "易方达深证100ETF", index: "深证100"}
+  hk_china:
+    - {code: "513050", name: "易方达中概互联网ETF", index: "中概互联网"}
+    - {code: "513180", name: "华夏恒生科技ETF", index: "恒生科技"}
+    - {code: "513130", name: "华泰柏瑞恒生科技ETF", index: "恒生科技"}
+    - {code: "513010", name: "易方达恒生科技ETF", index: "恒生科技"}
+    - {code: "513330", name: "华夏恒生互联网ETF", index: "恒生互联网"}
+    - {code: "159920", name: "华夏恒生ETF", index: "恒生指数"}
+    - {code: "513090", name: "易方达香港证券ETF", index: "香港证券"}

@@ -11,7 +11,44 @@
   <div id="banners"></div>
 
   <section class="sec">
-    <div class="sec-h"><h1>ETF 资金</h1><span class="sub">港股宽基 / 恒生科技 ETF 与美股中概 ETF 的份额变化（申赎）</span><span class="right" id="dt"></span></div>
+    <div class="sec-h"><h1>ETF 资金</h1><span class="sub">国家队宽基 ETF、A股上市的港股 / 中概 ETF、港股与美股中概 ETF 的份额变化（申赎）</span><span class="right" id="dtcn"></span></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>国家队 · 汇金系宽基 ETF</h2><span class="sub">中央汇金 / 汇金资管重仓的宽基 ETF，份额变化可近似看作国家队的申赎动作</span></div>
+    <div class="kpis" id="ntk"></div>
+    <div class="lead" id="ntlead" style="margin-top:8px"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>每日合计净申购</h2><span class="right">亿元；虚线 = 20 日均值</span></div>
+      <div class="chart" id="ntchart"></div>
+      <div id="ntlg"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>按指数</h2><span class="right">近 20 日净申购，亿元</span></div>
+      <div id="ntidx"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>大额申赎日</h2><span class="sub">合计净申购偏离均值超过 2 个标准差的交易日，对照当天沪深300涨跌</span></div>
+    <div id="ntbig"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>国家队 ETF 明细</h2><span class="sub">表头可排序</span></div>
+    <div id="nttbl"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>A股上市的港股 / 中概 ETF</h2><span class="sub">内地资金通过 A股 ETF 买港股科技、中概互联网的通道，和港股通对照看</span></div>
+    <div class="kpis" id="hkk"></div>
+    <div class="chart" id="hkchart" style="margin-top:10px"></div>
+    <div id="hktbl" style="margin-top:10px"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>港股 / 美股中概 ETF</h2><span class="sub">港股宽基 / 恒生科技 ETF 与美股中概 ETF</span><span class="right" id="dt"></span></div>
+    <div id="hkusban"></div>
     <div class="kpis" id="kpis"></div>
   </section>
   <section class="sec">
@@ -24,7 +61,7 @@
   </section>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
-    <div class="note">份额（sharesOutstanding）和规模取自 Yahoo Finance 每日快照，部分 ETF 能回补历史份额，其余从开始运行起逐日积累；Yahoo 不提供份额的 ETF 用"规模 ÷ 单位净值"推算份额，规模数据更新有滞后时，几天的申赎会集中体现在一天。份额变化反映一级市场申购赎回，是机构配置资金的直接体现；与港股通（内地资金）、CCASS 外资托管行（海外长线）对照看。成交分位 = 20 日日均成交额在过去一年中的分位，反映二级市场交易热度。数据源偶有份额更新滞后，单日大额异动以连续数天方向为准。</div>
+    <div class="note"><b>国家队 ETF</b>：名单取中央汇金投资、汇金资管在 2025 年中报 / 年报前十大持有人中重仓的宽基 ETF（可在 config.yaml 的 etf_cn 里增删）。净申购 = 份额变化 × 当日收盘价。沪市 ETF 份额来自上交所每日公布（可回补历史），深市 ETF 份额来自深交所当前值、从开始运行起逐日积累，可能滞后一日，深市 ETF 有历史之前合计值只含沪市部分。ETF 申赎不全是汇金所为（险资、券商、外资也会参与），但这些产品汇金持有比例高，大额申赎通常与其操作方向一致。<b>A股上市的港股 / 中概 ETF</b> 同口径计算。<br><br><b>港股 / 美股 ETF</b>：份额（sharesOutstanding）和规模取自 Yahoo Finance 每日快照，部分 ETF 能回补历史份额，其余从开始运行起逐日积累；Yahoo 不提供份额的 ETF 用"规模 ÷ 单位净值"推算份额，规模数据更新有滞后时，几天的申赎会集中体现在一天。份额变化反映一级市场申购赎回，是机构配置资金的直接体现；与港股通（内地资金）、CCASS 外资托管行（海外长线）对照看。成交分位 = 20 日日均成交额在过去一年中的分位，反映二级市场交易热度。数据源偶有份额更新滞后，单日大额异动以连续数天方向为准。</div>
   </section>
 </main>
 <script src="assets/site.js"></script>
@@ -50,7 +87,7 @@
     kpi(K,"恒生科技 ETF · 5 日", Z.sgn(th.reduce(function(s,r){return s+(r.flow5||0);},0),2), "亿港元（"+th.length+" 只合计）");
     kpi(K,"份额历史", String(Math.max.apply(null,d.rows.map(function(r){return r.shares_days;}).concat([0]))), "天（快照 "+d.snap_days+" 天）");
     var noflow=d.rows.every(function(r){return !Z.isNum(r.flow1);});
-    var B=document.getElementById("banners"); B.innerHTML="";
+    var B=document.getElementById("hkusban"); B.innerHTML="";
     if(noflow) B.appendChild(el("div",{cls:"warn"},"份额历史还在积累，满 2 天后开始显示申赎；行情和成交分位已可用。"));
     if(!SEL){ var f=d.rows.filter(function(r){return r.flow_series;})[0]; SEL=(f||d.rows[0]||{}).code; }
     var cols=[
@@ -76,6 +113,63 @@
       var s=cur.flow_series; Z.chart(document.getElementById("chart"), s?s.dates:[], [{label:"资金流",type:"bar",values:s?s.values:[],color:C.RED}], {unit:"yi",emptyText:"份额历史不足，暂无资金流走势"}); }
   }
   Z.load("data/etf.json").then(function(d){ D=d; Z.setMeta({updated:d.generated_at}); draw(); }).catch(fail);
+  // ===================== A股 ETF / 国家队
+  function yi(v){ return Z.span(Z.sgn(v,1),"num "+Z.cls(v)); }
+  function ma(arr,w){ return arr.map(function(_,i){ var s=arr.slice(Math.max(0,i-w+1),i+1).filter(Z.isNum); return s.length>=Math.min(w,5)?s.reduce(function(a,b){return a+b;},0)/s.length:null; }); }
+  function cnTable(box, rows){
+    Z.table(box,[
+      {key:"name",label:"ETF",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.code)); return s; }},
+      {key:"index",label:"指数",left:true,fmt:function(r){return r.index;}},
+      {key:"aum",label:"规模(亿)",cls:"num",sort:function(r){return r.aum;},fmt:function(r){return Z.f(r.aum,0);}},
+      {key:"flow1",label:"1日",sort:function(r){return r.flow1;},fmt:function(r){return yi(r.flow1);}},
+      {key:"flow5",label:"5日",sort:function(r){return r.flow5;},fmt:function(r){return yi(r.flow5);}},
+      {key:"flow20",label:"20日",sort:function(r){return r.flow20;},fmt:function(r){return yi(r.flow20);}},
+      {key:"shchg20",label:"份额20日",sort:function(r){return r.shchg20;},fmt:function(r){return Z.span(Z.sgn(r.shchg20,1,"%"),"num "+Z.cls(r.shchg20));}},
+      {key:"turn_x",label:"成交/均值",cls:"num",sort:function(r){return r.turn_x;},fmt:function(r){ var s=el("span",null,Z.isNum(r.turn_x)?Z.f(r.turn_x,1)+"x":"—"); if(r.turn_x>=2){s.style.color=C.RED;s.style.fontWeight="700";} return s; }},
+      {key:"days",label:"份额天数",cls:"num",sort:function(r){return r.days;},fmt:function(r){return r.days?String(r.days):"积累中";}}
+    ], rows, {sortKey:"aum"});
+  }
+  Z.load("data/etf_cn.json").then(function(d){
+    document.getElementById("dtcn").textContent="A股 ETF 更新 "+d.generated_at;
+    var nt=d.rows.filter(function(r){return r.group==="national";}), hk=d.rows.filter(function(r){return r.group==="hkcn";});
+    var sg=d.signal||{}, K=document.getElementById("ntk");
+    kpi(K,"最新一日合计", Z.sgn(sg.today,1), "亿元 · "+(sg.date||"").slice(5), Z.isNum(sg.today)&&sg.today>0?C.RED:null);
+    kpi(K,"近 5 日", Z.sgn(sg.sum5,1), "亿元");
+    kpi(K,"近 20 日", Z.sgn(sg.sum20,1), "亿元");
+    kpi(K,"相对 20 日均值", Z.isNum(sg.z)?Z.sgn(sg.z,1)+"σ":"—", "20 日均 "+Z.sgn(sg.avg20,1)+" 亿元", Math.abs(sg.z||0)>=2?C.RED:null);
+    var tot=nt.reduce(function(a,r){return a+(r.aum||0);},0);
+    kpi(K,"覆盖规模", Z.f(tot,0), "亿元 · "+nt.length+" 只 ETF");
+    var lead=[];
+    if(Z.isNum(sg.today)){ lead.push("最新一日国家队宽基 ETF 合计"+(sg.today>=0?"净申购 ":"净赎回 ")+Z.f(Math.abs(sg.today),1)+" 亿元"+(Z.isNum(sg.z)&&Math.abs(sg.z)>=2?"，明显偏离 20 日均值（"+Z.sgn(sg.z,1)+"σ）":"")); }
+    var byI=d.national&&d.national.by_index||{}, last5={};
+    Object.keys(byI).forEach(function(k){ last5[k]=byI[k].slice(-5).filter(Z.isNum).reduce(function(a,b){return a+b;},0); });
+    var ks=Object.keys(last5).sort(function(a,b){return Math.abs(last5[b])-Math.abs(last5[a]);});
+    if(ks.length) lead.push("近 5 日变动最大的是"+ks[0]+"（"+Z.sgn(last5[ks[0]],1)+" 亿元）");
+    if(nt.some(function(r){return !r.days;})) lead.push("深市 ETF 份额从开始运行起积累，暂未计入");
+    document.getElementById("ntlead").textContent=lead.join("；")+"。";
+    if(d.national){
+      var n=d.national;
+      Z.chart(document.getElementById("ntchart"), n.dates, [{label:"净申购",type:"bar",values:n.total,color:C.RED},{label:"20日均",values:ma(n.total,20),color:C.INK,dash:"4,3",width:1.2}], {refs:[0]});
+      document.getElementById("ntlg").appendChild(Z.legend([["净申购（红为流入，黑为流出）",C.RED],["20 日均值",C.INK]]));
+      var items=Object.keys(byI).map(function(k){ var a=byI[k].slice(-20).filter(Z.isNum).reduce(function(x,y){return x+y;},0); return {name:k,value:Math.round(a*10)/10}; }).sort(function(a,b){return b.value-a.value;});
+      Z.bars(document.getElementById("ntidx"), items, function(v){return Z.sgn(v,1);});
+    }
+    var B=document.getElementById("ntbig");
+    if(sg.big_days&&sg.big_days.length) Z.table(B,[
+      {key:"date",label:"日期",left:true,fmt:function(r){return r.date;}},
+      {key:"flow",label:"合计净申购(亿)",sort:function(r){return r.flow;},fmt:function(r){return yi(r.flow);}},
+      {key:"hs",label:"沪深300 当日",sort:function(r){return r.hs300_chg;},fmt:function(r){return Z.span(Z.sgn(r.hs300_chg,2,"%"),"num "+Z.cls(r.hs300_chg));}},
+      {key:"k",label:"解读",left:true,fmt:function(r){ var up=r.flow>0, mkt=r.hs300_chg; if(up&&Z.isNum(mkt)&&mkt<0) return el("span",{cls:"tag fill"},"下跌日大额申购 · 疑似护盘"); if(!up&&Z.isNum(mkt)&&mkt>0) return el("span",{cls:"tag blk"},"上涨日大额赎回 · 疑似减持调节"); return el("span",{cls:"tag"},up?"大额申购":"大额赎回"); }}
+    ], sg.big_days.slice().reverse(), {});
+    else B.appendChild(el("div",{cls:"note"},"近期没有偏离超过 2σ 的交易日"));
+    cnTable(document.getElementById("nttbl"), nt);
+    var H=document.getElementById("hkk"), hs=d.hkcn;
+    var f1=hk.reduce(function(a,r){return a+(r.flow1||0);},0), f5=hk.reduce(function(a,r){return a+(r.flow5||0);},0), f20=hk.reduce(function(a,r){return a+(r.flow20||0);},0);
+    kpi(H,"最新一日", Z.sgn(f1,1), "亿元", f1>0?C.RED:null); kpi(H,"近 5 日", Z.sgn(f5,1), "亿元"); kpi(H,"近 20 日", Z.sgn(f20,1), "亿元");
+    kpi(H,"覆盖规模", Z.f(hk.reduce(function(a,r){return a+(r.aum||0);},0),0), "亿元 · "+hk.length+" 只");
+    if(hs) Z.chart(document.getElementById("hkchart"), hs.dates, [{label:"净申购",type:"bar",values:hs.total,color:C.RED}], {refs:[0]});
+    cnTable(document.getElementById("hktbl"), hk);
+  }).catch(function(e){ document.getElementById("ntk").appendChild(el("div",{cls:"placeholder"},"国家队 ETF 数据生成中（下一次运行后出现）")); });
 
 })();
 </script>
