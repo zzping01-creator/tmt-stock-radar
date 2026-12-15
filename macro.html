@@ -58,7 +58,7 @@
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, RED=Z.C.RED, P=Z.PAL;
-  Z.header("macro"); Z.foot("数据来源：FRED（圣路易斯联储）、Yahoo Finance、国家统计局与央行（经东方财富 / akshare）、中债、iFinD（两融）。仅供个人跟踪参考，不构成投资建议。");
+  Z.header("macro"); Z.foot("数据来源：FRED（圣路易斯联储）、Yahoo Finance、国家统计局官网（经 akshare）、央行与海关数据（经东方财富）、中债、iFinD（两融）。仅供个人跟踪参考，不构成投资建议。");
   var panes={us:"美国",cn:"中国",x:"跨资产"}, cur=location.hash.replace("#","")||"us"; if(!panes[cur]) cur="us";
   var tabs=document.getElementById("tabs"), drawn={};
   function show(k){ cur=k; Object.keys(panes).forEach(function(p){ document.getElementById("pane-"+p).style.display=p===k?"":"none"; });
@@ -73,15 +73,17 @@
     var c=el("div",{cls:"chart"}); w.appendChild(c); if(note) w.appendChild(el("div",{cls:"note"},note)); box.appendChild(w);
     Z.lines(c, ok, Object.assign({h:190},opt||{}));
   }
-  function readTable(box, rows){
-    Z.table(box, [
+  function readTable(box, rows, src){
+    var cols=[
       {key:"name",label:"指标",left:true,fmt:function(r){return r.name;}},
       {key:"v",label:"最新",cls:"num",fmt:function(r){ return Z.isNum(r.v)?String(r.v)+(r.unit||""):"—"; }},
       {key:"date",label:"日期",cls:"num",fmt:function(r){return r.date||"";}},
       {key:"prev",label:"前值",cls:"num",fmt:function(r){ return Z.isNum(r.prev)?String(r.prev):"—"; }},
       {key:"d",label:"较前值",cls:"num",fmt:function(r){ if(!Z.isNum(r.v)||!Z.isNum(r.prev)) return "—"; var d=r.v-r.prev, dg=String(r.v).indexOf(".")<0?0:String(r.v).split(".")[1].length; return Z.span(Z.sgn(d,dg),Z.cls(d)); }},
       {key:"c20",label:"20 日变化",cls:"num",fmt:function(r){ return Z.isNum(r.c20)?Z.span(Z.sgn(r.c20,Math.abs(r.c20)>=10?0:2)+(r.c20u||""),Z.cls(r.c20)):"—"; }}
-    ], rows, {limit:0});
+    ];
+    if(src) cols.push({key:"src",label:"来源",fmt:function(r){return r.src||"";}});
+    Z.table(box, cols, rows, {limit:0});
   }
   var DRAW={
     us:function(M){
@@ -97,12 +99,19 @@
       card(b,"信用利差，%",[["高收益债",C.credit.hy,RED],["投资级",C.credit.ig,P[1]]],{unit:"%"});
     },
     cn:function(M){
-      readTable(document.getElementById("cntbl"), M.cn.table||[]);
+      readTable(document.getElementById("cntbl"), M.cn.table||[], true);
       var C=M.cn.charts||{}, b=document.getElementById("cncharts");
       card(b,"PMI",[["制造业",C.pmi.mfg,RED],["非制造业",C.pmi.non,P[1]]],{refs:[50]},"50 为荣枯线。");
       card(b,"CPI / PPI 同比，%",[["CPI",C.infl.cpi,RED],["PPI",C.infl.ppi,P[1]],["CPI−PPI",C.infl.gap,P[3],1]],{unit:"%",refs:[0]});
       card(b,"M1 / M2 同比，%",[["M1",C.money.m1,RED],["M2",C.money.m2,P[1]],["M1−M2",C.money.gap,P[3],1]],{unit:"%",refs:[0]},"M1−M2 回升代表资金活化，历史上领先 A 股盈利与风险偏好 1–2 个季度。");
       card(b,"新增人民币贷款（滚动 12 个月），万亿元",[["12 个月合计",C.credit.loans12,RED]],{},"信用脉冲的简化代理。");
+      if(C.retail) card(b,"社会消费品零售总额同比，%",[["当月",C.retail.m,RED],["累计",C.retail.ytd,P[1],1]],{unit:"%",refs:[0]});
+      if(C.prod) card(b,"工业增加值与服务业生产指数同比，%",[["规上工业增加值",C.prod.ip,RED],["服务业生产指数",C.prod.svc,P[1]]],{unit:"%",refs:[0]});
+      if(C.fai) card(b,"固定资产投资累计同比，%",[["全部",C.fai.fai,RED],["民间",C.fai.private,P[1]],["房地产开发",C.fai.re,P[2]]],{unit:"%",refs:[0]},"不含农户；均为年初至今累计。");
+      if(C.prop) card(b,"房地产累计同比，%",[["开发投资",C.prop.inv,RED],["新房销售面积",C.prop.area,P[1]],["新房销售额",C.prop.sales,P[2]]],{unit:"%",refs:[0]},"年初至今累计。");
+      if(C.trade) card(b,"进出口同比（美元计），%",[["出口",C.trade.ex,RED],["进口",C.trade.im,P[1]]],{unit:"%",refs:[0]});
+      if(C.trade) card(b,"贸易顺差，亿美元",[["当月顺差",C.trade.bal,RED,0,"bar"]],{});
+      if(C.jobs) card(b,"城镇调查失业率，%",[["全国",C.jobs.u,RED],["16–24 岁",C.jobs.youth,P[1]]],{unit:"%"},"16–24 岁口径为不含在校生。");
       card(b,"中债收益率，%",[["2Y",C.rates.cn2,P[1]],["10Y",C.rates.cn10,RED],["30Y",C.rates.cn30,P[2]]],{unit:"%"});
       card(b,"中美 10Y 利差，%",[["中债10Y − 美债10Y",C.rates.spread,RED]],{unit:"%",refs:[0]},"利差越负，人民币和港股流动性压力越大。");
       card(b,"离岸人民币 USDCNH",[["USDCNH",C.cnh,RED]],{});
