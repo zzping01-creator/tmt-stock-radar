@@ -60,7 +60,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 | risk.html 恐慌与风险 | macro.json | 恐慌温度（中美各自指标三年分位的平均）、风险闸门（规则写在页面上）。VIX/VXN/MOVE/VXFXI/美元/人民币用 Yahoo；50ETF QVIX 用 akshare；信用利差用 FRED（API），取不到时用 IEF÷HYG 代理 |
-| macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：akshare（PMI、CPI、PPI、M1/M2、信贷、社融、中美国债收益率），两融用 data/mkt/a_margin.csv |
+| macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、社融、中美国债收益率仍是东方财富（akshare），两融用 data/mkt/a_margin.csv。表格有“来源”列 |
 | ai.html AI 行业 | ai_industry.json、ai_capex_hist.json | Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
 
 **已知限制**：
@@ -69,6 +69,8 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - FRED（fred.stlouisfed.org）CSV 对 GitHub Actions 基本超时。用户已在 GitHub Secrets 加了 `FRED_API_KEY`（2026-12-15），macro.py 走官方 API（api.stlouisfed.org），28 个序列都能取到；API 失败时才退回 CSV 和备用源。日志只打印取到几个序列，不打印 URL（URL 里有 key）。单位注意：WALCL、WTREGEN 是百万美元，RRPONTSYD 是十亿美元。
 - akshare 接口会改名（如 bond_zh_us_rate → bond_zh_us_yield_em），macro.py 用 `ak_call` 按新旧名依次尝试；数据源停更超过约 4 个月的月度指标不显示，停更超过 10 天的恐慌指标不计入温度。
 - Yahoo 没有 ^HSTECH，用 3033.HK 代替。
+- 用户偏好：宏观数据先用官方网站，非官方源可改用同花顺 iFinD。iFinD 经济数据库接口 `edb_service` 用手册示例指标 ID 测试返回 errorcode -4318（2026-12-16），可能账号没开 EDB 接口权限；EDB 指标 ID 只能在超级命令「工具 → EDB 指标ID 查询」里查，没有搜索接口。
+- 统计局旧接口 easyquery.htm 对 GitHub 返回非 JSON，只能走 akshare 的新站接口（需要 akshare ≥ 1.20）。
 - iFinD 已试过、取不到的数据：港股一致预期、港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
 
 ## 4. 前端约定
@@ -103,5 +105,6 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] Alpha派正式启用（等用户确认；`scope` 改成 `full`，留意研值）
 - [ ] ETF 资金首页模块的 5 日数据还在积累
 - [ ] 宏观：之后可考虑把恐慌温度放到首页
+- [ ] 中国宏观：PMI、CPI、PPI 也可改走统计局官网（PPI 路径“工业生产者出厂价格分类指数”直接调用会报错，要再找）；iFinD EDB 开通后可把信贷、社融换成 iFinD
 - [ ] AI 行业：GPU 租金、CDS 等没有免费源，暂未接入；中国大厂资本开支等 Alpha派 正式启用后再补
 - [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）

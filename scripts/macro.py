@@ -356,6 +356,47 @@ def ak_monthly(fn_name, cols, **kw):
     return out
 
 
+def nbs_monthly(path, rows, period="2016-"):
+    """国家统计局官网（经 akshare 的新站接口）→ {名称: pd.Series}；rows={输出名: (行名关键字...)}。"""
+    import akshare as ak
+    df = ak.macro_china_nbs_nation(kind="月度数据", path=path, period=period)
+    out = {}
+    if df is None or df.empty:
+        return out
+    idx = [month_idx(c) for c in df.columns]
+    for name, keys in rows.items():
+        hit = next((i for i in df.index if all(k in str(i) for k in keys)), None)
+        if hit is None:
+            continue
+        s = pd.Series(pd.to_numeric(df.loc[hit].values, errors="coerce"), index=idx).dropna()
+        s = s[s.index.notna()].sort_index()
+        s = s[~s.index.duplicated(keep="last")]
+        if len(s):
+            out[name] = s
+    return out
+
+
+MERGE_LOG = []
+
+
+def merge_src(primary, backup, name=None):
+    """官方为主，备用源只补官方没有的月份（多为官方新站还没更新的最新一个月）。"""
+    if primary is None or not len(primary):
+        return backup
+    if backup is None or not len(backup):
+        return primary
+    both = primary.index.intersection(backup.index)[-12:]
+    if len(both) >= 3:
+        gap = (primary[both] - backup[both]).abs().median()
+        if gap > 0.3:  # 口径不一致（如累计 vs 当月），不拿备用源续接
+            MERGE_LOG.append(f"{name or '?'} 口径差 {gap:.1f}，不续接")
+            return primary
+    elif len(both) == 0:
+        return primary
+    extra = backup[~backup.index.isin(primary.index) & (backup.index > primary.index.max())]
+    return pd.concat([primary, extra]).sort_index()
+
+
 # ============================================================ 计算工具
 def pct_rank(s, v, n=756):
     s = s.dropna().iloc[-n:]
@@ -533,6 +574,51 @@ def build_macro(cfg):
             print(f"  {fn if isinstance(fn, str) else fn[0]}：{len(got)} 列，{time.time() - t0:.0f} 秒", flush=True)
         except Exception as e:  # noqa: BLE001
             warn(f"akshare {fn if isinstance(fn, str) else fn[0]} 失败：{type(e).__name__} {str(e)[:80]}")
+    # 国家统计局官网（优先）；东方财富只补官方还没更新的月份
+    NBS_JOBS = [
+        ("国内贸易 > 社会消费品零售总额", {"社零同比": ("社会消费品零售总额_同比增长",), "社零累计同比": ("社会消费品零售总额累计增长",)}),
+        ("工业 > 规上工业增加值增长速度", {"工业增加值同比": ("规上工业增加值_同比增长",)}),
+        ("服务业生产指数 > 服务业生产指数", {"服务业生产指数同比": ("服务业生产指数当月同比",)}),
+        ("固定资产投资 (不含农户) > 固定资产投资概况", {"固投累计同比": ("固定资产投资额累计增长",), "民间固投累计同比": ("民间固定资产投资累计增长",)}),
+        ("房地产 > 房地产开发投资情况", {"地产投资累计同比": ("房地产投资_累计增长",)}),
+        ("房地产 > 新建商品房销售面积", {"新房销售面积累计同比": ("新建商品房销售面积累计增长",)}),
+        ("房地产 > 新建商品房销售额", {"新房销售额累计同比": ("新建商品房销售额累计增长",)}),
+        ("对外经济 > 货物进出口总额", {"出口同比": ("出口总值_同比增长",), "进口同比": ("进口总值_同比增长",), "贸易差额": ("进出口差额_当期值",)}),
+        ("城镇调查失业率 > 城镇调查失业率", {"城镇调查失业率": ("全国城镇调查失业率",), "青年失业率": ("16—24岁",)}),
+        ("金融 > 货币供应量", {"M2同比": ("M2", "同比"), "M1同比": ("M1", "同比")}),
+    ]
+    N = {}
+    for path, rows in NBS_JOBS:
+        try:
+            got = with_timeout(retry, 90, nbs_monthly, path, rows)
+            N.update(got)
+        except Exception as e:  # noqa: BLE001
+            warn(f"统计局 {path.split('>')[-1].strip()} 失败：{type(e).__name__}")
+        time.sleep(0.5)
+    if "贸易差额" in N:
+        N["贸易差额"] = N["贸易差额"] / 1e5  # 千美元 → 亿美元
+    print(f"  统计局官网：{len(N)} 列，{time.time() - t0:.0f} 秒", flush=True)
+    E = {}
+    for fn, cols in (("macro_china_consumer_goods_retail", {"社零同比": ("同比增长",), "社零累计同比": ("累计", "同比")}),
+                     ("macro_china_industrial_value_added", {"工业增加值同比": ("同比增长",)}),
+                     ("macro_china_fixed_asset_investment", {"固投累计同比": ("同比增长",)}),
+                     ("macro_china_customs_trade", {"出口同比": ("当月出口额", "同比"), "进口同比": ("当月进口额", "同比")})):
+        try:
+            E.update(with_timeout(ak_monthly, 90, fn, cols))
+        except Exception as e:  # noqa: BLE001
+            warn(f"akshare {fn} 失败：{type(e).__name__}")
+    SRC = {}
+    for k in set(N) | set(E) | {"M1同比", "M2同比"}:
+        prim, bak = N.get(k), (E.get(k) if k in E else C.get(k))
+        m = merge_src(prim, bak, k)
+        if m is None:
+            continue
+        C[k] = m
+        SRC[k] = "统计局" if prim is not None and len(prim) and m.index.max() == prim.index.max() else ("统计局 + 东方财富" if prim is not None and len(prim) else "东方财富")
+    for k in ("制造业PMI", "非制造业PMI", "CPI同比", "PPI同比", "新增人民币贷款", "社融增量"):
+        SRC.setdefault(k, "东方财富")
+    print(f"  东方财富备用：{len(E)} 列；{'；'.join(MERGE_LOG) or '口径一致'}", flush=True)
+
     # 中美国债收益率（东方财富）
     try:
         import akshare as ak
@@ -796,12 +882,19 @@ def build_macro(cfg):
     # ---------- 中国宏观
     cn_rows = [("制造业 PMI", "制造业PMI", "", 1), ("非制造业 PMI", "非制造业PMI", "", 1), ("CPI 同比", "CPI同比", "%", 1),
                ("PPI 同比", "PPI同比", "%", 1), ("M2 同比", "M2同比", "%", 1), ("M1 同比", "M1同比", "%", 1),
-               ("新增人民币贷款（亿元）", "新增人民币贷款", "", 0), ("社融增量（亿元）", "社融增量", "", 0)]
+               ("新增人民币贷款（亿元）", "新增人民币贷款", "", 0), ("社融增量（亿元）", "社融增量", "", 0),
+               ("社零当月同比", "社零同比", "%", 1), ("社零累计同比", "社零累计同比", "%", 1),
+               ("规上工业增加值同比", "工业增加值同比", "%", 1), ("服务业生产指数同比", "服务业生产指数同比", "%", 1),
+               ("固定资产投资累计同比", "固投累计同比", "%", 1), ("民间投资累计同比", "民间固投累计同比", "%", 1),
+               ("房地产开发投资累计同比", "地产投资累计同比", "%", 1), ("新房销售面积累计同比", "新房销售面积累计同比", "%", 1),
+               ("新房销售额累计同比", "新房销售额累计同比", "%", 1),
+               ("出口同比（美元）", "出口同比", "%", 1), ("进口同比（美元）", "进口同比", "%", 1), ("贸易顺差（亿美元）", "贸易差额", "", 0),
+               ("城镇调查失业率", "城镇调查失业率", "%", 1), ("16–24 岁失业率", "青年失业率", "%", 1)]
     cn_table = []
     for label, k, unit, dg in cn_rows:
         li = last_info(g(C, k), dg, monthly=True)
         if li and li["date"] >= (date.today() - timedelta(days=130)).strftime("%Y-%m"):  # 数据源停更的不显示
-            cn_table.append({"name": label, "unit": unit, **li})
+            cn_table.append({"name": label, "unit": unit, "src": SRC.get(k, ""), **li})
     m1m2 = (g(C, "M1同比") - g(C, "M2同比")).dropna() if g(C, "M1同比") is not None and g(C, "M2同比") is not None else None
     if m1m2 is not None and len(m1m2):
         cn_table.append({"name": "M1−M2 剪刀差", "unit": "%", **last_info(m1m2, 1, monthly=True)})
@@ -824,6 +917,14 @@ def build_macro(cfg):
         "infl": {"cpi": packm(g(C, "CPI同比"), 60, 1), "ppi": packm(g(C, "PPI同比"), 60, 1), "gap": packm(cpi_ppi, 60, 1)},
         "money": {"m1": packm(g(C, "M1同比"), 60, 1), "m2": packm(g(C, "M2同比"), 60, 1), "gap": packm(m1m2, 60, 1)},
         "credit": {"loans12": packm(loans12, 60, 2)},
+        "retail": {"m": packm(g(C, "社零同比"), 60, 1), "ytd": packm(g(C, "社零累计同比"), 60, 1)},
+        "prod": {"ip": packm(g(C, "工业增加值同比"), 60, 1), "svc": packm(g(C, "服务业生产指数同比"), 60, 1)},
+        "fai": {"fai": packm(g(C, "固投累计同比"), 60, 1), "private": packm(g(C, "民间固投累计同比"), 60, 1),
+                "re": packm(g(C, "地产投资累计同比"), 60, 1)},
+        "prop": {"inv": packm(g(C, "地产投资累计同比"), 60, 1), "area": packm(g(C, "新房销售面积累计同比"), 60, 1),
+                 "sales": packm(g(C, "新房销售额累计同比"), 60, 1)},
+        "trade": {"ex": packm(g(C, "出口同比"), 60, 1), "im": packm(g(C, "进口同比"), 60, 1), "bal": packm(g(C, "贸易差额"), 60, 0)},
+        "jobs": {"u": packm(g(C, "城镇调查失业率"), 60, 1), "youth": packm(g(C, "青年失业率"), 60, 1)},
         "rates": {"cn2": pack(g(C, "中债2Y"), 1460, 3, weekly=True), "cn10": pack(g(C, "中债10Y"), 1460, 3, weekly=True),
                   "cn30": pack(g(C, "中债30Y"), 1460, 3, weekly=True), "us10": pack(us10, 1460, 2, weekly=True),
                   "spread": pack(spread, 1460, 2, weekly=True)},
