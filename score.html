@@ -106,7 +106,8 @@
   </div>
   <div id="rank-more"></div>
 
-  <h2>因子热力图 <span style="font-size:12px;color:#777;font-weight:400">（每格 = 因子得分 0–100，红高绿低；点一格切换下方个股）</span></h2>
+  <h2>因子强弱 <span style="font-size:12px;color:#777;font-weight:400">（22 个因子归成 8 类，每格 = 该类平均得分 0–100；颜色越深越极端，接近白色 = 中性）</span></h2>
+  <div class="filters" id="fsw" style="margin:4px 0 8px"></div>
   <div id="fhm"></div>
 
   <h2 id="detail-h">个股拆解 <span style="font-size:12px;color:#777;font-weight:400">（点击排名表中的股票切换）</span></h2>
@@ -268,21 +269,42 @@
     var mw=document.getElementById("rank-more"); mw.innerHTML="";
     if(total>12) mw.appendChild(ZZ.moreBtn(RANK_OPEN, total, function(){ RANK_OPEN=!RANK_OPEN; render(DATA); if(!RANK_OPEN) document.getElementById("rank").scrollIntoView({block:"nearest"}); }));
 
-    // 因子热力图：当前分组的股票（按综合分排序）× 全部因子
-    var fl=[]; ["fundamental","technical","flow"].forEach(function(k){ ((shown[0]||{layers:{}}).layers[k]||{factors:[]}).factors.forEach(function(f){ fl.push({layer:k,key:f.key,short:f.short||f.label}); }); });
-    var hs=shown.slice().sort(function(a,b){return (b.score||0)-(a.score||0);});
-    ZZ.heatmap(document.getElementById("fhm"), {rows:hs.map(function(s){return s.name;}), rowNote:hs.map(function(s){return ZZ.f(s.score,0);}),
-      cols:fl.map(function(f){return f.short;}), corner:"股票 · 综合分",
-      data:hs.map(function(s){ return fl.map(function(f){ var L=s.layers[f.layer]; var x=(L&&L.factors||[]).filter(function(q){return q.key===f.key;})[0]; return x?x.score:null; }); }),
-      lo:0, mid:50, hi:100, showVal:true, fmt:function(v){return ZZ.f(v,0);}, limit:15, legend:["0 弱","100 强"],
-      tipFmt:function(ri,ci,v){ var s=hs[ri], f=fl[ci], L=s.layers[f.layer]; var x=(L&&L.factors||[]).filter(function(q){return q.key===f.key;})[0];
-        return (x?(x.label+"<br>原始值："+(x.raw_fmt||ZZ.f(x.raw,2))+"<br>得分："+ZZ.f(x.score,0)):"无数据")+"<br>（"+({fundamental:"基本面",technical:"技术面",flow:"资金面"})[f.layer]+"）"; },
-      onClick:function(ri){ SEL=hs[ri].code; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); }});
+    drawFactorMap(shown);
 
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
     drawCharts();
     renderMethod(d);
+  }
+
+  // 因子强弱：22 个因子归为 8 类，按子行业或个股展示
+  var FGROUPS=[["预期修正",["eps_rev_30d","eps_rev_90d","rev_breadth"]],["估值",["tp_upside","pe_vs_5y"]],["成长",["growth_fy1"]],
+    ["趋势",["ma_align","weekly_trend"]],["相对强弱",["rs_20d","rs_60d"]],["动量/超买",["macd","divergence","kdj","rsi14","boll"]],
+    ["量价",["obv","vol_ratio","breakout","retrace"]],["南向资金",["sb_chg_5d","sb_chg_20d","short_trend"]]];
+  var FMODE="sub", SUBMAP=null, FSUB=null, LASTSHOWN=[];
+  function groupScores(s){
+    var all={}; ["fundamental","technical","flow"].forEach(function(k){ ((s.layers[k]||{}).factors||[]).forEach(function(f){ all[f.key]=f; }); });
+    return FGROUPS.map(function(g){ var sw=0, ws=0; g[1].forEach(function(k){ var f=all[k]; if(f&&f.score!==null&&f.score!==undefined){ var w=f.w||1; sw+=f.score*w; ws+=w; } }); return ws?sw/ws:null; });
+  }
+  function drawFactorMap(shown){
+    if(shown) LASTSHOWN=shown; shown=LASTSHOWN;
+    var sw=document.getElementById("fsw"); sw.innerHTML="";
+    [["sub","按子行业"],["stock","按个股"]].forEach(function(m){ var b=el("button",{cls:FMODE===m[0]&&!FSUB?"on":""},m[1]); b.addEventListener("click",function(){ FMODE=m[0]; FSUB=null; drawFactorMap(); }); sw.appendChild(b); });
+    if(FSUB){ sw.appendChild(el("span",{style:"margin-left:8px"},"当前："+FSUB+" 的个股")); shown=shown.filter(function(s){ return ((SUBMAP&&SUBMAP[s.code])||s.sector)===FSUB; }); }
+    var box=document.getElementById("fhm"), cols=FGROUPS.map(function(g){return g[0];}), rows, notes, data, ids=null;
+    if(FMODE==="sub"){
+      var g={}; shown.forEach(function(s){ var k=(SUBMAP&&SUBMAP[s.code])||s.sector||"其他"; (g[k]=g[k]||[]).push(s); });
+      var ks=Object.keys(g).map(function(k){ var sc=g[k].reduce(function(a,s){return a+(s.score||0);},0)/g[k].length; return {k:k,sc:sc,n:g[k].length}; }).sort(function(a,b){return b.sc-a.sc;});
+      rows=ks.map(function(x){return x.k;}); notes=ks.map(function(x){return x.n+" 只 · "+ZZ.f(x.sc,0);});
+      data=ks.map(function(x){ var m=g[x.k].map(groupScores); return cols.map(function(_,ci){ var v=m.map(function(r){return r[ci];}).filter(function(v){return v!==null;}); return v.length?v.reduce(function(a,b){return a+b;},0)/v.length:null; }); });
+    } else {
+      var hs=shown.slice().sort(function(a,b){return (b.score||0)-(a.score||0);});
+      rows=hs.map(function(s){return s.name;}); notes=hs.map(function(s){return ZZ.f(s.score,0);}); data=hs.map(groupScores); ids=hs.map(function(s){return s.code;});
+    }
+    ZZ.heatmap(box, {rows:rows, rowNote:notes, cols:cols, data:data, lo:0, mid:50, hi:100, showVal:true, wrapHead:true, cellW:64,
+      fmt:function(v){return ZZ.f(v,0);}, limit:FMODE==="sub"?0:10, legend:["0 弱","100 强"], corner:FMODE==="sub"?"子行业 · 只数 · 平均分":"股票 · 综合分",
+      tipFmt:function(ri,ci,v){ return "包含："+FGROUPS[ci][1].length+" 个因子<br>平均得分："+ZZ.f(v,0); },
+      onClick:function(ri){ if(ids){ SEL=ids[ri]; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); } else { FMODE="stock"; FSUB=rows[ri]; drawFactorMap(); } }});
   }
 
   function card(s,i){
@@ -450,6 +472,7 @@
   var rt=null;
   window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(drawCharts,150); });
 
+  fetch("data/crowding.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.stocks){ SUBMAP={}; c.stocks.forEach(function(s){ if(s.sub) SUBMAP[s.code]=s.sub; }); if(DATA) drawFactorMap(); } }).catch(function(){});
   fetch("data/latest.json?ts="+Date.now(),{cache:"no-store"})
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(d){ var h=decodeURIComponent((location.hash||"").slice(1)); if(h && d.stocks.some(function(s){return s.code===h;})){ SEL=h; var st=d.stocks.filter(function(s){return s.code===h;})[0]; if(SECTOR!=="全部"&&st.sector!==SECTOR) SECTOR="全部"; }

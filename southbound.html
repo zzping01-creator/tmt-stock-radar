@@ -25,7 +25,7 @@
   </section>
 
   <section class="sec">
-    <div class="sec-h"><h2>南向资金热力图</h2><span class="sub">子行业 × 近 20 个交易日的估算净买入（亿港元），红 = 买入、绿 = 卖出；点一格看该子行业的个股</span></div>
+    <div class="sec-h"><h2>南向资金热力图</h2><span class="sub">子行业 × 每周估算净买入（亿港元，近 4 周），红 = 买入、绿 = 卖出；点一行看该子行业的个股</span></div>
     <div class="chips" id="sbhsw"></div>
     <div id="sbhm"></div>
   </section>
@@ -136,11 +136,14 @@
       var rs=sd.rows.slice().sort(function(a,b){ return b.values.reduce(function(s,v){return s+(v||0);},0)-a.values.reduce(function(s,v){return s+(v||0);},0); });
       rows=rs.map(function(x){return x.sub;}); data=rs.map(function(x){return x.values;});
     }
-    var mx=0; data.forEach(function(r){ r.forEach(function(v){ if(Z.isNum(v)) mx=Math.max(mx,Math.abs(v)); }); }); mx=mx*0.7||1;
     var tot=data.map(function(r){ return r.reduce(function(s,v){return s+(v||0);},0); });
-    Z.heatmap(box, {rows:rows, rowNote:tot.map(function(v){return Z.sgn(v,1);}), cols:cols, data:data, lo:-mx, mid:0, hi:mx, showVal:false, colEvery:2, limit:15,
-      fmt:function(v){return Z.sgn(v,2);}, legend:["净卖出","净买入"], corner:sub?"个股 · 20日合计":"子行业 · 20日合计",
+    var bk=Z.bucket(sd.dates, data, 5); cols=bk.cols; data=bk.data.map(function(r,i){ return r.concat([tot[i]]); }); cols=cols.concat(["20日合计"]);
+    var mx=0; bk.data.forEach(function(r){ r.forEach(function(v){ if(Z.isNum(v)) mx=Math.max(mx,Math.abs(v)); }); }); mx=mx*0.8||1;
+    Z.heatmap(box, {rows:rows, cols:cols, data:data, lo:-mx, mid:0, hi:mx, showVal:true, wrapHead:true, cellW:78, limit:15,
+      fmt:function(v){return Z.sgn(v,1);}, legend:["净卖出","净买入"], corner:sub?"个股":"子行业",
       onClick:sub?null:function(ri){ drawSbHm(d, rows[ri]); }});
+    // 合计列加粗分隔
+    box.querySelectorAll('tr').forEach(function(tr){ var c=tr.lastElementChild; if(c){ c.style.fontWeight='700'; c.style.borderLeft='6px solid #fff'; } });
   }
   Z.load("data/southbound_module.json").then(function(d){
     drawSbHm(d, null);

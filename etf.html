@@ -31,7 +31,7 @@
     </section>
   </div>
   <section class="sec">
-    <div class="sec-h"><h2>国家队申赎日历</h2><span class="sub">指数 × 近 40 个交易日的净申购（亿元），红 = 申购、绿 = 赎回</span></div>
+    <div class="sec-h"><h2>国家队申赎日历</h2><span class="sub">指数 × 每周净申购（亿元，近 8 周），红 = 申购、绿 = 赎回</span></div>
     <div id="nthm"></div>
   </section>
   <section class="sec">
@@ -162,8 +162,12 @@
       var nn=d.national, N=nn.dates.length, st=Math.max(0,N-40), ks=Object.keys(nn.by_index);
       ks.sort(function(a,b){ var s=function(k){ return nn.by_index[k].slice(st).reduce(function(x,v){return x+Math.abs(v||0);},0); }; return s(b)-s(a); });
       var dat=ks.map(function(k){ return nn.by_index[k].slice(st); }), mx=0; dat.forEach(function(r){ r.forEach(function(v){ if(Z.isNum(v)) mx=Math.max(mx,Math.abs(v)); }); });
-      Z.heatmap(document.getElementById("nthm"), {rows:ks, rowNote:dat.map(function(r){ return Z.sgn(r.reduce(function(x,v){return x+(v||0);},0),0); }), cols:nn.dates.slice(st).map(function(x){return x.slice(5);}),
-        data:dat, lo:-mx*0.6, mid:0, hi:mx*0.6, colEvery:3, limit:0, fmt:function(v){return Z.sgn(v,1);}, legend:["赎回","申购"], corner:"指数 · 40日合计"});
+      var bk=Z.bucket(nn.dates.slice(st), dat, 5), bm=0; bk.data.forEach(function(r){ r.forEach(function(v){ if(Z.isNum(v)) bm=Math.max(bm,Math.abs(v)); }); });
+      var tt=dat.map(function(r){ return r.reduce(function(x,v){return x+(v||0);},0); });
+      var hb=document.getElementById("nthm");
+      Z.heatmap(hb, {rows:ks, cols:bk.cols.concat(["40日合计"]), data:bk.data.map(function(r,i){ return r.concat([tt[i]]); }),
+        lo:-bm*0.8, mid:0, hi:bm*0.8, showVal:true, wrapHead:true, cellW:66, limit:0, fmt:function(v){return Z.sgn(v,0);}, legend:["赎回","申购"], corner:"指数"});
+      hb.querySelectorAll("tr").forEach(function(tr){ var c=tr.lastElementChild; if(c){ c.style.fontWeight="700"; c.style.borderLeft="6px solid #fff"; } });
     }
     var B=document.getElementById("ntbig");
     if(sg.big_days&&sg.big_days.length) Z.table(B,[

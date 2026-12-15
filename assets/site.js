@@ -202,8 +202,8 @@
   function heatColor(v, lo, mid, hi){
     if(!isNum(v)) return null;
     var c;
-    if(v>=mid){ var t=hi>mid?Math.min(1,(v-mid)/(hi-mid)):0; c=mix(C_MID,C_HI,Math.pow(t,0.8)); }
-    else { var t2=mid>lo?Math.min(1,(mid-v)/(mid-lo)):0; c=mix(C_MID,C_LO,Math.pow(t2,0.8)); }
+    if(v>=mid){ var t=hi>mid?Math.min(1,(v-mid)/(hi-mid)):0; c=mix(C_MID,C_HI,Math.pow(t,1.35)); }
+    else { var t2=mid>lo?Math.min(1,(mid-v)/(mid-lo)):0; c=mix(C_MID,C_LO,Math.pow(t2,1.35)); }
     return c;
   }
   function rgb(c){ return "rgb("+c.join(",")+")"; }
@@ -233,7 +233,7 @@
       var w=el("div",{cls:"hm-wrap"}), t=el("table",{cls:"hm"}), th=el("thead"), tr=el("tr");
       tr.appendChild(el("th",{cls:"rl"},opt.corner||""));
       var every=opt.colEvery||1;
-      opt.cols.forEach(function(c,ci){ var h=el("th",{cls:"cl"},(ci%every===0||ci===opt.cols.length-1)?c:""); h.title=c; tr.appendChild(h); });
+      opt.cols.forEach(function(c,ci){ var h=el("th",{cls:"cl"+(opt.wrapHead?" wh":"")},(ci%every===0||ci===opt.cols.length-1)?c:""); h.title=c; if(opt.cellW) h.style.minWidth=opt.cellW+"px"; tr.appendChild(h); });
       th.appendChild(tr); t.appendChild(th);
       var tb=el("tbody");
       opt.rows.forEach(function(rn,ri){
@@ -261,6 +261,25 @@
       if(fold || (LIM && state.open && nR>LIM+3)) box.appendChild(moreBtn(state.open, nR, function(){ state.open=!state.open; draw(); }));
     }
     draw();
+  }
+
+  /* 迷你图：values 数组 → SVG；opt={w,h,type:"bar"|"line"} 柱状按正负着红/绿 */
+  function spark(values, opt){
+    opt=opt||{}; var W=opt.w||120, H=opt.h||22, NS="http://www.w3.org/2000/svg", svg=document.createElementNS(NS,"svg");
+    svg.setAttribute("width",W); svg.setAttribute("height",H); svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.style.verticalAlign="middle";
+    var v=(values||[]).map(function(x){return isNum(x)?x:null;}), mx=0; v.forEach(function(x){ if(x!==null) mx=Math.max(mx,Math.abs(x)); }); mx=mx||1;
+    function add(tag,a){ var n=document.createElementNS(NS,tag); for(var k in a) n.setAttribute(k,a[k]); svg.appendChild(n); return n; }
+    var mid=H/2, bw=W/Math.max(1,v.length);
+    add("line",{x1:0,x2:W,y1:mid,y2:mid,stroke:G4});
+    v.forEach(function(x,i){ if(x===null) return; var h=Math.max(1,Math.abs(x)/mx*(H/2-1)); add("rect",{x:i*bw+0.5,width:Math.max(1,bw-1),y:x>=0?mid-h:mid,height:h,fill:x>=0?RED:GREEN,opacity:0.85}); });
+    return svg;
+  }
+  /* 按 size 个交易日合并为一段（从最新往前切），返回 {cols, data}；cols 标签为每段的起止日期 */
+  function bucket(dates, rows, size){
+    var n=dates.length, idx=[]; for(var e=n; e>0; e-=size) idx.unshift([Math.max(0,e-size), e]);
+    var cols=idx.map(function(r){ var a=dates[r[0]].slice(5), b=dates[r[1]-1].slice(5); return a===b?a:a+"~"+b; });
+    var data=rows.map(function(vals){ return idx.map(function(r){ var s=0, any=false; for(var i=r[0];i<r[1];i++){ if(isNum(vals[i])){ s+=vals[i]; any=true; } } return any?s:null; }); });
+    return {cols:cols, data:data};
   }
 
   /* 象限图（SVG 散点）：
@@ -348,5 +367,5 @@
   }
 
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    chart:chart,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();

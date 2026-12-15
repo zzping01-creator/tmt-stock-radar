@@ -28,11 +28,7 @@
     </section>
   </div>
   <section class="sec">
-    <div class="sec-h"><h2>因子有效性热力图</h2><span class="sub">因子 × 采样日的 20 日 IC：红 = 当期有效（得分高的股票之后跑赢），绿 = 当期反向</span></div>
-    <div id="ichm"></div>
-  </section>
-  <section class="sec">
-    <div class="sec-h"><h2>分因子 IC</h2><span class="sub">IC 均值 &gt; 0 表示得分高的股票之后跑赢；|t| &gt; 2 视为统计显著；表头可排序</span></div>
+    <div class="sec-h"><h2>分因子 IC</h2><span class="sub">IC 均值 &gt; 0 表示得分高的股票之后跑赢；|t| &gt; 2 视为统计显著；"近一年走势"每根柱是一期 20 日 IC，红 = 当期有效、绿 = 当期反向；表头可排序</span></div>
     <div id="tbl"></div>
   </section>
   <section class="sec">
@@ -77,14 +73,6 @@
     Z.bars(document.getElementById("quint"), q.map(function(x){return {name:"Q"+x.q+(x.q===5?" 得分最高":(x.q===1?" 得分最低":"")),value:x.rel20};}), function(v){return Z.sgn(v,2,"%");});
     // IC 走势
     var s=d.ic_series||{}, base=s.combo||s.technical;
-    (function(){
-      var keys=d.results.map(function(r){return r.key;}).filter(function(k){return s[k] && (s[k].values||[]).some(function(v){return v!=null && isFinite(v);});});
-      if(!keys.length || !s[keys[0]].label){ document.getElementById("ichm").appendChild(el("div",{cls:"placeholder"},"下次运行后出现")); return; }
-      var ds=s[keys[0]].dates;
-      Z.heatmap(document.getElementById("ichm"), {rows:keys.map(function(k){return s[k].label;}), rowNote:keys.map(function(k){ var r=d.results.filter(function(x){return x.key===k;})[0]; return r&&r.ic20?Z.sgn(r.ic20.mean,2):""; }),
-        cols:ds.map(function(x){return x.slice(2,7);}), data:keys.map(function(k){return s[k].values;}), lo:-0.5, mid:0, hi:0.5, colEvery:4, limit:0,
-        fmt:function(v){return Z.sgn(v,2);}, legend:["反向 -0.5","有效 +0.5"], corner:"因子 · 平均 IC"});
-    })();
     if(base){
       Z.chart(document.getElementById("icchart"), base.dates, [
         {label:"合成",values:(s.combo||{}).values||[],color:C.RED,width:1.8},
@@ -100,7 +88,8 @@
       {key:"ir",label:"20日 IR",cls:"num",sort:function(r){return r.ic20&&r.ic20.ir;},fmt:function(r){return r.ic20?Z.sgn(r.ic20.ir,2):"—";}},
       {key:"t",label:"t 值",sort:function(r){return r.ic20&&r.ic20.t;},fmt:function(r){return tcell(r.ic20);}},
       {key:"hit",label:"IC>0 占比",cls:"num",sort:function(r){return r.ic20&&r.ic20.hit;},fmt:function(r){return r.ic20?r.ic20.hit+"%":"—";}},
-      {key:"n",label:"期数",cls:"num",fmt:function(r){return r.ic20?String(r.ic20.n):"—";}}
+      {key:"n",label:"期数",cls:"num",fmt:function(r){return r.ic20?String(r.ic20.n):"—";}},
+      {key:"sp",label:"近一年走势",fmt:function(r){ var x=s[r.key]; return x&&x.values&&x.values.some(Z.isNum)?Z.spark(x.values,{w:150,h:24}):el("span",{cls:"note"},"无历史"); }}
     ], d.results, {});
     var L=document.getElementById("live"), lv=d.live;
     if(lv && lv.ic5) L.appendChild(el("div",{cls:"lead"},"实盘 "+lv.days+" 天，可评估 "+lv.n_eval+" 天：综合分 5 日 IC "+Z.sgn(lv.ic5.mean,3)+"，IR "+lv.ic5.ir+"，t "+lv.ic5.t+"，胜率 "+lv.ic5.hit+"%。"));

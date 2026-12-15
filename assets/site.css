@@ -102,7 +102,10 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .zz-tip{position:fixed;z-index:999;display:none;background:#fff;border:1px solid var(--g3);border-left:3px solid var(--red);box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;line-height:1.5;pointer-events:none;max-width:260px}
 .hm-wrap{overflow-x:auto}
 .hm{border-collapse:separate;border-spacing:2px;font-size:11px}
-.hm th.cl{font-weight:400;color:var(--g2);font-size:10px;padding:0 1px 3px;white-space:nowrap;text-align:center;max-width:44px;overflow:hidden}
+.hm thead th{background:transparent!important;color:var(--g1)!important;font-weight:600}
+.hm th.cl{font-weight:400!important;color:var(--g2)!important;font-size:10.5px;padding:0 1px 4px;white-space:nowrap;text-align:center;vertical-align:bottom}
+.hm th.cl.wh{white-space:normal;font-size:12px;color:var(--g1)!important;line-height:1.25;padding:0 2px 6px}
+.hm thead th.rl{font-size:12px;vertical-align:bottom;padding-bottom:6px}
 .hm td.c{min-width:26px;height:22px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;border-radius:2px;background:#fafafa}
 .hm td.c:hover{outline:2px solid var(--ink)}
 .hm .rl{text-align:left;white-space:nowrap;padding-right:8px;font-size:12px;color:var(--ink);position:sticky;left:0;background:#fff;z-index:1}
