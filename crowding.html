@@ -41,7 +41,7 @@
   </div>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
-    <div class="note"><b>行业成交占比</b>：行业日成交额 ÷ 市场合计成交额，按 5 / 10 / 20 日平滑；<b>历史分位</b>是当前平滑值在约两年历史中的位置（0–100），≥80 记为拥挤、≤20 记为清淡；±1σ 带为历史均值上下一个标准差。A股用申万一级行业指数（31 个行业，覆盖全部 A 股）；港股用全部港股通标的（约 550 只，覆盖港股大部分成交），行业按东方财富港股 F10 所属行业；美股用标普 500 成分股，行业按 GICS 一级行业；港股、美股每 30 天更新一次股票池。<b>市场热度</b> = 市场成交额分位、前 5 大行业成交集中度分位、广度分位的平均：A股广度为上涨家数占比（从开始运行起逐日积累），港股、美股为站上 50 日均线的股票占比。成交放大 + 集中度走高往往对应主题行情的后段。<br><br><b>自选股池 · 子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
+    <div class="note"><b>行业成交占比</b>：行业日成交额 ÷ 市场合计成交额，按 5 / 10 / 20 日平滑；<b>历史分位</b>是当前平滑值在可得历史中的位置（0–100；A股约一年，港股、美股约两年），≥80 记为拥挤、≤20 记为清淡；±1σ 带为历史均值上下一个标准差。A股用申万一级行业指数（31 个行业，覆盖全部 A 股）；港股用全部港股通标的（约 550 只，覆盖港股大部分成交），行业按东方财富港股 F10 所属行业；美股用标普 500 成分股，行业按 GICS 一级行业；港股、美股每 30 天更新一次股票池。<b>市场热度</b> = 市场成交额分位、前 5 大行业成交集中度分位、广度分位的平均：A股广度为上涨家数占比（从开始运行起逐日积累），港股、美股为站上 50 日均线的股票占比。成交放大 + 集中度走高往往对应主题行情的后段。<br><br><b>自选股池 · 子行业成交占比</b>：子行业 20 日日均成交额占 47 只股票合计的比例（美股按 7.8 换算港元），与自身过去一年比较的分位。分位高说明资金集中涌入该方向。<b>个股拥挤度</b>：20 日日均成交额、20 日涨幅、相对 60 日均线偏离、港股通持股占比，这四项各自在过去一年中的分位取平均（美股无港股通项）。拥挤不等于马上见顶，但拥挤 + 技术面背离时回撤风险更高；冷清 + 基本面改善往往是左侧机会。</div>
   </section>
 </main>
 <script src="assets/site.js"></script>
@@ -144,7 +144,7 @@
     },0); }
     var st=el("section",{cls:"sec"}); var th=el("div",{cls:"sec-h"}); th.appendChild(el("h2",null,"全部行业")); th.appendChild(el("span",{cls:"sub"},"点击一行看走势；表头可排序")); st.appendChild(th);
     var tb=el("div"); st.appendChild(tb); P.appendChild(st);
-    Z.table(tb,[
+    var cols=[
       {key:"name",label:"行业",left:true,fmt:function(r){return el("b",null,r.name);}},
       {key:"n",label:"成分",cls:"num",sort:function(r){return r.n;},fmt:function(r){return Z.isNum(r.n)?String(r.n):"—";}},
       {key:"cur",label:"成交占比",cls:"num",sort:function(r){return r.cur;},fmt:function(r){return Z.f(r.cur,2)+"%";}},
@@ -154,7 +154,9 @@
       {key:"st",label:"状态",fmt:function(r){return heatTag(r.pct);}},
       {key:"ret20",label:"20日涨跌",sort:function(r){return r.ret20;},fmt:function(r){return Z.span(Z.sgn(r.ret20,1,"%"),"num "+Z.cls(r.ret20));}},
       {key:"amt20",label:"日均成交("+b.unit+")",cls:"num",sort:function(r){return r.amt20;},fmt:function(r){return Z.f(r.amt20,1);}}
-    ], rows, {sortKey:"pct", selected:function(r){return r.name===sel;}, onClick:function(r){ SEL[TAB]=r.name; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
+    ];
+    if(!rows.some(function(r){return Z.isNum(r.n);})) cols.splice(1,1);
+    Z.table(tb, cols, rows, {sortKey:"pct", selected:function(r){return r.name===sel;}, onClick:function(r){ SEL[TAB]=r.name; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
   }
   Z.load("data/market_crowding.json").then(function(d){ M=d; drawMkt(); }).catch(function(){ M=null; drawMkt(); });
   drawMkt();
