@@ -91,8 +91,10 @@ HIDE = {"未分类"}
 
 def industry_block(amt, members=None, closes=None, ret_by_ind=None, max_days=500):
     """amt：日期 × 行业 的成交额（同一币种）。返回行业原始日度占比序列（%）和当前指标。"""
-    amt = amt.sort_index().iloc[-max_days:]
+    amt = amt.sort_index()
     amt = amt.loc[:, (amt.sum() > 0)]
+    # 去掉数据不全的日期（如某些行业当天还没发布），其余零星缺失按 0 处理
+    amt = amt[amt.notna().sum(axis=1) >= max(1, int(amt.shape[1] * 0.8))].fillna(0).iloc[-max_days:]
     tot = amt.sum(axis=1).replace(0, np.nan)
     share = amt.div(tot, axis=0) * 100
     dates = [d.strftime("%Y-%m-%d") for d in share.index]
@@ -107,7 +109,7 @@ def industry_block(amt, members=None, closes=None, ret_by_ind=None, max_days=500
             "name": c, "n": (members or {}).get(c),
             "raw": [None if pd.isna(v) else round(float(v), 4) for v in s.values],
             "share20": r(cur, 3), "pct20": pctile(s20.dropna(), cur),
-            "chg20": r(cur - num(s20.iloc[-21]), 3) if len(s20.dropna()) > 21 and num(s20.iloc[-21]) is not None else None,
+            "chg20": r(cur - num(s20.iloc[-21]), 3) if cur is not None and len(s20.dropna()) > 21 and num(s20.iloc[-21]) is not None else None,
             "amt20": r(amt[c].iloc[-20:].mean() / 1e8, 1),
             "ret20": (ret_by_ind or {}).get(c),
         })

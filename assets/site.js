@@ -161,7 +161,9 @@
   }
   /* 可排序表格：cols=[{key,label,cls,fmt(row)->node|string,sort(row)->value,left}] */
   function table(box, cols, rows, opt){
-    opt=opt||{}; var state={key:opt.sortKey||null, dir:opt.sortDir||-1};
+    // 默认只显示前 10 行，点"展开"看全部；opt.limit=0 表示不折叠
+    opt=opt||{}; var state={key:opt.sortKey||null, dir:opt.sortDir||-1, open:false};
+    var LIM=(opt.limit===undefined)?10:opt.limit;
     function draw(){
       box.innerHTML=""; var t=el("table",{cls:"t"}); var th=el("thead"); var tr=el("tr");
       cols.forEach(function(c){
@@ -174,7 +176,8 @@
       var rs=rows.slice();
       if(state.key){ var col=cols.filter(function(c){return c.key===state.key;})[0];
         rs.sort(function(a,b){ var x=col.sort(a), y=col.sort(b); var nx=!isNum(x), ny=!isNum(y); if(nx&&ny) return 0; if(nx) return 1; if(ny) return -1; return (x-y)*state.dir; }); }
-      var tb=el("tbody");
+      var tb=el("tbody"), total=rs.length;
+      if(LIM && !state.open && total>LIM+2) rs=rs.slice(0,LIM);
       rs.forEach(function(r){
         var row=el("tr"); if(opt.onClick){ row.style.cursor="pointer"; row.addEventListener("click",function(){ opt.onClick(r,row); }); }
         if(opt.selected && opt.selected(r)) row.className="sel";
@@ -182,11 +185,16 @@
         tb.appendChild(row);
       });
       t.appendChild(tb); box.innerHTML=""; var w=el("div",{cls:"tw"}); w.appendChild(t); box.appendChild(w);
+      if(LIM && total>LIM+2) box.appendChild(moreBtn(state.open, total, function(){ state.open=!state.open; draw(); if(!state.open) box.scrollIntoView({block:"nearest"}); }));
     }
     draw(); return {redraw:draw};
   }
   function span(text, c){ return el("span",{cls:c||""},text); }
+  function moreBtn(open, total, fn){
+    var b=el("button",{cls:"more-btn",type:"button"},open?"收起 ▲":"展开更多（共 "+total+" 条）▼");
+    b.addEventListener("click",fn); var w=el("div",{cls:"more"}); w.appendChild(b); return w;
+  }
 
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,legend:legend,bars:bars,table:table,span:span,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4}};
+    chart:chart,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4}};
 })();

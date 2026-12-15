@@ -64,7 +64,7 @@
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el, DATA=null, TYPE="全部", MONTH=0;
+  var Z=ZZ, el=Z.el, DATA=null, TYPE="全部", MONTH=0; var LIST_OPEN=false;
   var WD=["日","一","二","三","四","五","六"];
   Z.header("calendar");
   Z.foot("数据来源：Alpha派 公告（业绩日），Yahoo Finance（除息日、上市日），规则推算（解禁、指数季检），手动维护（config.yaml）。日期仅供跟踪参考，请以公司和交易所公告为准。");
@@ -103,7 +103,8 @@
     var L=document.getElementById("list"); L.innerHTML="";
     if(!evs.length) L.appendChild(el("div",{cls:"placeholder"},"暂无事件"));
     var lastWk=null, thisWk=ymd(weekStart(today));
-    evs.forEach(function(e){
+    var total=evs.length, shown=(LIST_OPEN||total<=12)?evs:evs.slice(0,10);
+    shown.forEach(function(e){
       var dt=parse(e.date), wk=ymd(weekStart(dt));
       if(wk!==lastWk){
         var nextWk=new Date(weekStart(today)); nextWk.setDate(nextWk.getDate()+7);
@@ -117,6 +118,7 @@
       row.appendChild(el("span",{cls:"cf"},e.confidence+" · "+(e.days<0?(-e.days)+" 天前":(e.days===0?"今天":e.days+" 天后"))));
       L.appendChild(row);
     });
+    if(total>12) L.appendChild(Z.moreBtn(LIST_OPEN, total, function(){ LIST_OPEN=!LIST_OPEN; draw(); }));
 
     // 月历
     var base=new Date(today.getFullYear(), today.getMonth()+MONTH, 1);
