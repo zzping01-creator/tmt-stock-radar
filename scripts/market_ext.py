@@ -171,13 +171,38 @@ SW1 = {"801010": "农林牧渔", "801030": "基础化工", "801040": "钢铁", "
        "801880": "汽车", "801890": "机械设备", "801950": "煤炭", "801960": "石油石化", "801970": "环保", "801980": "美容护理"}
 
 
+def ifind_mod():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import ifind as IF
+    return IF if IF.enabled() else None
+
+
 def build_a(cfg, budget):
     import akshare as ak
     t0 = time.time()
     p = MKT / "a_sw1.csv"
     old = pd.read_csv(p, dtype={"code": str}) if p.exists() else pd.DataFrame(columns=["date", "code", "name", "amount", "close"])
     rows, ok = [], 0
-    for code, name in SW1.items():
+    IF = ifind_mod()
+    src = "申万宏源研究"
+    if IF:
+        # 同花顺 iFinD：申万一级行业指数日线（当日更新，约 2 年历史）
+        try:
+            today = datetime.now(HKT).date()
+            have = len(old) and old["date"].nunique() > 300 and "ifind" in set(old.get("src", pd.Series(dtype=str)).astype(str))
+            start = (today - timedelta(days=20)) if have else (today - timedelta(days=760))
+            h = IF.history([c + ".SL" for c in SW1], "close,amount", start, today)
+            for _, x in h.iterrows():
+                c = str(x["code"]).split(".")[0]
+                if c in SW1 and num(x.get("amount")):
+                    rows.append({"date": x["date"], "code": c, "name": SW1[c], "amount": num(x["amount"]), "close": num(x.get("close")), "src": "ifind"})
+            ok = len(set(r_["code"] for r_ in rows))
+            src = "同花顺 iFinD"
+            print(f"  A股申万一级（iFinD）{ok} 个行业，{len(set(r_['date'] for r_ in rows))} 个交易日", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"  iFinD 申万行情失败，改用申万官网：{str(e)[:60]}", flush=True)
+            rows, ok = [], 0
+    for code, name in ({} if rows else SW1).items():
         if time.time() - t0 > budget:
             break
         try:
@@ -192,8 +217,10 @@ def build_a(cfg, budget):
         for _, x in h.iterrows():
             rows.append({"date": str(x["日期"])[:10], "code": code, "name": name, "amount": num(x["成交额"]), "close": num(x["收盘"])})
         time.sleep(0.3)
-    print(f"  A股申万一级行业 {len(SW1)} 个，更新 {ok} 个，用时 {time.time() - t0:.0f} 秒", flush=True)
+    print(f"  A股申万一级行业 {len(SW1)} 个，更新 {ok} 个（{src}），用时 {time.time() - t0:.0f} 秒", flush=True)
     if rows:
+        if src == "同花顺 iFinD" and len(old) and "ifind" not in set(old.get("src", pd.Series(dtype=str)).astype(str)):
+            old = old.iloc[0:0]  # 首次切到 iFinD：整段历史用 iFinD 的，避免两个来源口径混在一起
         df = pd.concat([old, pd.DataFrame(rows)], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
         keep = sorted(df["date"].unique())[-520:]
         df = df[df["date"].isin(keep)]
@@ -213,7 +240,7 @@ def build_a(cfg, budget):
     ret = {c: r((cl[c].dropna().iloc[-1] / cl[c].dropna().iloc[-21] - 1) * 100, 1) for c in cl.columns if len(cl[c].dropna()) > 21}
     blk = industry_block(amt, ret_by_ind=ret)
     blk["unit"] = "亿元"
-    blk["coverage"] = "申万一级行业（31 个，覆盖全部 A 股）"
+    blk["coverage"] = f"申万一级行业（31 个，覆盖全部 A 股；数据：{src}）"
     # 涨跌家数：快照逐日积累
     bp = MKT / "a_breadth.csv"
     bh = pd.read_csv(bp) if bp.exists() else pd.DataFrame(columns=["date", "up", "down"])
@@ -233,8 +260,31 @@ def build_a(cfg, budget):
         blk["breadth"] = {"label": "上涨家数占比", "cur": r(bh["pct_up"].iloc[-1], 1), "days": len(bh),
                           "pct": pctile(bh["pct_up"], num(bh["pct_up"].iloc[-1])),
                           "dates": bh["date"].tolist()[-250:], "values": [round(float(v), 1) for v in bh["pct_up"].iloc[-250:]]}
-    blk["index"] = index_info({"沪深300": "000300.SS", "上证指数": "000001.SS", "创业板指": "399006.SZ"})
+    blk["index"] = a_index_info(IF)
     return blk
+
+
+def a_index_info(IF):
+    names = {"沪深300": "000300.SH", "上证指数": "000001.SH", "创业板指": "399006.SZ"}
+    if IF:
+        try:
+            today = datetime.now(HKT).date()
+            h = IF.history(list(names.values()), "close", today - timedelta(days=400), today)
+            out = {}
+            for nm, code in names.items():
+                c = pd.to_numeric(h[h["code"] == code].sort_values("date")["close"], errors="coerce").dropna()
+                d = h[h["code"] == code].sort_values("date")["date"].tolist()
+                if len(c) < 30:
+                    continue
+                out[nm] = {"code": code, "last": r(c.iloc[-1], 2), "ret5": r((c.iloc[-1] / c.iloc[-6] - 1) * 100, 1),
+                           "ret20": r((c.iloc[-1] / c.iloc[-21] - 1) * 100, 1),
+                           "ret60": r((c.iloc[-1] / c.iloc[-61] - 1) * 100, 1) if len(c) > 61 else None,
+                           "dates": d[-250:], "values": [round(float(v), 2) for v in c.iloc[-250:]]}
+            if out:
+                return out
+        except Exception as e:  # noqa: BLE001
+            print(f"  iFinD 指数行情失败：{str(e)[:60]}", flush=True)
+    return index_info({"沪深300": "000300.SS", "上证指数": "000001.SS", "创业板指": "399006.SZ"})
 
 
 # ============================================================ 港股 / 美股：成交额或市值前 N 只
@@ -449,7 +499,35 @@ def build_etf_cn(cfg):
     sp = MKT / "etf_cn_shares.csv"
     sh = pd.read_csv(sp, dtype={"code": str}) if sp.exists() else pd.DataFrame(columns=["date", "code", "shares", "src"])
     pp = MKT / "etf_cn_px.csv"
-    if not OFFLINE:
+    IF = None if OFFLINE else ifind_mod()
+    if IF:
+        try:
+            today = datetime.now(HKT).date()
+            icode = {c: c + (".SH" if c.startswith(("5", "6")) else ".SZ") for c in codes}
+            inv = {v: k for k, v in icode.items()}
+            fresh = len(sh) and "ifind" in set(sh["src"].astype(str))
+            start = today - timedelta(days=15 if fresh else 260)
+            s_ = IF.series(list(icode.values()), "ths_fund_shares_fund", start, today)
+            px_ = IF.history(list(icode.values()), "close,amount", today - timedelta(days=260 if not fresh else 15), today)
+            vals = pd.to_numeric(s_["ths_fund_shares_fund"], errors="coerce")
+            med = float(vals.dropna().median() or 0)
+            mult = 1e8 if 0 < med < 1e5 else (1e4 if 0 < med < 1e9 else 1)  # 统一成"份"
+            new = [{"date": x["date"], "code": inv.get(x["code"], x["code"]), "shares": v * mult, "src": "ifind"}
+                   for (_, x), v in zip(s_.iterrows(), vals) if not pd.isna(v)]
+            if new:
+                base = sh[sh["src"].astype(str) == "ifind"] if fresh else sh.iloc[0:0]  # 首次切换：份额历史整段换成 iFinD
+                sh = pd.concat([base, pd.DataFrame(new)], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
+                sh.to_csv(sp, index=False)
+            prow = [{"date": x["date"], "code": inv.get(x["code"], x["code"]), "close": num(x.get("close")), "amount": num(x.get("amount"))}
+                    for _, x in px_.iterrows() if num(x.get("close"))]
+            if prow:
+                oldp = pd.read_csv(pp, dtype={"code": str}) if pp.exists() else pd.DataFrame()
+                pd.concat([oldp, pd.DataFrame(prow)], ignore_index=True).drop_duplicates(["date", "code"], keep="last").to_csv(pp, index=False)
+            print(f"  ETF 份额与行情（iFinD）：{len(set(n['code'] for n in new))} 只 ETF、{len(set(n['date'] for n in new))} 个交易日", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"  iFinD ETF 数据失败，改用交易所数据：{str(e)[:60]}", flush=True)
+            IF = None
+    if not OFFLINE and not IF:
         import akshare as ak
         t0 = time.time()
         today = datetime.now(HKT).date()

@@ -53,6 +53,7 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
           ALPHAPAI_SCOPE: ${{ github.event.inputs.alphapai_scope }}
         run: python scripts/modules.py
 
@@ -62,6 +63,7 @@ jobs:
         timeout-minutes: 25
         env:
           PYTHONUNBUFFERED: "1"
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/holdings.py
 
       - name: Save data to repo
