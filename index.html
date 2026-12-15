@@ -16,21 +16,10 @@
     <div class="kpis" id="kpis"></div>
   </section>
 
-  <section class="grid2">
-    <div class="sec">
-      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴基本面分，纵轴技术面 + 资金面分；点一个点看个股</span></div>
-      <div id="quad"></div>
-    </div>
-    <div class="sec">
-      <div class="sec-h"><h2>板块热力图</h2><span class="sub">按子行业分组，颜色 = 涨跌</span><span class="right chips" id="hmsw" style="margin:0"></span></div>
-      <div id="tiles"></div>
-    </div>
-  </section>
-
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
-      <div class="sec-h"><h2>自选股打分</h2><span class="sub" id="wts"></span><a class="right" href="score.html">查看全部 →</a></div>
-      <div id="scoretbl"></div>
+      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴基本面分，纵轴技术面 + 资金面分；悬停看数值，点一个点看个股</span></div>
+      <div id="quad"></div>
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
       <div class="sec">
@@ -41,14 +30,24 @@
         <div class="sec-h"><h2>催化剂 · 未来 14 天</h2><a class="right" href="calendar.html">日历 →</a></div>
         <div class="li" id="cats"></div>
       </div>
+      <div class="sec">
+      <div class="sec-h"><h2>港股通 · 自选股净买入</h2><a class="right" href="southbound.html">近 5 日 · 亿港元 →</a></div>
+      <div id="sbw"></div>
+      </div>
     </div>
   </section>
 
-  <section class="grid3">
-    <div class="sec">
-      <div class="sec-h"><h2>港股通 · 自选股净买入</h2><a class="right" href="southbound.html">近 5 日 · 亿港元 →</a></div>
-      <div id="sbw"></div>
-    </div>
+  <section class="sec">
+    <div class="sec-h"><h2>板块热力图</h2><span class="sub">每行一个子行业（按平均涨跌排序），颜色 = 涨跌；点一格看个股</span><span class="right chips" id="hmsw" style="margin:0"></span></div>
+    <div id="tiles"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>自选股打分</h2><span class="sub" id="wts"></span><a class="right" href="score.html">查看全部 →</a></div>
+    <div id="scoretbl"></div>
+  </section>
+
+  <section class="grid2">
     <div class="sec">
       <div class="sec-h"><h2>ETF 资金</h2><a class="right" href="etf.html" id="etfunit">近 5 日 →</a></div>
       <div id="etfbox"></div>
@@ -76,7 +75,7 @@
     var pts=L.stocks.map(function(s){ var t=s.layers.technical.score, f=s.layers.flow.score, ty=(Z.isNum(t)&&Z.isNum(f))?(t*wt+f*wf)/(wt+wf):(Z.isNum(t)?t:f);
       return {x:s.layers.fundamental.score, y:ty, label:s.name, id:s.code, note:"综合分 "+Z.f(s.score,1)+" · "+s.signal}; });
     Z.quadrant(document.getElementById("quad"), pts, {xLabel:"基本面分", yLabel:"技术面 + 资金面分", xMid:50, yMid:50, xMin:0, xMax:100, yMin:0, yMax:100, xClamp:true, yClamp:true,
-      quads:["共振 · 重点关注","交易性机会","回避","基本面好 · 等技术面"], h:360, labelN:18, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
+      quads:["共振 · 重点关注","交易性机会","回避","基本面好 · 等技术面"], h:420, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
     function drawTiles(){
       var sw=document.getElementById("hmsw"); sw.innerHTML="";
       [["chg_1d","1 日"],["chg_20d","20 日"]].forEach(function(x){ var b=el("button",{cls:x[0]===HMK?"on":""},x[1]); b.addEventListener("click",function(){ HMK=x[0]; drawTiles(); }); sw.appendChild(b); });
@@ -84,7 +83,7 @@
       var groups=Object.keys(g).map(function(k){ var v=g[k].filter(function(x){return Z.isNum(x.value);}); var avg=v.length?v.reduce(function(a,b){return a+b.value;},0)/v.length:null;
         return {name:k, note:Z.sgn(avg,1,"%"), avg:avg, items:g[k].sort(function(a,b){return (b.value||0)-(a.value||0);})}; }).sort(function(a,b){return (b.avg||0)-(a.avg||0);});
       var rng=HMK==="chg_1d"?4:20;
-      Z.tiles(document.getElementById("tiles"), groups, {lo:-rng, mid:0, hi:rng, fmt:function(v){return Z.sgn(v,1,"%");}, tipLabel:HMK==="chg_1d"?"1 日涨跌 ":"20 日涨跌 ", onClick:function(it){ location.href="score.html#"+encodeURIComponent(it.id); }});
+      Z.tiles(document.getElementById("tiles"), groups, {rows:true, lo:-rng, mid:0, hi:rng, fmt:function(v){return Z.sgn(v,1,"%");}, tipLabel:HMK==="chg_1d"?"1 日涨跌 ":"20 日涨跌 ", onClick:function(it){ location.href="score.html#"+encodeURIComponent(it.id); }});
     }
     drawTiles();
   });

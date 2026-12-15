@@ -108,7 +108,7 @@
         var x=Math.max(-30,Math.min(30,r.fy1_30d)); return {x:x, y:px[r.code], label:r.name, id:r.code, note:"上调 "+(r.up30||0)+" / 下调 "+(r.down30||0)+" 家"+(Z.isNum(r.tp_upside)?" · 目标价空间 "+Z.sgn(r.tp_upside,0,"%"):"")}; });
       Z.quadrant(document.getElementById("rquad"), pts, {xLabel:"FY1 EPS 30 日修正 %", yLabel:"20 日涨跌 %", xMid:0, yMid:0,
         xFmt:function(v){return Z.sgn(v,0,"%");}, yFmt:function(v){return Z.sgn(v,0,"%");},
-        quads:["上修且上涨 · 趋势确认","下修但仍在涨 · 警惕","下修且下跌","上修但未涨 · 潜在机会"], h:380,
+        quads:["上修且上涨 · 趋势确认","下修但仍在涨 · 警惕","下修且下跌","上修但未涨 · 潜在机会"], h:440,
         onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
     }).catch(function(){});
   })
