@@ -104,6 +104,7 @@
       <tbody></tbody>
     </table>
   </div>
+  <div id="rank-more"></div>
 
   <h2 id="detail-h">个股拆解 <span style="font-size:12px;color:#777;font-weight:400">（点击排名表中的股票切换）</span></h2>
   <div id="cards"></div>
@@ -119,7 +120,7 @@
   "use strict";
   var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
   var tip=document.getElementById("tip");
-  var DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false;
+  var DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
   // 技术面默认显示的 5 个指标（其余照常参与计算，点"展开"可看）。想换哪几个，改这里的因子代码即可
   var TECH_SHOW=["ma_align","weekly_trend","macd","vol_ratio","rs_60d"];
 
@@ -241,7 +242,10 @@
     fl.appendChild(el("span",{style:"margin-left:6px"},"共 "+shown.length+" 只 · 积极 "+shown.filter(function(s){return s.signal==="积极";}).length+" · 谨慎 "+shown.filter(function(s){return s.signal==="谨慎";}).length));
     if(SEL===null || !shown.some(function(s){return s.code===SEL;})) SEL=shown.length?shown[0].code:null;
     var tb=document.querySelector("#rank tbody"); tb.innerHTML="";
+    // 默认显示前 10 只，点"展开更多"看全部；当前选中的股票在 10 名以外时也保留
+    var total=shown.length, fold=!RANK_OPEN && total>12;
     shown.forEach(function(s,i){
+      if(fold && i>=10 && s.code!==SEL) return;
       var tr=el("tr",{cls:s.code===SEL?"sel":""});
       tr.addEventListener("click",function(){ SEL=s.code; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); });
       tr.appendChild(el("td",{cls:"num"},i+1));
@@ -258,6 +262,8 @@
       tr.appendChild(el("td",{cls:"reason"},s.reason));
       tb.appendChild(tr);
     });
+    var mw=document.getElementById("rank-more"); mw.innerHTML="";
+    if(total>12) mw.appendChild(ZZ.moreBtn(RANK_OPEN, total, function(){ RANK_OPEN=!RANK_OPEN; render(DATA); if(!RANK_OPEN) document.getElementById("rank").scrollIntoView({block:"nearest"}); }));
 
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
