@@ -258,9 +258,11 @@ def collect_lists(cfg, today, symcache):
         rec = {"reports": [], "comments": [], "meetings": []}
         try:
             for scope in ("domestic", "foreign"):
-                for it in list_items("/alpha/open-api/v1/report/list",
-                                     {"reportScope": scope, "page": 1, "pageSize": 50, "startDate": start,
-                                      "endDate": today.isoformat()}, s, symcache):
+                base = {"reportScope": scope, "page": 1, "pageSize": 50, "startDate": start, "endDate": today.isoformat()}
+                items = list_items("/alpha/open-api/v1/report/list", base, s, symcache)
+                if not items and scope == "domestic" and s.get("a_code"):  # A+H 股：再单用 A 股代码查一次
+                    items = (ap("/alpha/open-api/v1/report/list", dict(base, stockCombSymbol=[s["a_code"]])) or {}).get("data") or []
+                for it in items:
                     rec["reports"].append({
                         "title": (it.get("titleCn") or it.get("title") or "").strip()[:140],
                         "time": str(it.get("reportTime") or "")[:10],
@@ -339,6 +341,8 @@ def clean_answer(ans):
         m = re.search(r"1\s*[）)]", ans)
         if m and m.start() > 0 and re.search(r"阶段|\{", ans[:m.start()]):
             ans = ans[m.start():].strip()
+    # 去掉结尾附带的"可能延伸的思考维度"之类
+    ans = re.split(r"\n\s*-{3,}\s*\n|\n\s*#*\s*【?可能延伸|\n\s*#*\s*【?延伸(思考|阅读)", ans)[0]
     return ans.strip()
 
 
@@ -483,8 +487,7 @@ def build(cfg):
             pass
     for b in briefs.values():  # 旧简报补一遍清洗
         b["answer"] = clean_answer(b.get("answer"))
-        if "change" not in b:
-            b["change"] = split_change(b["answer"])
+        b["change"] = split_change(b["answer"])[:400]
         b.setdefault("changed", False)
     for r in rows:
         b = briefs.get(r["code"])
