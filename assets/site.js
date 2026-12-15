@@ -7,12 +7,12 @@
   // 一级菜单；有 sub 的在光标移上去（手机上点一下）时展开二级菜单，点一级菜单本身进第一个子页面
   var PAGES=[
     {id:"home", name:"首页", href:"index.html"},
+    {id:"score", name:"自选股", href:"score.html"},
     {id:"macro_top", name:"宏观", sub:[
       {id:"risk", name:"恐慌与风险", href:"risk.html"},
       {id:"macro", name:"中美宏观", href:"macro.html"}]},
     {id:"industry_top", name:"行业", sub:[
       {id:"ai", name:"AI 行业", href:"ai.html"}]},
-    {id:"score", name:"自选股", href:"score.html"},
     {id:"consensus", name:"Consensus", sub:[
       {id:"revisions", name:"预期修正", href:"revisions.html"}]},
     {id:"flows", name:"资金面", sub:[
