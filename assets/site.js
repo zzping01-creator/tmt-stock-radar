@@ -312,8 +312,10 @@
     if(q[2]) add("text",{x:pl+6,y:H-pb-6,"font-size":11,fill:QT[2],"font-weight":700},q[2]);
     if(q[3]) add("text",{x:W-pr-6,y:H-pb-6,"text-anchor":"end","font-size":11,fill:QT[3],"font-weight":700},q[3]);
     // 坐标轴刻度
-    [0,0.5,1].forEach(function(t){ var v=rx[0]+(rx[1]-rx[0])*t; add("text",{x:X(v),y:H-pb+14,"text-anchor":"middle","font-size":10,fill:G2},opt.xFmt?opt.xFmt(v):f(v,0)); });
-    [0,0.5,1].forEach(function(t){ var v=ry[0]+(ry[1]-ry[0])*t; add("text",{x:pl-4,y:Y(v)+3,"text-anchor":"end","font-size":10,fill:G2},opt.yFmt?opt.yFmt(v):f(v,0)); });
+    // 刻度：两端 + 分界线（分界线离两端太近就不标，避免重叠）
+    function ticks(r,m){ var a=[r[0]], s=r[1]-r[0]; if(m>r[0]+s*0.08&&m<r[1]-s*0.08) a.push(m); a.push(r[1]); return a; }
+    ticks(rx,xm).forEach(function(v){ add("text",{x:X(v),y:H-pb+14,"text-anchor":"middle","font-size":10,fill:G2},opt.xFmt?opt.xFmt(v):f(v,0)); });
+    ticks(ry,ym).forEach(function(v){ add("text",{x:pl-4,y:Y(v)+3,"text-anchor":"end","font-size":10,fill:G2},opt.yFmt?opt.yFmt(v):f(v,0)); });
     add("text",{x:(pl+W-pr)/2,y:H-4,"text-anchor":"middle","font-size":11,fill:G2},(opt.xLabel||"")+" →");
     var yl=add("text",{x:12,y:(pt+H-pb)/2,"text-anchor":"middle","font-size":11,fill:G2,transform:"rotate(-90 12 "+((pt+H-pb)/2)+")"},(opt.yLabel||"")+" →");
     function qcol(p){ if(opt.colorBy==="group"&&opt.groups) return opt.groups[p.group]||G2; var r=p.x>=xm, u=p.y>=ym; return r&&u?QT[0]:(!r&&u?QT[1]:(!r&&!u?QT[2]:QT[3])); }

@@ -74,8 +74,12 @@
     var w=L.weights||{technical:0.3,flow:0.3}, wt=w.technical||0.3, wf=w.flow||0.3;
     var pts=L.stocks.map(function(s){ var t=s.layers.technical.score, f=s.layers.flow.score, ty=(Z.isNum(t)&&Z.isNum(f))?(t*wt+f*wf)/(wt+wf):(Z.isNum(t)?t:f);
       return {x:s.layers.fundamental.score, y:ty, label:s.name, id:s.code, note:"综合分 "+Z.f(s.score,1)+" · "+s.signal}; });
-    Z.quadrant(document.getElementById("quad"), pts, {xLabel:"基本面分", yLabel:"技术面 + 资金面分", xMid:50, yMid:50, xMin:0, xMax:100, yMin:0, yMax:100, xClamp:true, yClamp:true,
-      quads:["共振 · 重点关注","交易性机会","回避","基本面好 · 等技术面"], h:420, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
+    // 坐标范围按实际分数收紧到整 10，避免 0–100 固定范围时左侧大片空白；50 分界线始终在图内
+    function span(k){ var v=pts.map(function(p){return p[k];}).filter(Z.isNum); if(!v.length) return [0,100];
+      return [Math.max(0,Math.floor((Math.min.apply(null,v.concat([50]))-4)/10)*10), Math.min(100,Math.ceil((Math.max.apply(null,v.concat([50]))+4)/10)*10)]; }
+    var sx=span("x"), sy=span("y");
+    Z.quadrant(document.getElementById("quad"), pts, {xLabel:"基本面分", yLabel:"技术面 + 资金面分", xMid:50, yMid:50, xMin:sx[0], xMax:sx[1], yMin:sy[0], yMax:sy[1], xClamp:true, yClamp:true,
+      quads:["共振 · 重点关注","交易性机会","回避","基本面好 · 等技术面"], h:470, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
     function drawTiles(){
       var sw=document.getElementById("hmsw"); sw.innerHTML="";
       [["chg_1d","1 日"],["chg_20d","20 日"]].forEach(function(x){ var b=el("button",{cls:x[0]===HMK?"on":""},x[1]); b.addEventListener("click",function(){ HMK=x[0]; drawTiles(); }); sw.appendChild(b); });

@@ -69,7 +69,8 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - **图表组件**：
   - `ZZ.chart` 折线图，`ZZ.bars` 条形图，`ZZ.table` 表格。
   - `ZZ.heatmap` 热力图：`wrapHead` 让表头换行，`cellW` 设列宽，`limit` 设默认行数。列太多会看着晕，按日的数据先用 `ZZ.bucket` 合并成周。
-  - `ZZ.quadrant` 象限图：点会自动加名字，放不下的靠悬停看。
+  - `ZZ.quadrant` 象限图：点会自动加名字，放不下的靠悬停看。刻度标两端和分界线。首页象限按实际分数收紧到整 10（不固定 0–100），避免空白。
+  - 首页板块热力图（`ZZ.tiles` rows）宽屏 ≥1100px 自动分两栏，手机单栏。
   - `ZZ.tiles` 色块图：`rows:true` 时每组一行。
   - `ZZ.spark` 迷你柱图。
 - **悬停提示**统一用 `showTip` / `hideTip`。不要再起名叫 `tip`，曾经和折线图的变量重名，导致所有悬停失效。

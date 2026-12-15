@@ -125,4 +125,6 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .tl-wrap.rows .tl-g{flex:0 0 auto;display:grid;grid-template-columns:190px 1fr;align-items:center;min-width:0;padding:3px 0;border-bottom:1px solid #f0f0f0}
 .tl-wrap.rows .tl-h{margin:0;font-size:12.5px}
 .tl-wrap.rows .tl{flex:0 0 112px;min-width:0}
+/* 宽屏：热力图分两栏（先左栏从上到下，再右栏），避免右半边空白 */
+@media (min-width:1100px){.tl-wrap.rows{display:block;column-count:2;column-gap:28px}.tl-wrap.rows .tl-g{break-inside:avoid;grid-template-columns:132px 1fr}.tl-wrap.rows .tl{flex:0 0 84px}}
 @media (max-width:640px){.tl-wrap.rows .tl-g{grid-template-columns:1fr}.tl-wrap.rows .tl-h{margin-bottom:3px}.tl-wrap.rows .tl{flex:1 1 30%}}
