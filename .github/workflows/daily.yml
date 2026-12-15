@@ -78,6 +78,16 @@ jobs:
           EARNINGS_FORCE: ${{ github.event.inputs.earnings_refresh }}
         run: python scripts/modules.py
 
+      # 宏观（恐慌与风险、中美宏观）+ 行业 · AI：免费公开数据，不调用 Alpha派
+      - name: Build macro & industry
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          PYTHONUNBUFFERED: "1"
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python scripts/macro.py
+
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
       - name: Build holdings
         if: steps.mode.outputs.full == '1'

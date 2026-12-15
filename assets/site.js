@@ -7,6 +7,11 @@
   // 一级菜单；有 sub 的在光标移上去（手机上点一下）时展开二级菜单，点一级菜单本身进第一个子页面
   var PAGES=[
     {id:"home", name:"首页", href:"index.html"},
+    {id:"macro_top", name:"宏观", sub:[
+      {id:"risk", name:"恐慌与风险", href:"risk.html"},
+      {id:"macro", name:"中美宏观", href:"macro.html"}]},
+    {id:"industry_top", name:"行业", sub:[
+      {id:"ai", name:"AI 行业", href:"ai.html"}]},
     {id:"score", name:"自选股", href:"score.html"},
     {id:"consensus", name:"Consensus", sub:[
       {id:"revisions", name:"预期修正", href:"revisions.html"}]},
@@ -381,6 +386,23 @@
     b.addEventListener("click",fn); var w=el("div",{cls:"more"}); w.appendChild(b); return w;
   }
 
+  /* 多条序列按日期并集对齐：list=[{d:[...],v:[...]}|null] → {dates, vals:[[...]]}；缺的日期为 null（月度/周度序列混画时用） */
+  function align(list){
+    var set={}; list.forEach(function(x){ if(x&&x.d) x.d.forEach(function(d){ set[d]=1; }); });
+    var dates=Object.keys(set).sort();
+    var vals=list.map(function(x){ if(!x||!x.d) return dates.map(function(){return null;}); var m={}; x.d.forEach(function(d,i){ m[d]=x.v[i]; }); return dates.map(function(d){ return m[d]===undefined?null:m[d]; }); });
+    return {dates:dates, vals:vals};
+  }
+  /* 画多条线（数据格式 {d,v}）：items=[[标签, 数据, 颜色, 虚线?, "bar"?]] */
+  function lines(box, items, opt){
+    items=items.filter(function(it){ return it[1]&&it[1].d&&it[1].d.length; });
+    var a=align(items.map(function(it){return it[1];}));
+    // 月度和日度混画时，稀疏序列在两点之间连线
+    var series=items.map(function(it,i){ var v=a.vals[i].slice(), last=null;
+      if(it[4]!=="bar"){ for(var k=0;k<v.length;k++){ if(isNum(v[k])){ if(last!==null&&k-last>1){ for(var j=last+1;j<k;j++) v[j]=v[last]+(v[k]-v[last])*(j-last)/(k-last); } last=k; } } }
+      return {label:it[0], values:v, color:it[2]||PAL[i%PAL.length], dash:it[3]?"4,3":"", type:it[4]==="bar"?"bar":undefined}; });
+    chart(box, a.dates, series, opt);
+  }
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    chart:chart,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();

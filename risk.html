@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恐慌与风险 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.gate{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.gate.red{background:#800000}.gate.yellow{background:#c9a227}.gate.green{background:#2f7d55}
+.pbar{display:inline-block;width:70px;height:7px;background:#eee;vertical-align:middle;margin-left:6px;position:relative}
+.pbar i{position:absolute;left:0;top:0;bottom:0}
+.mini{border:1px solid #e4e4e4;padding:8px 10px 4px}
+.mini h4{margin:0;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+.mini h4 small{font-weight:400;color:#777}
+.mini .cap{font-size:11px;color:#777;margin:2px 0 4px;line-height:1.4;min-height:30px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <section class="sec">
+    <div class="sec-h"><h1>恐慌与风险</h1><span class="sub">中美市场的恐慌指标、风险闸门；每个交易日自动更新</span><span class="right" id="dt"></span></div>
+    <p class="lead" id="summary">加载中…</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>恐慌温度</h2><span class="sub">各指标三年分位的平均，0–100（图为 5 日平均）；70 以上偏恐慌，30 以下偏乐观</span></div>
+      <div id="tlg"></div>
+      <div class="chart" id="tchart"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>风险闸门</h2><span class="sub">规则固定、可手动核对；红灯不建议加仓，黄灯减速</span></div>
+      <div id="gates"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>恐慌指标明细</h2><span class="sub">分位越高越恐慌（人民币为汇价越高越弱）；点表头排序</span></div>
+    <div id="ftbl"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>近两年走势</h2><span class="sub">虚线为近两年 30% / 70% 分位</span></div>
+    <div class="minis" id="minis"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>怎么读</h2></div>
+    <div class="note">
+      <b>恐慌温度</b>：把每个指标换算成过去三年的分位（0 = 三年最平静，100 = 三年最恐慌），再取平均。美国用 VIX、VIX 期限结构、VXN、MOVE、高收益债利差、金融压力指数；中国用 50ETF 期权波动率 QVIX、VXFXI、恒生科技和沪深 300 的 20 日波动、离岸人民币。极端恐慌（85 以上）往往是逆向加仓的窗口，但要等信用利差和期限结构先回落。<br>
+      <b>风险闸门</b>：只看速度和水平两件事，规则写在每一行。信用利差、美元和利率的快速变化，通常比股价更早反映压力。<br>
+      数据来源：FRED（圣路易斯联储）、Yahoo Finance、东方财富 / 期权论坛（akshare）。个别指标取不到时自动略过，温度用剩下的指标计算。
+    </div>
+  </section>
+</main>
+
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, RED=Z.C.RED, GREEN=Z.C.GREEN;
+  Z.header("risk"); Z.foot("数据来源：FRED、Yahoo Finance、东方财富、期权论坛（akshare）。规则与分位为机械计算，仅供个人跟踪参考，不构成投资建议。");
+  var ST={red:"红灯",yellow:"黄灯",green:"绿灯"};
+  function pcol(p){ return p>=70?RED:(p<=30?GREEN:"#999"); }
+  function pcell(p){ if(!Z.isNum(p)) return Z.span("—","na"); var s=el("span"); s.appendChild(el("span",{cls:"num",style:"color:"+pcol(p)+";font-weight:600"},p+"%")); var b=el("span",{cls:"pbar"}), i=el("i"); i.style.width=p+"%"; i.style.background=pcol(p); b.appendChild(i); s.appendChild(b); return s; }
+  function fmtv(x,unit,dg){ return Z.isNum(x)?Number(x).toFixed(dg)+(unit||""):"—"; }
+  function dgOf(x){ var s=String(x); return s.indexOf(".")<0?0:Math.min(4,s.split(".")[1].length); }
+
+  Z.load("data/macro.json").then(function(M){
+    Z.setMeta({updated:M.generated_at});
+    document.getElementById("dt").textContent="更新 "+M.generated_at;
+    document.getElementById("summary").textContent=M.summary||"";
+    var k=document.getElementById("kpis");
+    ["美国","中国"].forEach(function(r){ var t=(M.temps||{})[r]; var d=el("div",{cls:"kpi"});
+      d.appendChild(el("div",{cls:"k"},r+"恐慌温度"));
+      var v=el("div",{cls:"v num"}); v.textContent=t?t.v:"—"; if(t) v.style.color=pcol(t.v); if(t){ v.appendChild(el("small",null," "+t.level)); } d.appendChild(v);
+      d.appendChild(el("div",{cls:"s"},t?("较 5 日前 "+Z.sgn(t.chg5,0)+" · 较 20 日前 "+Z.sgn(t.chg20,0)+" · "+t.n+" 个指标"):"暂无"));
+      k.appendChild(d); });
+    var G=M.gates||[]; ["red","yellow","green"].forEach(function(s){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},"风险闸门 · "+ST[s]));
+      var n=G.filter(function(g){return g.state===s;}); var v=el("div",{cls:"v num"},String(n.length)); v.style.color=s==="red"?RED:(s==="green"?GREEN:"#9a7209"); d.appendChild(v);
+      d.appendChild(el("div",{cls:"s"},n.map(function(g){return g.name;}).join("、")||"—")); k.appendChild(d); });
+
+    // 温度走势
+    var T=M.temps||{}, items=[];
+    if(T["美国"]) items.push(["美国",T["美国"].hist,RED]); if(T["中国"]) items.push(["中国",T["中国"].hist,"#3e5c76"]);
+    document.getElementById("tlg").appendChild(Z.legend(items.map(function(it){return [it[0],it[2]];})));
+    Z.lines(document.getElementById("tchart"), items, {h:220, unit:"score", min:0, max:100, refs:[30,70]});
+
+    // 闸门
+    Z.table(document.getElementById("gates"), [
+      {key:"name",label:"维度",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("i",{cls:"gate "+r.state})); s.appendChild(document.createTextNode(r.name)); return s; }},
+      {key:"region",label:"地区",left:true,fmt:function(r){return r.region;}},
+      {key:"v",label:"最新",cls:"num",fmt:function(r){ return fmtv(r.v,r.unit,dgOf(r.v)); }},
+      {key:"c20",label:"20 日变化",cls:"num",fmt:function(r){ return Z.span(Z.sgn(r.c20,dgOf(r.c20)),Z.cls(r.c20)); }},
+      {key:"state",label:"状态",fmt:function(r){ return el("span",{cls:"tag"+(r.state==="red"?" fill":(r.state==="yellow"?" red":""))},ST[r.state]); }},
+      {key:"why",label:"规则",left:true,cls:"wrap",fmt:function(r){return r.why;}}
+    ], G, {limit:0});
+
+    // 明细表
+    var F=M.fear||[];
+    Z.table(document.getElementById("ftbl"), [
+      {key:"name",label:"指标",left:true,fmt:function(r){return r.name;}},
+      {key:"region",label:"地区",left:true,fmt:function(r){return r.region;},sort:function(r){return r.region==="美国"?1:0;}},
+      {key:"v",label:"最新",cls:"num",fmt:function(r){return fmtv(r.v,r.unit,dgOf(r.v));}},
+      {key:"chg5",label:"5 日变化",cls:"num",fmt:function(r){return Z.span(Z.sgn(r.chg5,dgOf(r.chg5)),Z.cls(r.chg5));},sort:function(r){return r.chg5;}},
+      {key:"chg20",label:"20 日变化",cls:"num",fmt:function(r){return Z.span(Z.sgn(r.chg20,dgOf(r.chg20)),Z.cls(r.chg20));},sort:function(r){return r.chg20;}},
+      {key:"p1y",label:"一年分位",fmt:function(r){return pcell(r.p1y);},sort:function(r){return r.p1y;}},
+      {key:"p3y",label:"三年分位",fmt:function(r){return pcell(r.p3y);},sort:function(r){return r.p3y;}},
+      {key:"date",label:"日期",cls:"num",fmt:function(r){return r.date;}},
+      {key:"note",label:"说明",left:true,cls:"wrap",fmt:function(r){return r.note;}}
+    ], F, {limit:0, sortKey:"p3y", sortDir:-1});
+
+    // 小图
+    var box=document.getElementById("minis");
+    F.forEach(function(r){
+      if(!r.hist) return;
+      var w=el("div",{cls:"mini"}), h=el("h4"); h.appendChild(document.createTextNode(r.name+" · "+r.region));
+      h.appendChild(el("small",null,fmtv(r.v,r.unit,dgOf(r.v))+"　三年分位 "+(Z.isNum(r.p3y)?r.p3y+"%":"—"))); w.appendChild(h);
+      w.appendChild(el("div",{cls:"cap"},r.note));
+      var c=el("div",{cls:"chart"}); w.appendChild(c); box.appendChild(w);
+      var v=r.hist.v.filter(Z.isNum).slice().sort(function(a,b){return a-b;}), q=function(p){ return v[Math.min(v.length-1,Math.floor(p*v.length))]; };
+      Z.chart(c, r.hist.d, [{label:r.name, values:r.hist.v, color:RED}], {h:120, refs:v.length?[q(0.3),q(0.7)]:[]});
+    });
+  }).catch(function(e){ document.getElementById("summary").textContent="数据还没生成："+e.message; });
+})();
+</script>
+</body>
+</html>

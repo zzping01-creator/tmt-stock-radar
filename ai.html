@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 行业 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.gate{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.gate.red{background:#800000}.gate.yellow{background:#c9a227}.gate.green{background:#2f7d55}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px 22px}
+.cbox h4{margin:0 0 2px;font-size:13px;color:#444}
+@media (max-width:640px){.cgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <section class="sec">
+    <div class="sec-h"><h1>AI 行业</h1><span class="sub">算力链与应用的股价表现、大厂资本开支、AI 压力信号；每个交易日自动更新</span><span class="right" id="dt"></span></div>
+    <p class="lead" id="summary">加载中…</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>AI 压力信号</h2><span class="sub">股价通常先于基本面和信用反映压力；规则写在每一行</span></div>
+      <div id="sig"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>板块篮子 · 近一年</h2><span class="sub">等权，一年前 = 100</span></div>
+      <div id="blg"></div>
+      <div class="chart" id="bchart"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>板块热力图</h2><span class="sub">颜色 = 涨跌幅；点一格看详情</span><span class="right chips" id="hsw" style="margin:0"></span></div>
+    <div id="tiles"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>个股明细</h2><span class="sub">点表头排序</span><span class="right chips" id="gsw" style="margin:0"></span></div>
+    <div id="stbl"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>大厂资本开支</h2><span class="sub">季度，十亿美元（港股 / 中概按最新汇率折算）；Capex ÷ 经营现金流为近四个季度</span></div>
+      <div id="ctbl"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>资本开支走势</h2><span class="sub">季度，十亿美元</span></div>
+      <div id="clg"></div>
+      <div class="chart" id="cchart"></div>
+      <div class="note">Capex 持续上冲但经营现金流跟不上（比值接近或超过 100%），压力先体现在信用和举债扩张的公司（如甲骨文、CoreWeave）；Capex 放缓，受伤的是英伟达、半导体和 GPU 租赁。</div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>相对强弱</h2><span class="sub">一年前 = 100；上升代表前者跑赢</span></div>
+    <div class="cgrid" id="rel"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>ETF</h2></div>
+    <div id="etbl"></div>
+  </section>
+</main>
+
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, RED=Z.C.RED, P=Z.PAL;
+  Z.header("ai"); Z.foot("数据来源：Yahoo Finance（行情、季度现金流）、FRED（信用利差）。名单在 config.yaml 的 ai_industry 里修改。仅供个人跟踪参考，不构成投资建议。");
+  var ST={red:"红灯",yellow:"黄灯",green:"绿灯"};
+  function pc(v,d){ return Z.span(Z.sgn(v,d===undefined?1:d),Z.cls(v)); }
+  function sparkPct(v){ v=v||[]; var b=v[0]; return Z.spark(v.map(function(x){return Z.isNum(x)&&b?(x/b-1)*100:null;}),{w:110,h:20}); }
+
+  Z.load("data/ai_industry.json").then(function(A){
+    Z.setMeta({updated:A.generated_at}); document.getElementById("dt").textContent="更新 "+A.generated_at;
+    var S=A.signals||[], red=S.filter(function(s){return s.state==="red";}), yel=S.filter(function(s){return s.state==="yellow";});
+    var bs=(A.baskets||[]).slice().sort(function(a,b){return (b.c20||0)-(a.c20||0);});
+    var txt=""; if(bs.length) txt+="近 20 日最强："+bs[0].name+"（"+Z.sgn(bs[0].c20,1)+"%），最弱："+bs[bs.length-1].name+"（"+Z.sgn(bs[bs.length-1].c20,1)+"%）。";
+    txt+=red.length?("红灯："+red.map(function(s){return s.name;}).join("、")+"。"):""; txt+=yel.length?("黄灯："+yel.map(function(s){return s.name;}).join("、")+"。"):"";
+    if(!red.length&&!yel.length&&S.length) txt+="AI 压力信号全部绿灯。";
+    document.getElementById("summary").textContent=txt;
+
+    var k=document.getElementById("kpis");
+    (A.baskets||[]).forEach(function(b){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},b.name+"（"+b.n+" 只）"));
+      var v=el("div",{cls:"v num "+Z.cls(b.c20)},Z.sgn(b.c20,1)+"%"); v.appendChild(el("small",null," 20 日")); d.appendChild(v);
+      d.appendChild(el("div",{cls:"s"},"5 日 "+Z.sgn(b.c5,1)+"% · 一年 "+Z.sgn(b.c1y,1)+"%")); k.appendChild(d); });
+
+    Z.table(document.getElementById("sig"), [
+      {key:"name",label:"信号",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("i",{cls:"gate "+r.state})); s.appendChild(document.createTextNode(r.name)); return s; }},
+      {key:"v",label:"最新",cls:"num",fmt:function(r){ return Z.span(Z.sgn(r.v,1)+(r.unit||""),Z.cls(r.v)); }},
+      {key:"state",label:"状态",fmt:function(r){ return el("span",{cls:"tag"+(r.state==="red"?" fill":(r.state==="yellow"?" red":""))},ST[r.state]); }},
+      {key:"why",label:"规则",left:true,cls:"wrap",fmt:function(r){return r.why;}}
+    ], S, {limit:0});
+
+    var items=(A.baskets||[]).map(function(b,i){ return [b.name,b.hist,P[i%P.length]]; });
+    document.getElementById("blg").appendChild(Z.legend(items.map(function(it){return [it[0],it[2]];})));
+    Z.lines(document.getElementById("bchart"), items, {h:240, refs:[100]});
+
+    // 热力图
+    var HK="c20", HN={c1:"1 日",c5:"5 日",c20:"20 日",c60:"60 日",ytd:"年初至今"}, hsw=document.getElementById("hsw");
+    function drawTiles(){
+      var groups=(A.groups||[]).map(function(g){ var its=A.stocks.filter(function(s){return s.group===g;}); var vals=its.map(function(s){return s[HK];}).filter(Z.isNum);
+        var avg=vals.length?vals.reduce(function(a,b){return a+b;},0)/vals.length:null;
+        return {name:g, avg:avg, note:Z.isNum(avg)?"均 "+Z.sgn(avg,1)+"%":"", items:its.map(function(s){ return {label:s.name, value:s[HK], note:s.code+" · 距一年高点 "+Z.sgn(s.dd,1)+"%"}; })}; });
+      var lim=HK==="c1"?4:(HK==="c5"?8:(HK==="c20"?15:30));
+      Z.tiles(document.getElementById("tiles"), groups, {rows:true, lo:-lim, mid:0, hi:lim, fmt:function(v){return Z.sgn(v,1)+"%";}});
+    }
+    Object.keys(HN).forEach(function(k2){ var b=el("button",{type:"button",cls:k2===HK?"on":""},HN[k2]); b.addEventListener("click",function(){ HK=k2; Array.prototype.forEach.call(hsw.children,function(x){x.className="";}); b.className="on"; drawTiles(); }); hsw.appendChild(b); });
+    drawTiles();
+
+    // 个股表
+    var G="全部", gsw=document.getElementById("gsw"), cols=[
+      {key:"name",label:"公司",left:true,fmt:function(r){ var s=el("span"); s.appendChild(document.createTextNode(r.name)); s.appendChild(el("span",{cls:"code"},r.code)); return s; }},
+      {key:"group",label:"分组",left:true,fmt:function(r){return r.group.replace(/^.*· /,"");}},
+      {key:"px",label:"股价",cls:"num",fmt:function(r){return Z.isNum(r.px)?String(r.px):"—";}},
+      {key:"c1",label:"1 日",cls:"num",fmt:function(r){return pc(r.c1);},sort:function(r){return r.c1;}},
+      {key:"c5",label:"5 日",cls:"num",fmt:function(r){return pc(r.c5);},sort:function(r){return r.c5;}},
+      {key:"c20",label:"20 日",cls:"num",fmt:function(r){return pc(r.c20);},sort:function(r){return r.c20;}},
+      {key:"c60",label:"60 日",cls:"num",fmt:function(r){return pc(r.c60);},sort:function(r){return r.c60;}},
+      {key:"ytd",label:"年初至今",cls:"num",fmt:function(r){return pc(r.ytd);},sort:function(r){return r.ytd;}},
+      {key:"dd",label:"距一年高点",cls:"num",fmt:function(r){return pc(r.dd);},sort:function(r){return r.dd;}},
+      {key:"ma200",label:"距 200 日线",cls:"num",fmt:function(r){return pc(r.ma200);},sort:function(r){return r.ma200;}},
+      {key:"vol20",label:"20 日波动",cls:"num",fmt:function(r){return Z.isNum(r.vol20)?r.vol20+"%":"—";},sort:function(r){return r.vol20;}},
+      {key:"spark",label:"近 60 日",fmt:function(r){return sparkPct(r.spark);}}
+    ];
+    function drawTbl(){ var rows=A.stocks.filter(function(s){return G==="全部"||s.group===G;}); Z.table(document.getElementById("stbl"), cols, rows, {sortKey:"c20", sortDir:-1, limit:G==="全部"?15:0}); }
+    ["全部"].concat(A.groups||[]).forEach(function(g){ var b=el("button",{type:"button",cls:g===G?"on":""},g.replace(/^.*· /,"")); b.addEventListener("click",function(){ G=g; Array.prototype.forEach.call(gsw.children,function(x){x.className="";}); b.className="on"; drawTbl(); }); gsw.appendChild(b); });
+    drawTbl();
+
+    // Capex
+    var CX=A.capex||[];
+    Z.table(document.getElementById("ctbl"), [
+      {key:"name",label:"公司",left:true,fmt:function(r){return r.name;}},
+      {key:"q",label:"最新季度",cls:"num",fmt:function(r){return r.q.slice(0,7);}},
+      {key:"capex",label:"Capex",cls:"num",fmt:function(r){return Z.f(r.capex,1);},sort:function(r){return r.capex;}},
+      {key:"qoq",label:"环比",cls:"num",fmt:function(r){return pc(r.qoq,0);},sort:function(r){return r.qoq;}},
+      {key:"yoy",label:"同比",cls:"num",fmt:function(r){return pc(r.yoy,0);},sort:function(r){return r.yoy;}},
+      {key:"ttm",label:"近四季",cls:"num",fmt:function(r){return Z.f(r.ttm,1);},sort:function(r){return r.ttm;}},
+      {key:"ratio",label:"÷ 经营现金流",cls:"num",fmt:function(r){ return Z.isNum(r.ratio)?Z.span(r.ratio+"%",r.ratio>=90?"up":""):"—"; },sort:function(r){return r.ratio;}},
+      {key:"fcf",label:"自由现金流（近四季）",cls:"num",fmt:function(r){return pc(r.fcf,1);},sort:function(r){return r.fcf;}}
+    ], CX, {limit:0});
+    var cits=CX.map(function(r,i){ return [r.name, {d:r.series.map(function(x){return x[0];}), v:r.series.map(function(x){return x[1];})}, P[i%P.length]]; });
+    document.getElementById("clg").appendChild(Z.legend(cits.map(function(it){return [it[0],it[2]];})));
+    Z.lines(document.getElementById("cchart"), cits, {h:240});
+
+    // 相对强弱
+    var R=A.rel||{}, rb=document.getElementById("rel");
+    [["soxx_igv","半导体 SOXX ÷ 软件 IGV","硬件跑赢软件 = 资金仍在追算力；反转往往是 AI 交易切换到应用端或整体降温的信号。"],
+     ["nvda_soxx","英伟达 ÷ SOXX","龙头相对板块的强弱；龙头先走弱常是行情后段。"],
+     ["soxx_spx","SOXX ÷ 标普 500","半导体相对大盘。"],
+     ["kweb_qqq","中概互联网 KWEB ÷ 纳指 QQQ","中国科技相对美国科技。"]].forEach(function(x){
+      if(!R[x[0]]) return; var w=el("div",{cls:"cbox"}); w.appendChild(el("h4",null,x[1])); var c=el("div",{cls:"chart"}); w.appendChild(c); w.appendChild(el("div",{cls:"note"},x[2])); rb.appendChild(w);
+      Z.lines(c, [[x[1],R[x[0]],RED]], {h:160, refs:[100]}); });
+
+    Z.table(document.getElementById("etbl"), cols.filter(function(c){return c.key!=="group";}), A.etfs||[], {limit:0, sortKey:"c20", sortDir:-1});
+  }).catch(function(e){ document.getElementById("summary").textContent="数据还没生成："+e.message; });
+})();
+</script>
+</body>
+</html>
