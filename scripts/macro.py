@@ -490,6 +490,9 @@ def build_macro(cfg):
         if k not in F and v:
             F[k] = pd.Series(v["v"], index=pd.to_datetime(v["d"]))
             used += 1
+    # TGA 统一成十亿美元（FRED WTREGEN、DTS 都是百万美元）
+    if F.get("WTREGEN") is not None and len(F["WTREGEN"]) and F["WTREGEN"].tail(20).median() > 5000:
+        F["WTREGEN"] = F["WTREGEN"] / 1000
     try:
         (DATA / "mkt").mkdir(exist_ok=True)
         cache_p.write_text(json.dumps({k: {"d": [d.strftime("%Y-%m-%d") for d in v.index], "v": [rd(x, 4) for x in v.values]}
