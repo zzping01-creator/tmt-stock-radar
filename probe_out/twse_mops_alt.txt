@@ -1,7 +1,0 @@
-<html>
-<body>
-<center>
-<br><h4 align='center'><font color='red'>､Uｸ鴗｢ｱﾑ｡Aｽﾐﾀﾋｬd!!</font></h4>
-<form action='/server-java/FileDownLoad'>
-<center><input type='button' value=' ｦ^､Wｭｶ ' onClick={window.history.back()}></center>
-</form>
