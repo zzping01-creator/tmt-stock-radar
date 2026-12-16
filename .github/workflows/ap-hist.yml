@@ -1,0 +1,35 @@
+name: Alpha派 历史列表（回测用）
+on:
+  push:
+    branches: [claude/project-thread-x98yd9]
+    paths: [scripts/ap_hist.py, .github/workflows/ap-hist.yml]
+permissions:
+  contents: write
+concurrency:
+  group: ap-hist
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/project-thread-x98yd9
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml
+      - name: 取历史列表
+        env:
+          ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+          AP_HIST_MAX_POINTS: "40"
+        run: python scripts/ap_hist.py
+      - name: 提交结果
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/mkt/ap_hist.json || true
+          git commit -m "ap_hist: 回测用历史列表" || exit 0
+          for i in 1 2 3; do git pull --rebase origin claude/project-thread-x98yd9 && git push origin HEAD:claude/project-thread-x98yd9 && break; sleep 5; done
