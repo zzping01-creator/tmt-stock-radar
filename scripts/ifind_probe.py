@@ -64,37 +64,40 @@ D365 = (today - timedelta(days=365)).isoformat()
 Y1, Y2 = str(today.year), str(today.year + 1)   # 2026 / 2027
 SAMPLE = "0700.HK,1024.HK,3690.HK,300308.SZ,688256.SH,BABA.N"
 
-p(f"# iFinD 一致预期探测（第五轮：港股 / 美股指标名、问财港股） {D0}")
-HK = "0700.HK,1024.HK,3690.HK,9988.HK,0772.HK"
-US = "BABA.N,PDD.O,NVDA.O"
-p("== 1. 港股 / 美股后缀变体")
-for base in ("ths_fore_eps_mean_consensus", "ths_eps_fore_org_num_consensus", "ths_fore_np_mean_consensus",
-             "ths_fore_mob_income_mean_consensus", "ths_fore_eps_mean", "ths_fore_np_mean"):
-    for suf, codes in (("_hks", HK), ("_hk", HK), ("_hkstock", HK), ("_us", US), ("_usstock", US), ("_stock", HK)):
-        for par in ([Y2, D0], [Y2]):
-            p(f"  {base}{suf} {par}:", bd(codes, base + suf, par))
-p("== 2. 问财港股 / 美股：一致预期列（只数有值个数）")
-for qs, t in (("腾讯控股 快手 美团 阅文集团 一致预期每股收益 2027 一致预期净利润 2027 预测机构家数", "hkstock"),
-              ("港股 恒生科技指数成分股 一致预期每股收益 2027", "hkstock"),
-              ("阿里巴巴 拼多多 一致预期每股收益 2027", "usstock"),
-              ("腾讯控股 一致预期目标价 一致预期评级 预测机构家数", "hkstock")):
-    j = post("smart_stock_picking", {"searchstring": qs, "searchtype": t})
-    if j.get("errorcode", 0) != 0:
-        p(f"  {qs}（{t}）: 失败 {j.get('errorcode')} {str(j.get('errmsg'))[:40]}")
-        continue
-    tb = ((j.get("tables") or [{}])[0].get("table") or {})
-    desc = [f"{k}:{sum(1 for x in (v if isinstance(v, list) else [v]) if filled(x))}/{len(v) if isinstance(v, list) else 1}" for k, v in tb.items()]
-    p(f"  {qs}（{t}）: " + "；".join(desc[:16]))
-p("== 3. A 股季度：报告期参数是否改变结果（只比是否相同）")
-A = "300308.SZ,688256.SH,601138.SH"
-for ind in ("ths_fore_np_mean_consensus_stock", "ths_fore_mob_income_mean_consensus_stock"):
-    y, _ = bd_raw(A, ind, ["2027", D0])
-    for par in (["2027-03-31", D0], ["2027Q1", D0], ["2027", D0, "1"]):
-        q, err = bd_raw(A, ind, par)
-        if err:
-            p(f"  {ind} {par}: {err}")
-        else:
-            p(f"  {ind} {par}: 与年度值相同 {sum(1 for c in q if q[c] == (y or {}).get(c))}/{len(q)}")
+p(f"# iFinD 一致预期探测（第六轮：consensus_ifind.fetch 与 Yahoo 对比，只打印汇总统计） {D0}")
+import statistics
+sys.path.insert(0, "scripts")
+import consensus_ifind  # noqa: E402
+cfg = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+hk = [s["code"] for s in cfg["stocks"] if (s.get("consensus_code") or s["code"]).endswith(".HK")]
+a_codes = [s["code"] for s in (cfg.get("earnings_calendar") or {}).get("a_tech", [])]
+import ifind  # noqa: E402
+res = consensus_ifind.fetch(hk + a_codes)
+p(f"  调用 {ifind.STATS['calls']} 次；港股 {sum(1 for c in hk if c in res)}/{len(hk)}，A 股 {sum(1 for c in a_codes if c in res)}/{len(a_codes)}")
+for f in ("eps_fy1", "eps_fy1_7d", "eps_fy1_30d", "eps_fy1_90d", "eps_fy0", "eps_fy0_30d", "eps_fy0_90d", "np_fy1", "rev_fy1", "rev_fy0", "rev_growth_fy1", "n_analysts"):
+    p(f"  {f}: 港股 {sum(1 for c in hk if f in res.get(c, {}))}，A 股 {sum(1 for c in a_codes if f in res.get(c, {}))}")
+y = json.loads(Path("data/consensus_cache.json").read_text(encoding="utf-8"))["items"]
+ratios, nd, agree, tot, gr = [], [], 0, 0, []
+for c in hk:
+    a, b = res.get(c) or {}, y.get(c) or {}
+    if a.get("eps_fy1") and b.get("eps_fy1") and b["eps_fy1"] > 0 and a["eps_fy1"] > 0:
+        ratios.append(a["eps_fy1"] / b["eps_fy1"])
+    if a.get("n_analysts") is not None and b.get("n_analysts") is not None:
+        nd.append(a["n_analysts"] - b["n_analysts"])
+    if all(a.get(k) for k in ("eps_fy1", "eps_fy1_30d")) and all(b.get(k) for k in ("eps_fy1", "eps_fy1_30d")):
+        ra, rb = a["eps_fy1"] / a["eps_fy1_30d"] - 1, b["eps_fy1"] / b["eps_fy1_30d"] - 1
+        tot += 1
+        agree += (ra > 0) == (rb > 0) or (abs(ra) < 0.005 and abs(rb) < 0.005)
+    if a.get("rev_growth_fy1") is not None and b.get("rev_growth_fy1") is not None:
+        gr.append(a["rev_growth_fy1"] - b["rev_growth_fy1"])
+if ratios:
+    p(f"  EPS FY1 iFinD/Yahoo：{len(ratios)} 只，中位数 {statistics.median(ratios):.2f}，±10% 以内 {sum(1 for r in ratios if abs(r - 1) <= 0.1)} 只，"
+      f"在 1.05–1.15（像港元口径）{sum(1 for r in ratios if 1.05 <= r <= 1.15)} 只")
+if nd:
+    p(f"  覆盖家数 iFinD−Yahoo：中位数 {statistics.median(nd):+.0f}，iFinD 多 {sum(1 for d in nd if d > 0)} 只，少 {sum(1 for d in nd if d < 0)} 只")
+p(f"  30 天修正方向一致：{agree}/{tot}")
+if gr:
+    p(f"  收入增速差（百分点）中位数 {statistics.median(gr):+.1f}，绝对差 >5pp 的 {sum(1 for d in gr if abs(d) > 5)} 只")
 
 Path("probe_out").mkdir(exist_ok=True)
 Path("probe_out/ifind_consensus.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
