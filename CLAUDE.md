@@ -16,6 +16,7 @@
 6. **业绩日期不用 Yahoo**，用 Alpha派。
 7. **`kaizhu2/workbuddy` 是别人的仓库**，只参考设计思路（kaizhu2.github.io/workbuddy），不往里推送。
 8. 用户之前**授权直接推送到 main**。但涉及删除数据、改动密钥、花研值的操作，要先说明再做。
+9. **同花顺 iFinD 不要并发跑**（2026-12-16 用户要求）：iFinD 按设备计数，Actions 每次运行是一台新机器，同时跑会报 -1303 Device exceed limit。所有调用 iFinD 的 workflow（daily / ifind-probe / ifind-test）共用 `concurrency: group: ifind` 自动排队；手动测试也要等上一个跑完再触发。再遇到 -1303：请用户在 iFinD 数据接口账号页点 Access Token 的刷新按钮（不要动 Refresh Token），代码会自动换新 token。
 
 ## 2. 架构
 
@@ -32,7 +33,8 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/macro.py         宏观（恐慌与风险、中美宏观、跨资产）→ macro.json；行业 · AI → ai_industry.json（只用免费公开数据，不调用 Alpha派）
   ├─ scripts/shortmargin.py   港股卖空（港交所日报 + 证监会淡仓）→ hk_short.json；A股融资融券（东方财富）→ margin.json
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
-  └─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
+  ├─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
+  └─ scripts/consensus_ifind.py  iFinD 一致预期（港股 *_hks、A 股 *_stock），update.py 调用 → data/consensus_ifind.json
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ```
 
@@ -52,7 +54,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 |---|---|---|
 | index.html 首页 | home.json、latest.json、crowding.json | 汇总 |
 | score.html 自选股打分 | latest.json | Yahoo 行情与一致预期、东方财富港股通 |
-| revisions.html | revisions.json、consensus_history.csv | Yahoo 一致预期（每日缓存 consensus_cache.json） |
+| revisions.html | revisions.json、consensus_history.csv、consensus_ifind.json | Yahoo 一致预期（每日缓存 consensus_cache.json）；iFinD 一致预期（2026-12-16 加）：修正榜加「iFinD 30天 / iFinD覆盖」两列（只一手港股，ADR 代码的中概仍只看 Yahoo），另有「A 股科技」一栏（名单 = earnings_calendar.a_tech）。指标 `ths_fore_eps_mean_consensus_hks/_stock`、`ths_fore_np_mean_…`、`ths_fore_mob_income_mean_…`（收入）、`ths_eps_fore_org_num_…`（家数），参数 [财年, 截止日 YYYY-MM-DD]，截止日可取历史时点，7/30/90 天修正直接取。财年：4 月起 FY1 = 当年+1，1–3 月 FY1 = 当年（与 Yahoo +1y 对齐）。**iFinD 没有**：美股、季度一致预期（报告期参数被忽略）、目标价、评级、上调/下调家数（问财 hkstock 有研报级目标价和评级，未接）。iFinD EPS 中位约为 Yahoo 的 0.88，疑似报表口径 vs 经调整口径，不要混用水平值 |
 | southbound.html | southbound_module.json | 东方财富数据中心、港交所披露易 |
 | ccass.html | ccass.json | 港交所 CCASS |
 | hkshort.html 港股卖空 | hk_short.json；mkt/hk_short_*.csv、sfc_short_*.csv | 每日：港交所《市场报价》dYYMMDDe.htm 的卖空成交日报（文件约 20MB，只用 Range 取最后 1.5MB）；全市场比例 = 指定证券（不含 ETP）卖空额 ÷ 主板成交额。港交所只保留约 2 个月日报，更早的逐日积累。每周：证监会淡仓申报汇总 CSV（约晚一周）。逐日只存自选股、行业（hk_universe 行业）和全市场；名单可在 config.yaml `hk_short.extra` 加 |
@@ -87,7 +89,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
   - 东方财富个股港股通持股会停更（如 0777 网龙停在 2026-03），modules.py 遇到停更改用港交所数据。
   - 港股 7700–7799 是单只股票杠杆/反向产品，卖空排行要排除（`is_etp`）。
 - **核对方法**：本环境连不上东方财富、港交所等，独立信源核对放在分支上跑临时 workflow（push 触发，结果提交回分支；artifact 下载被代理拦截）。可用的独立源：腾讯行情 qt.gtimg.cn、港交所 data_tab_daily / mutualmarket_c.aspx?t=hk、上交所（akshare stock_margin_sse、fund_etf_scale_sse、stock_deal_daily_sse）、深交所 ETF 份额（fund_etf_scale_szse）、Nasdaq 目标价 API、财政部收益率、纽约联储 EFFR、Cboe VIX/VXN CSV、中债 bond_china_yield。
-- iFinD 已试过、取不到的数据：港股一致预期、港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
+- iFinD 已试过、取不到的数据：港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
 
 ## 4. 前端约定
 
@@ -116,6 +118,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - **首页象限**：横轴预期分，纵轴市场确认与资金面按 35:20 合成，分界线是股票池中位数，黑圈 = 拥挤度 ≥70。
 - **存档**：`scores_history.csv` 加了 `scheme` 列，新旧分数不比较；`factors_history.csv` 每天存全部因子原始值，攒两三个月后测预期层的 IC。
 - **回测结论（2026-12-16）**：新方案（不含预期层）20 日 IC +0.088，旧方案 -0.064；但前半年约 -0.02、后半年 +0.20，效果偏向下半年风格，且因子是在同一段数据上挑的。趋势状态 IC 为负（-0.04），之后可考虑降权。港股通 20 日变化 IC -0.17，是最强的反向信号。
+- **iFinD 一致预期（2026-12-16）**：打分仍用 Yahoo；`factors_history.csv` 每天另存 `ifd_eps_rev_30d / ifd_eps_rev_90d / ifd_n / ifd_rev_growth`（只一手港股，不计分）。两家 30 天修正方向只有 16/22 一致，攒 2–3 个月后和 Yahoo 版比 IC 再决定用哪个。
 - **下一步**：预期层攒够历史后测 IC；行业中性化；扩大股票池；按市场状态调权重（过拟合风险最大，放最后）。
 
 ## 6. 回滚
@@ -127,7 +130,10 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 - [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）
 - [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重
-- [ ] 港股一致预期改用 iFinD（等用户提供指标名：EPS FY1/FY2 一致预期、目标价、评级）
+- [x] 港股 / A 股一致预期接入 iFinD（2026-12-16，展示 + 存档，未计分）
+- [ ] 打分：iFinD 修正与 Yahoo 修正攒满 2–3 个月后比 IC，决定港股修正因子用哪家
+- [ ] **iFinD 账号是免费版，2026-12-31 到期**（Refresh Token 同日到期）：续期后要在 GitHub Secrets 更新 `IFIND_REFRESH_TOKEN`；不续期则 A 股拥挤度 / A 股 ETF / 国家队 / 一致预期都会停
+- [ ] 用户的 comp table 之后会定期导出纯数字 Excel：拿到第一份再写读取（仓库公开，券商 / VA 数字不能直接入库，先定存放位置）
 - [ ] Alpha派正式启用（等用户确认；`scope` 改成 `full`，留意研值）
 - [ ] ETF 资金首页模块的 5 日数据还在积累
 - [ ] 宏观：之后可考虑把恐慌温度放到首页

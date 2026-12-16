@@ -65,6 +65,8 @@ jobs:
 
       - name: Fetch data and score
         if: steps.mode.outputs.full == '1'
+        env:
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/update.py
 
       - name: Build modules

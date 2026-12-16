@@ -37,6 +37,12 @@
     <div class="note">修正幅度 = (当前一致预期 − N 天前一致预期) ÷ |N 天前一致预期|。EPS 接近 0（不到股价 2%，即 PE 超过 50 倍）或预期亏损时，百分比没有意义，显示"—"。上调/下调为近 30 天调高或调低预期的分析师人数；广度 = (上调 − 下调) ÷ 覆盖人数。目标价 30 天变化需要自建历史满 30 天后才会显示（当前已积累 <span id="hd">—</span> 天）。评级均值：1 = 强烈买入，5 = 卖出。</div>
   </section>
 
+  <section class="sec" id="asec">
+    <div class="sec-h"><h2>A 股科技</h2><span class="sub">同花顺 iFinD 一致预期，下一财年 <span id="afy">—</span></span></div>
+    <div id="atbl"></div>
+    <div class="note">名单与业绩日历的 A 股科技相同（config.yaml earnings_calendar.a_tech）。iFinD 按历史时点直接取 7 / 30 / 90 天前的一致预期，所以修正不用等历史积累。覆盖不足 3 家时修正不显示。</div>
+  </section>
+
   <section class="sec">
     <div class="sec-h"><h2>分组汇总</h2></div>
     <div id="sectors"></div>
@@ -49,7 +55,7 @@
   "use strict";
   var Z=ZZ, el=Z.el, DATA=null, SECTOR="全部";
   Z.header("revisions");
-  Z.foot("数据来源：Yahoo Finance 一致预期（EPS Trend、EPS Revisions、Analyst Price Targets）。覆盖券商数量少于专业终端，港股新股可能缺数据。");
+  Z.foot("数据来源：Yahoo Finance 一致预期（EPS Trend、EPS Revisions、Analyst Price Targets，经调整口径）；同花顺 iFinD 一致预期（港股、A 股；EPS 口径与 Yahoo 不一定相同，iFinD 列与 A 股科技）。打分目前用 Yahoo，iFinD 修正先存档，积累后比较两者的预测力。");
 
   function pc(v){ return Z.span(Z.sgn(v,1)+(Z.isNum(v)?"%":""), "num "+Z.cls(v)); }
   function draw(){
@@ -81,6 +87,8 @@
       {key:"fy1_7d",label:"7天",sort:function(r){return r.fy1_7d;},fmt:function(r){return pc(r.fy1_7d);}},
       {key:"fy1_30d",label:"30天",sort:function(r){return r.fy1_30d;},fmt:function(r){return pc(r.fy1_30d);}},
       {key:"fy1_90d",label:"90天",sort:function(r){return r.fy1_90d;},fmt:function(r){return pc(r.fy1_90d);}},
+      {key:"ifd_30d",label:"iFinD 30天",title:"同花顺 iFinD 一致预期下一财年 EPS 30 天修正，只覆盖一手港股",sort:function(r){return r.ifd_30d;},fmt:function(r){return pc(r.ifd_30d);}},
+      {key:"ifd_n",label:"iFinD覆盖",cls:"num",title:"iFinD 下一财年 EPS 预测机构家数",sort:function(r){return r.ifd_n;},fmt:function(r){return Z.isNum(r.ifd_n)?String(r.ifd_n):"—";}},
       {key:"fy0_30d",label:"本财年30天",title:"本财年 EPS 30 天修正",sort:function(r){return r.fy0_30d;},fmt:function(r){return pc(r.fy0_30d);}},
       {key:"updn",label:"上调/下调",cls:"num",sort:function(r){return (r.up30||0)-(r.down30||0);},fmt:function(r){ return Z.isNum(r.up30)? (r.up30+" / "+r.down30):"—"; }},
       {key:"breadth",label:"广度",sort:function(r){return r.breadth;},fmt:function(r){return pc(r.breadth);}},
@@ -93,6 +101,20 @@
     ], rows, {sortKey:"fy1_30d", sortDir:-1});
 
     document.getElementById("hd").textContent=d.history_days;
+    var ar=d.a_rows||[];
+    document.getElementById("asec").style.display=ar.length?"":"none";
+    document.getElementById("afy").textContent=d.ifind_fy?("FY"+d.ifind_fy):"—";
+    if(ar.length) Z.table(document.getElementById("atbl"), [
+      {key:"name",label:"股票",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.code)); if(r.ifd_loss) s.appendChild(el("span",{cls:"tag",style:"margin-left:4px"},"预期亏损")); return s; }},
+      {key:"sub",label:"细分",left:true,fmt:function(r){return r.sub||"—";}},
+      {key:"ifd_n",label:"覆盖",cls:"num",sort:function(r){return r.ifd_n;},fmt:function(r){return Z.isNum(r.ifd_n)?String(r.ifd_n):"—";}},
+      {key:"ifd_7d",label:"7天",sort:function(r){return r.ifd_7d;},fmt:function(r){return pc(r.ifd_7d);}},
+      {key:"ifd_30d",label:"30天",sort:function(r){return r.ifd_30d;},fmt:function(r){return pc(r.ifd_30d);}},
+      {key:"ifd_90d",label:"90天",sort:function(r){return r.ifd_90d;},fmt:function(r){return pc(r.ifd_90d);}},
+      {key:"ifd_fy0_30d",label:"本财年30天",sort:function(r){return r.ifd_fy0_30d;},fmt:function(r){return pc(r.ifd_fy0_30d);}},
+      {key:"ifd_eps_growth",label:"EPS增速",title:"下一财年 EPS 一致预期 ÷ 本财年 − 1",sort:function(r){return r.ifd_eps_growth;},fmt:function(r){return pc(r.ifd_eps_growth);}},
+      {key:"ifd_rev_growth",label:"收入增速",sort:function(r){return r.ifd_rev_growth;},fmt:function(r){return pc(r.ifd_rev_growth);}}
+    ], ar, {sortKey:"ifd_30d", sortDir:-1});
     Z.table(document.getElementById("sectors"), [
       {key:"sector",label:"分组",left:true,fmt:function(r){return r.sector;}},
       {key:"n",label:"有效股票数",cls:"num",fmt:function(r){return String(r.n);}},
