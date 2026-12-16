@@ -569,8 +569,6 @@ def build_verify(cfg):
     benches = {b: load_prices(b) for b in set(s.get("benchmark") or "3033.HK" for s in stocks)}
     sbp = DATA / "southbound.csv"
     sb = pd.read_csv(sbp, dtype={"hk_code": str}) if sbp.exists() else pd.DataFrame()
-    if not sb.empty:
-        sb = sb[sb["src"] == "eastmoney"]
     short_data = U.load_short_data()
     ref = prices.get("0700.HK")
     if ref is None or len(ref) < 200:

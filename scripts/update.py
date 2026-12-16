@@ -774,10 +774,24 @@ def flow_raw(hk_code, sb_all, short_data, px, cons, asof=None):
     if hk_code:
         s = sb_all[sb_all["hk_code"] == hk_code] if sb_all is not None and len(sb_all) else pd.DataFrame()
         if not s.empty:
-            em = s[s["src"] == "eastmoney"]
-            use = em if len(em) >= 25 else s[s["src"] == "hkex"]
-            if use.empty:
-                use = em
+            em, hx = s[s["src"] == "eastmoney"], s[s["src"] == "hkex"]
+            if asof is not None:
+                em = em[em["date"].astype(str) <= asof.strftime("%Y-%m-%d")]
+                hx = hx[hx["date"].astype(str) <= asof.strftime("%Y-%m-%d")]
+            # 东方财富历史长，优先用；东方财富停更时（如个股一度调出港股通），之后的港交所数据接在后面，
+            # 断档超过 7 天就只用港交所（与 modules.py 港股通模块同一规则）
+            if len(em) >= 25:
+                em_last = str(em["date"].max())
+                tail = hx[hx["date"].astype(str) > em_last]
+                ref = asof if asof is not None else pd.Timestamp(str(sb_all["date"].max()))
+                if len(tail) and (pd.Timestamp(str(tail["date"].min())) - pd.Timestamp(em_last)).days > 7:
+                    use = hx
+                elif not len(tail) and (ref - pd.Timestamp(em_last)).days > 10:
+                    use = hx  # 东方财富已停更、港交所也没有数据：不计分，避免用过期数据算出 0 变化
+                else:
+                    use = pd.concat([em, tail])
+            else:
+                use = hx if not hx.empty else em
             ser = use.sort_values("date").drop_duplicates("date", keep="last").set_index("date")["pct"].astype(float)
             if asof is not None:
                 ser = ser[ser.index <= asof.strftime("%Y-%m-%d")]
