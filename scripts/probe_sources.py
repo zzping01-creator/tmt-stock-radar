@@ -1,8 +1,10 @@
-"""一次性探测：新数据源在 GitHub Actions 上能否连通（只用公开数据）。结果写入 probe_out/，探测完删除。"""
+"""一次性探测（第二轮）：新数据源细节。结果写入 probe_out/，探测完删除。"""
 import datetime as dt
+import io
 import json
 import os
 import re
+import ssl
 import traceback
 
 import requests
@@ -20,94 +22,164 @@ def save(name, text):
         f.write(text)
 
 
-def probe(key, url, n=3000, binary=False, **kw):
+def get(key, url, full=False, n=4000, note=None, **kw):
     try:
         r = requests.get(url, headers={**UA, **kw.pop("headers", {})}, timeout=40, **kw)
-        body = r.content
-        txt = "" if binary else r.text
-        REPORT.append(f"{key}\t{r.status_code}\t{len(body)}\t{r.headers.get('content-type', '')}\t{url}")
-        if binary:
-            with open(os.path.join(OUT, key + ".bin"), "wb") as f:
-                f.write(body[:3_000_000])
-        else:
-            save(key + ".txt", txt[:n] + ("\n...\n" + txt[-n:] if len(txt) > 2 * n else ""))
+        if r.encoding and r.encoding.lower() == "iso-8859-1":
+            r.encoding = r.apparent_encoding
+        REPORT.append(f"{key}\t{r.status_code}\t{len(r.content)}\t{r.headers.get('content-type', '')}\t{note or url}")
+        t = r.text
+        save(key + ".txt", t if full else t[:n])
         return r
     except Exception as e:  # noqa: BLE001
-        REPORT.append(f"{key}\tERR\t{type(e).__name__} {str(e)[:120]}\t\t{url}")
+        REPORT.append(f"{key}\tERR\t{type(e).__name__} {str(e)[:150]}\t\t{note or url}")
         return None
 
 
-d0 = (today - dt.timedelta(days=6)).strftime("%Y%m%d")
-d1 = today.strftime("%Y%m%d")
-# ---------- 1 港交所 ----------
-probe("hkex_title_all", "https://www1.hkexnews.hk/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK"
-      f"&stockId=-1&documentType=-1&fromDate={d0}&toDate={d1}&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=3000&lang=zh", n=6000)
-probe("hkex_title_en", "https://www1.hkexnews.hk/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK"
-      f"&stockId=-1&documentType=-1&fromDate={d0}&toDate={d1}&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=50&lang=en", n=4000)
-probe("hkex_stocklist", "https://www1.hkexnews.hk/ncms/script/eds/activestock_sehk_c.json", n=1500)
-probe("hkex_t1codes", "https://www1.hkexnews.hk/ncms/script/eds/tierone_c.json", n=6000)
-probe("hkex_t2codes", "https://www1.hkexnews.hk/ncms/script/eds/tiertwo_c.json", n=8000)
-for k in range(1, 6):
-    day = (today - dt.timedelta(days=k)).strftime("%Y%m%d")
-    probe(f"hkex_srrpt_{day}", f"https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT{day}.xls", binary=True)
-probe("hkex_sharerepur_page", "https://www.hkexnews.hk/reports/sharerepur/sbn.asp", n=4000)
-probe("hkex_sharerepur_page2", "https://www2.hkexnews.hk/Listed-Company-Publications/Share-Repurchase-Reports?sc_lang=zh-HK", n=6000)
-sd = (today - dt.timedelta(days=30)).strftime("%d/%m/%Y")
-ed = today.strftime("%d/%m/%Y")
-probe("hkex_di_corp", f"https://di.hkex.com.hk/di/NSSrchCorpList.aspx?sa1=cl&scsd={sd}&sced={ed}&sc=700&src=MAIN&lang=ZH", n=6000)
-probe("hkex_di_corp_en", f"https://di.hkex.com.hk/di/NSSrchCorpList.aspx?sa1=cl&scsd={sd}&sced={ed}&sc=3690&src=MAIN&lang=EN", n=6000)
+def step(name, fn):
+    try:
+        fn()
+    except Exception:  # noqa: BLE001
+        REPORT.append(f"{name}\tEXC")
+        save(name + "_err.txt", traceback.format_exc())
 
-# ---------- 2 台湾月营收 ----------
-probe("tw_twse_openapi", "https://openapi.twse.com.tw/v1/opendata/t187ap05_L", n=3000)
-probe("tw_tpex_openapi", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O", n=3000)
-ym = today.replace(day=1) - dt.timedelta(days=1)
-probe("tw_mops_hist", f"https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_{ym.year - 1911}_{ym.month}_0.html", n=3000)
-probe("tw_mops_hist2", f"https://mops.twse.com.tw/nas/t21/sii/t21sc03_{ym.year - 1911}_{ym.month}_0.html", n=3000)
-probe("tw_mops_hist_old", f"https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_{ym.year - 1912}_{ym.month}_0.html", n=1500)
 
-# ---------- 3 互联网 ----------
-probe("nppa_domestic", "https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/", n=8000)
-probe("nppa_import", "https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/", n=6000)
-probe("ios_grossing_cn", "https://itunes.apple.com/cn/rss/topgrossingapplications/limit=200/genre=6014/json", n=4000)
-probe("ios_grossing_cn_all", "https://itunes.apple.com/cn/rss/topgrossingapplications/limit=100/json", n=2000)
-probe("ios_free_cn_v2", "https://rss.marketingtools.apple.com/api/v2/cn/apps/top-free/50/apps.json", n=2000)
-probe("spb_stats", "https://www.spb.gov.cn/gjyzj/c100276/common_list.shtml", n=4000)
+# ---------- 港交所：按股票查公告 ----------
+def hkex():
+    L = requests.get("https://www1.hkexnews.hk/ncms/script/eds/activestock_sehk_c.json", headers=UA, timeout=40).json()
+    sid = {x["c"]: x["i"] for x in L}
+    out = {}
+    for c in ("00700", "03690", "01024", "09988"):
+        d0 = (today - dt.timedelta(days=120)).strftime("%Y%m%d")
+        u = ("https://www1.hkexnews.hk/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK"
+             f"&stockId={sid[c]}&documentType=-1&fromDate={d0}&toDate={today:%Y%m%d}&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=500&lang=zh")
+        r = requests.get(u, headers=UA, timeout=40).json()
+        rows = json.loads(r["result"]) if r.get("result") else []
+        out[c] = rows
+        REPORT.append(f"hkex_{c}\t{len(rows)}")
+    save("hkex_bystock.json", json.dumps(out, ensure_ascii=False, indent=0))
+    # 一份翌日披露报表
+    nd = [x for x in out["00700"] if "翌日" in x.get("LONG_TEXT", "")]
+    if nd:
+        f = nd[0]
+        r = requests.get("https://www1.hkexnews.hk" + f["FILE_LINK"], headers=UA, timeout=60)
+        REPORT.append(f"nddr_file\t{r.status_code}\t{len(r.content)}\t{f['FILE_TYPE']}\t{f['FILE_LINK']}")
+        if f["FILE_TYPE"].upper() == "PDF":
+            from pypdf import PdfReader
+            txt = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages)
+            save("nddr_text.txt", txt)
+        else:
+            save("nddr_text.txt", r.text)
 
-# ---------- 4 日历 ----------
-probe("fed_fomc", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", n=6000)
-probe("bls_ics", "https://www.bls.gov/schedule/news_release/bls.ics", n=4000)
-probe("bls_2027", "https://www.bls.gov/schedule/2027/home.htm", n=3000)
-probe("nbs_fbjh", "https://www.stats.gov.cn/sj/fbjh/", n=6000)
-probe("nbs_xxgk_fbrc", "https://www.stats.gov.cn/xxgk/fbrc/", n=4000)
-probe("bea_sched", "https://www.bea.gov/news/schedule", n=3000)
 
-# ---------- 5 AI 热度 ----------
-probe("openrouter_rank", "https://openrouter.ai/rankings", n=6000)
-probe("openrouter_models", "https://openrouter.ai/api/v1/models", n=1500)
-probe("hf_deepseek", "https://huggingface.co/api/models?author=deepseek-ai&sort=downloads&direction=-1&limit=10", n=3000)
-probe("hf_qwen", "https://huggingface.co/api/models?author=Qwen&sort=downloads&direction=-1&limit=5&expand[]=downloads&expand[]=downloadsAllTime&expand[]=likes", n=3000)
-probe("hf_trending", "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=20", n=3000)
+# ---------- 权益披露 ----------
+def di():
+    sd = (today - dt.timedelta(days=90)).strftime("%d/%m/%Y")
+    ed = today.strftime("%d/%m/%Y")
+    for c in ("700", "1024"):
+        r = get(f"di_corp_{c}", f"https://di.hkex.com.hk/di/NSSrchCorpList.aspx?sa1=cl&scsd={sd}&sced={ed}&sc={c}&src=MAIN&lang=ZH", full=True)
+        m = re.search(r'href="(NSAllFormList\.aspx[^"]+)"', r.text)
+        if m:
+            u = "https://di.hkex.com.hk/di/" + m.group(1).replace("&amp;", "&")
+            get(f"di_forms_{c}", u, full=True)
 
-# ---------- 统计局目录（集成电路、手机、网上零售、快递） ----------
-try:
+
+# ---------- 新闻出版署 / 邮政局 ----------
+def nppa():
+    r = get("nppa_domestic", "https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/", full=True)
+    links = re.findall(r'href="([^"]+\.html?)"[^>]*>([^<]{2,80})', r.text)
+    save("nppa_links.txt", "\n".join(f"{a}\t{b.strip()}" for a, b in links))
+    for a, b in links:
+        if "批准" in b or "审批" in b or "网络游戏" in b:
+            u = requests.compat.urljoin(r.url, a)
+            get("nppa_detail", u, full=True)
+            break
+    get("nppa_import", "https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/", full=True)
+
+
+def spb():
+    r = get("spb_list", "https://www.spb.gov.cn/gjyzj/c100276/common_list.shtml", full=True)
+    links = re.findall(r'href="([^"]+)"[^>]*>([^<]{2,80})', r.text)
+    save("spb_links.txt", "\n".join(f"{a}\t{b.strip()}" for a, b in links))
+    for a, b in links:
+        if "快递" in b or "邮政行业" in b:
+            get("spb_detail", requests.compat.urljoin(r.url, a), full=True)
+            break
+
+
+# ---------- 统计局目录与发布日程 ----------
+def nbs_tree():
     from akshare.macro import macro_china_nbs as M
     root = M._get_nbs_root_id(1, "monthData")
     lines = []
 
-    def walk(pid, depth, prefix):
+    def walk(pid, depth, path):
         for n in M._get_nbs_tree(pid, 1, "monthData"):
             name = n.get("name") or n.get("_name")
-            lines.append("  " * depth + f"{name}  [{','.join(k for k in n.keys())}]" if depth == 0 else "  " * depth + str(name))
-            if depth < 2 and any(w in prefix + name for w in ("工业", "国内贸易", "运输", "邮电", "邮政", "能源")):
+            lines.append("  " * depth + str(name) + ("" if depth else f"   keys={list(n.keys())}"))
+            p = path + [name]
+            if depth < 3 and any(w in "".join(p) for w in ("工业", "国内贸易", "运输", "邮电", "邮政")):
                 if n.get("isParent", True) and not n.get("isLeaf", False):
-                    walk(n["_id"], depth + 1, prefix + name + ">")
+                    try:
+                        walk(n["_id"], depth + 1, p)
+                    except Exception as e:  # noqa: BLE001
+                        lines.append("  " * (depth + 1) + f"ERR {type(e).__name__}")
 
-    walk(root, 0, "")
+    walk(root, 0, [])
     save("nbs_tree.txt", "\n".join(lines))
     REPORT.append(f"nbs_tree\tOK\t{len(lines)}")
-except Exception as e:  # noqa: BLE001
-    REPORT.append(f"nbs_tree\tERR\t{type(e).__name__} {str(e)[:200]}")
-    save("nbs_tree_err.txt", traceback.format_exc())
+
+
+def nbs_cal():
+    get("nbs_http", "http://www.stats.gov.cn/sj/fbjh/", full=True)
+    try:
+        ctx = ssl.create_default_context()
+        ctx.set_ciphers("DEFAULT@SECLEVEL=1")
+        ctx.options |= 0x4  # OP_LEGACY_SERVER_CONNECT
+        import urllib.request
+        req = urllib.request.Request("https://www.stats.gov.cn/sj/fbjh/", headers=UA)
+        b = urllib.request.urlopen(req, context=ctx, timeout=40).read()
+        save("nbs_fbjh_legacy.txt", b.decode("utf-8", "ignore"))
+        REPORT.append(f"nbs_fbjh_legacy\tOK\t{len(b)}")
+    except Exception as e:  # noqa: BLE001
+        REPORT.append(f"nbs_fbjh_legacy\tERR\t{type(e).__name__} {str(e)[:150]}")
+    try:
+        from curl_cffi import requests as cr
+        r = cr.get("https://www.stats.gov.cn/sj/fbjh/", impersonate="chrome", timeout=40)
+        save("nbs_fbjh_cffi.txt", r.text)
+        REPORT.append(f"nbs_fbjh_cffi\t{r.status_code}\t{len(r.content)}")
+    except Exception as e:  # noqa: BLE001
+        REPORT.append(f"nbs_fbjh_cffi\tERR\t{type(e).__name__} {str(e)[:150]}")
+
+
+# ---------- FRED 发布日程（不打印 URL） ----------
+def fred_rel():
+    key = os.environ.get("FRED_API_KEY")
+    if not key:
+        REPORT.append("fred_rel\tNOKEY")
+        return
+    res = {}
+    for rid, nm in ((10, "CPI"), (50, "非农"), (53, "GDP"), (54, "PCE"), (46, "PPI"), (9, "零售")):
+        r = requests.get("https://api.stlouisfed.org/fred/release/dates", params={
+            "release_id": rid, "api_key": key, "file_type": "json", "realtime_start": "2026-11-01", "realtime_end": "2027-12-31",
+            "include_release_dates_with_no_data": "true", "sort_order": "asc", "limit": 100}, timeout=40)
+        ds = [x["date"] for x in r.json().get("release_dates", [])] if r.ok else []
+        res[nm] = ds
+        REPORT.append(f"fred_rel_{nm}\t{r.status_code}\t{len(ds)}")
+    save("fred_rel.json", json.dumps(res, ensure_ascii=False))
+
+
+# ---------- 其他 ----------
+def misc():
+    get("fed_fomc", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", full=True)
+    get("finmind_2330", "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockMonthRevenue&data_id=2330&start_date=2023-01-01", n=3000)
+    get("twse_mops_alt", "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&functionName=show_file2&fileName=t21sc03_115_10.csv", n=500)
+    r = get("openrouter_rank", "https://openrouter.ai/rankings", full=True)
+
+
+for nm, fn in (("hkex", hkex), ("di", di), ("nppa", nppa), ("spb", spb), ("nbs_tree", nbs_tree), ("nbs_cal", nbs_cal),
+               ("fred_rel", fred_rel), ("misc", misc)):
+    step(nm, fn)
 
 save("REPORT.tsv", "\n".join(REPORT))
 print("\n".join(r.split("\t")[0] + " " + r.split("\t")[1] for r in REPORT))

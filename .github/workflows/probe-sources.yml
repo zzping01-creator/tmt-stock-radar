@@ -14,8 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests akshare pandas
+      - run: pip install requests akshare pandas pypdf curl_cffi
       - run: python scripts/probe_sources.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: 保存结果到分支
         run: |
           git config user.name "github-actions[bot]"
