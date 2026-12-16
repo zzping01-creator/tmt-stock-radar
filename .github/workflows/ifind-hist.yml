@@ -28,4 +28,4 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/mkt/ifind_cons_hist.csv && git commit -m "iFinD 一致预期历史回补" && git push origin HEAD:${GITHUB_REF_NAME} || true
+          git add data/mkt/ifind_cons_hist.csv && git commit -m "iFinD 一致预期历史回补" && git pull --rebase origin ${GITHUB_REF_NAME} && git push origin HEAD:${GITHUB_REF_NAME}
