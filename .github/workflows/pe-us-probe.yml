@@ -1,0 +1,23 @@
+name: 美股 PE band 试跑（临时，分支用）
+on:
+  push:
+    branches: ["claude/project-thread-xyaavj"]
+    paths: ["scripts/pe_band.py", ".github/workflows/pe-us-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python scripts/pe_band.py --us-only
+      - name: 结果提交回分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/pe_band.json && git commit -m "美股 PE band 试跑结果" && git push origin HEAD:${GITHUB_REF_NAME}
