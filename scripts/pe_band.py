@@ -156,20 +156,107 @@ def ntm_series(cache, code, fe):
     return out
 
 
+def us_band(stocks, start):
+    """美股（只在美国上市的中概）：iFinD 没有，用 Yahoo 每季实际 EPS（经调整，earnings_dates 的 Reported EPS）
+    滚动 4 个季度 = 过去 12 个月 EPS（TTM），周线 PE = 股价 / TTM EPS。是「历史 PE」，不是一致预期 PE。
+    EPS 货币：Yahoo 中概常用人民币，用 info.trailingPE 反推的 TTM EPS 判断要不要按汇率换算。"""
+    import yfinance as yf
+
+    out, fails = {}, 0
+    for s in stocks:
+        c = s["code"]
+        try:
+            t = yf.Ticker(c)
+            info = t.info or {}
+            ed = t.get_earnings_dates(limit=40)
+            p = t.history(start=start, interval="1wk", auto_adjust=False)["Close"].dropna()
+        except Exception:  # noqa: BLE001
+            fails += 1
+            continue
+        if ed is None or ed.empty or len(p) < 52:
+            fails += 1
+            continue
+        p.index = pd.to_datetime(p.index).tz_localize(None)
+        r = ed["Reported EPS"].dropna()
+        r.index = pd.to_datetime(r.index).tz_localize(None).normalize()
+        r = r[~r.index.duplicated()].sort_index()
+        if len(r) < 8:
+            fails += 1
+            continue
+        ttm = r.rolling(4).sum().dropna()
+        px_ccy = info.get("currency") or "USD"
+        fin = info.get("financialCurrency") or px_ccy
+        fxs = None
+        mult = "1"
+        if fin != px_ccy:
+            try:
+                fxs = yf.Ticker(f"{fin}{px_ccy}=X").history(start=start, interval="1wk")["Close"]
+                fxs.index = pd.to_datetime(fxs.index).tz_localize(None)
+            except Exception:  # noqa: BLE001
+                fxs = None
+        e_w = ttm.reindex(p.index.union(ttm.index)).ffill().reindex(p.index)
+        # 判断 EPS 货币：用 Yahoo 的 trailingPE 反推出以股价货币计的 TTM EPS，与两种假设比
+        tpe = info.get("trailingPE")
+        if fxs is not None and not fxs.empty:
+            fx_w = fxs.reindex(p.index.union(fxs.index)).ffill().reindex(p.index).bfill()
+            conv = e_w * fx_w
+            if tpe and float(tpe) > 0 and pd.notna(e_w.iloc[-1]) and e_w.iloc[-1] > 0:
+                ref = float(p.iloc[-1]) / float(tpe)
+                import math
+                d1 = abs(math.log(ref / float(e_w.iloc[-1])))
+                d2 = abs(math.log(ref / float(conv.iloc[-1])))
+                if d2 < d1:
+                    e_w, mult = conv, "fx"
+            else:
+                e_w, mult = conv, "fx"
+        pe = p / e_w
+        pe[(e_w <= 0) | (pe > 300)] = float("nan")
+        med = pe.dropna().median()
+        n_excl = int((pe > 3 * med).sum()) if pd.notna(med) else 0
+        if pd.notna(med):
+            pe[pe > 3 * med] = float("nan")
+        valid = pe.dropna()
+        if len(valid) < 52:
+            fails += 1
+            continue
+        mu, sd = float(valid.mean()), float(valid.std())
+        cur = float(pe.iloc[-1]) if pd.notna(pe.iloc[-1]) else None
+        out[c] = {
+            "dates": [d.strftime("%Y-%m-%d") for d in pe.index],
+            "pe": [None if pd.isna(v) else round(float(v), 2) for v in pe],
+            "price": [round(float(v), 3) for v in p],
+            "eps_ntm": [None if pd.isna(v) else round(float(v), 4) for v in e_w],
+            "mean": round(mu, 2), "sd": round(sd, 2), "cur": None if cur is None else round(cur, 2),
+            "pctile": None if cur is None else round(float((valid < cur).mean() * 100), 0),
+            "z": None if cur is None or not sd else round((cur - mu) / sd, 2),
+            "n_weeks": int(len(valid)), "n_excl": n_excl, "start": valid.index[0].strftime("%Y-%m"),
+            "ccy": px_ccy, "basis": "ttm", "eps_fx": mult,
+            "yahoo_trailing_pe": round(float(tpe), 2) if tpe else None,
+        }
+    print(f"  美股 PE band：{len(out)}/{len(stocks)} 只，失败 {fails} 只")
+    return out
+
+
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     stocks = [s for s in cfg["stocks"] if str(s["code"]).endswith(".HK")]
+    us_stocks = [s for s in cfg["stocks"] if C.ifind_code(s["code"]) is None]
     codes = [s["code"] for s in stocks]
+    today = date.today()
+    start = (today - timedelta(days=365 * YEARS + 10)).isoformat()
+    if "--us-only" in sys.argv:  # 分支上试跑：只算美股，并入现有文件
+        old = json.loads(OUT.read_text()) if OUT.exists() else {"stocks": {}}
+        old["stocks"].update(us_band(us_stocks, start))
+        OUT.write_text(json.dumps(old, ensure_ascii=False))
+        return
     if not ifind.enabled():
         print("iFinD 未配置，跳过 PE band")
         return
-    today = date.today()
     import yfinance as yf
 
     meta = load_meta(codes)
     cache = fetch_eps(codes, meta, today)
 
-    start = (today - timedelta(days=365 * YEARS + 10)).isoformat()
     px = yf.download(codes, start=start, interval="1wk", auto_adjust=False, progress=False, group_by="column")["Close"]
     if isinstance(px, pd.Series):
         px = px.to_frame(codes[0])
@@ -230,9 +317,13 @@ def main():
             "pctile": None if cur is None else round(float((valid < cur).mean() * 100), 0),
             "z": None if cur is None or not sd else round((cur - mu) / sd, 2),
             "n_weeks": int(len(valid)), "n_excl": n_excl, "start": valid.index[0].strftime("%Y-%m"),
-            "fy_end": m["fy_end"], "ccy": m["px_ccy"],
+            "fy_end": m["fy_end"], "ccy": m["px_ccy"], "basis": "ntm",
         }
         ok += 1
+    try:
+        res.update(us_band(us_stocks, start))
+    except Exception as e:  # noqa: BLE001
+        print(f"  美股 PE band 失败：{type(e).__name__}")
     OUT.write_text(json.dumps({"as_of": today.isoformat(), "years": YEARS, "stocks": res}, ensure_ascii=False))
     print(f"PE band 完成：{ok}/{len(codes)} 只")
 
