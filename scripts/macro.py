@@ -8,7 +8,7 @@
   FRED（圣路易斯联储）CSV：美国利率、通胀、就业、信用利差、流动性、金融压力
   Yahoo Finance：波动率指数、美元、商品、股价、季度现金流
   akshare（东方财富 / 中债 / 期权论坛）：中国 PMI、CPI、PPI、货币供应、信贷、中美国债收益率、50ETF 波动率
-  本仓库已有的 data/mkt/a_margin.csv（A 股两融余额，iFinD）
+  本仓库已有的 data/margin.json（A 股两融余额，东方财富全市场合计）
 
 公开日志只打印数量和成功 / 失败。
 """
@@ -644,12 +644,13 @@ def build_macro(cfg):
         print(f"  50ETF QVIX：{len(C['QVIX'])} 天", flush=True)
     except Exception as e:  # noqa: BLE001
         warn(f"akshare 50ETF QVIX 失败：{type(e).__name__}")
-    # A 股两融余额（本仓库已有，iFinD）
+    # A 股两融余额：用 margin.json（东方财富全市场合计，含沪深京）。
+    # 不再用 a_margin.csv：那是 iFinD 上证指数 + 深证成指的「成分股」融资余额，深证成指只有 500 只，比全市场少约 5000 亿
     try:
-        m = pd.read_csv(DATA / "mkt" / "a_margin.csv")
-        m = m.groupby("date")["v"].sum() / 1e8
-        m.index = pd.to_datetime(m.index)
-        C["两融余额"] = m.sort_index()
+        mj = json.load(open(DATA / "margin.json", encoding="utf-8"))["market"]
+        m = pd.Series(mj["total_s"], index=pd.to_datetime(mj["dates"]), dtype=float).dropna()
+        if len(m) > 20:
+            C["两融余额"] = m.sort_index()
     except Exception:  # noqa: BLE001
         pass
 

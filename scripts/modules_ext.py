@@ -87,7 +87,19 @@ CATS = [
 ]
 
 
-def ccass_cat(name):
+# 中国结算在 CCASS 有三个户口：A00003 沪港通、A00004 深港通（这两个才是港股通）；
+# A00005 是 H 股「全流通」户口，装的是内资股东转成 H 股的股份（多为上市前股东），不是港股通资金
+SB_PIDS = {"A00003", "A00004"}
+HFULL_PID = "A00005"
+HFULL_CAT = "H股全流通"
+
+
+def ccass_cat(name, pid=None):
+    pid = str(pid or "")
+    if pid == HFULL_PID:
+        return HFULL_CAT
+    if pid in SB_PIDS:
+        return "港股通"
     for c, pat in CATS:
         if pat.search(name or ""):
             return c
@@ -241,8 +253,8 @@ def build_ccass(cfg):
             top = rows[:40]
             # 其余参与者合并成一行，保证分类汇总完整
             rest = rows[40:]
-            for c in set(ccass_cat(x["name"]) for x in rest):
-                grp = [x for x in rest if ccass_cat(x["name"]) == c]
+            for c in set(ccass_cat(x["name"], x.get("pid")) for x in rest):
+                grp = [x for x in rest if ccass_cat(x["name"], x.get("pid")) == c]
                 top.append({"pid": f"_REST_{c}", "name": f"其余{c}", "shares": sum(x["shares"] for x in grp),
                             "pct": sum(x["pct"] for x in grp)})
             for x in top:
@@ -255,7 +267,7 @@ def build_ccass(cfg):
     fetched = state["ok"]
     print(f"  CCASS 请求 {fetched} 次，用时 {time.time() - t0:.0f} 秒", flush=True)
 
-    out = {"generated_at": now_str(), "date": latest.isoformat(), "stocks": [], "anomalies": [], "cats": [c for c, _ in CATS] + ["其他"]}
+    out = {"generated_at": now_str(), "date": latest.isoformat(), "stocks": [], "anomalies": [], "cats": [c for c, _ in CATS] + [HFULL_CAT, "其他"]}
     for s in stocks:
         hk = str(s["hk_code"]).zfill(5)
         p = hist_dir / f"{hk}.csv"
@@ -267,7 +279,8 @@ def build_ccass(cfg):
         if df["name"].astype(str).str.contains(MASK).any():
             df["name"] = df["name"].astype(str).map(ccass_name)
             df.to_csv(p, index=False)
-        df["cat"] = df["name"].map(lambda n: n.replace("其余", "") if str(n).startswith("其余") else ccass_cat(n))
+        df["cat"] = [str(n).replace("其余", "") if str(n).startswith("其余") else ccass_cat(n, pid)
+                     for n, pid in zip(df["name"], df["pid"])]
         ds = sorted(df["date"].astype(str).unique())
         cur = ds[-1]
 
@@ -312,9 +325,9 @@ def build_ccass(cfg):
                 if str(pid).startswith("_REST_"):
                     continue
                 if abs(v) >= 0.5:
-                    movers.append({"name": ccass_name(names.get(pid, pid)), "cat": ccass_cat(names.get(pid, "")), "chg5": round(float(v), 2)})
+                    movers.append({"name": ccass_name(names.get(pid, pid)), "cat": ccass_cat(names.get(pid, ""), pid), "chg5": round(float(v), 2)})
                     out["anomalies"].append({"stock": s["name"], "code": s["code"], "kind": "大额变动",
-                                             "text": f"{ccass_name(names.get(pid, pid))}（{ccass_cat(names.get(pid, ''))}）5 日 {v:+.2f}% 股本",
+                                             "text": f"{ccass_name(names.get(pid, pid))}（{ccass_cat(names.get(pid, ''), pid)}）5 日 {v:+.2f}% 股本",
                                              "size": round(abs(float(v)), 2)})
         if p1:
             a = df[df["date"].astype(str) == cur].set_index("pid")["pct"]

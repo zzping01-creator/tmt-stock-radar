@@ -164,7 +164,7 @@ def build_southbound(cfg, latest):
             else:
                 break
         out["market"] = {
-            "unit": "亿元",
+            "unit": "亿港元",  # 东方财富南向成交额与港交所每日统计（港元）逐笔一致
             "latest": flow[-1],
             "sum5": round(sum(net[-5:]), 1), "sum20": round(sum(net[-20:]), 1), "sum60": round(sum(net[-60:]), 1),
             "streak": streak * sign,
@@ -181,7 +181,18 @@ def build_southbound(cfg, latest):
         if d.empty:
             continue
         em = d[d["src"] == "eastmoney"]
-        d = em if len(em) >= 25 else d[d["src"] == "hkex"]
+        hx = d[d["src"] == "hkex"]
+        # 东方财富历史长，优先用；但东方财富可能停更（如个股一度调出港股通后不再更新），
+        # 停更时最新值以港交所为准：东方财富末日之后的港交所数据接在后面，断档超过 7 天就只用港交所
+        if len(em) >= 25:
+            em_last = str(em["date"].max())
+            tail = hx[hx["date"].astype(str) > em_last]
+            if len(tail) and (pd.Timestamp(str(tail["date"].min())) - pd.Timestamp(em_last)).days > 7:
+                d = hx
+            else:
+                d = pd.concat([em, tail])
+        else:
+            d = hx
         if d.empty:
             continue
         d = d.sort_values("date").drop_duplicates("date", keep="last")

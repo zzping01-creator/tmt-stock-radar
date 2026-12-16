@@ -177,6 +177,16 @@ def ifind_mod():
     return IF if IF.enabled() else None
 
 
+def sw_amount_yi(df):
+    """成交额统一成亿元。iFinD 返回元，申万官网返回亿元，两者会在同一个文件里交替出现（iFinD 某天失败就走官网）；
+    单个申万一级行业日成交额不会超过 1e6 亿元，也不会低于 1e6 元，所以按量级逐行判断。"""
+    df = df.copy()
+    df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
+    big = df["amount"] > 1e6
+    df.loc[big, "amount"] = df.loc[big, "amount"] / 1e8
+    return df
+
+
 def build_a(cfg, budget):
     import akshare as ak
     t0 = time.time()
@@ -226,11 +236,12 @@ def build_a(cfg, budget):
         if src == "同花顺 iFinD" and len(old) and "ifind" not in set(old.get("src", pd.Series(dtype=str)).astype(str)):
             old = old.iloc[0:0]  # 首次切到 iFinD：整段历史用 iFinD 的，避免两个来源口径混在一起
         df = pd.concat([old, pd.DataFrame(rows)], ignore_index=True).drop_duplicates(["date", "code"], keep="last")
+        df = sw_amount_yi(df)
         keep = sorted(df["date"].unique())[-520:]
         df = df[df["date"].isin(keep)]
         df.to_csv(p, index=False)
     else:
-        df = old
+        df = sw_amount_yi(old) if len(old) else old
     if df.empty:
         return None
     amt = df.pivot_table(index="date", columns="name", values="amount", aggfunc="last")
@@ -265,15 +276,27 @@ def build_a(cfg, budget):
                           "pct": pctile(bh["pct_up"], num(bh["pct_up"].iloc[-1])),
                           "dates": bh["date"].tolist()[-250:], "values": [round(float(v), 1) for v in bh["pct_up"].iloc[-250:]]}
     blk["index"] = a_index_info(IF)
-    if IF:
-        m = a_margin(IF)
-        if m:
-            blk["margin"] = m
+    m = a_margin(IF)
+    if m:
+        blk["margin"] = m
     return blk
 
 
 def a_margin(IF):
-    """沪深两市融资余额（iFinD，上证指数 + 深证成指口径），逐日序列。"""
+    """A 股融资余额（亿元），逐日序列。
+    优先用 data/margin.json（东方财富全市场合计，shortmargin.py 生成）。iFinD 的 ths_margin_trading_balance_index
+    是指数「成分股」口径（深证成指只含 500 只），比全市场少约 5000 亿，只在 margin.json 缺失时备用。"""
+    try:
+        mj = json.load(open(MKT.parent / "margin.json", encoding="utf-8"))["market"]
+        tot = pd.Series(mj["fin_s"], index=mj["dates"], dtype=float).dropna().sort_index()
+        if len(tot) > 20:
+            cur = float(tot.iloc[-1])
+            print(f"  A股融资余额（margin.json 全市场）{len(tot)} 个交易日", flush=True)
+            return {"cur": r(cur, 0), "chg20": r(cur - tot.iloc[-21], 0) if len(tot) > 21 else None,
+                    "chg5": r(cur - tot.iloc[-6], 0) if len(tot) > 6 else None, "pct": pctile(tot.iloc[-500:], cur),
+                    "date": tot.index[-1], "dates": list(tot.index[-250:]), "values": [round(float(v), 0) for v in tot.iloc[-250:]]}
+    except Exception as e:  # noqa: BLE001
+        print(f"  margin.json 读取失败，改用 iFinD：{str(e)[:60]}", flush=True)
     p = MKT / "a_margin.csv"
     old = pd.read_csv(p) if p.exists() else pd.DataFrame(columns=["date", "code", "v"])
     today = datetime.now(HKT).date()

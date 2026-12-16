@@ -63,7 +63,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 | risk.html 恐慌与风险 | macro.json | 恐慌温度（中美各自指标三年分位的平均）、风险闸门（规则写在页面上）。VIX/VXN/MOVE/VXFXI/美元/人民币用 Yahoo；50ETF QVIX 用 akshare；信用利差用 FRED（API），取不到时用 IEF÷HYG 代理 |
-| macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、社融、中美国债收益率仍是东方财富（akshare），两融用 data/mkt/a_margin.csv。表格有“来源”列 |
+| macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、社融、中美国债收益率仍是东方财富（akshare），两融用 data/margin.json（东方财富全市场合计）。表格有“来源”列 |
 | ai.html AI 行业 | ai_industry.json、ai_capex_hist.json | Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
 
 **已知限制**：
@@ -75,6 +75,14 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - 港交所 ASHTMAIN.HTM（update.py 打分用的沽空）只在收盘后有内容；卖空页改用每日《市场报价》存档，含个股成交额，可回补约 2 个月。
 - 用户偏好：宏观数据先用官方网站，非官方源可改用同花顺 iFinD。iFinD 经济数据库接口 `edb_service` 用手册示例指标 ID 测试返回 errorcode -4318（2026-12-16），可能账号没开 EDB 接口权限；EDB 指标 ID 只能在超级命令「工具 → EDB 指标ID 查询」里查，没有搜索接口。
 - 统计局旧接口 easyquery.htm 对 GitHub 返回非 JSON，只能走 akshare 的新站接口（需要 akshare ≥ 1.20）。
+- **口径陷阱（2026-12-16 数据核对时发现并已修）**：
+  - iFinD `ths_margin_trading_balance_index` 是指数**成分股**口径（深证成指只含 500 只），不能当全市场融资余额；全市场一律用 margin.json。
+  - 申万一级成交额：iFinD 返回元，申万官网返回亿元，a_sw1.csv 里会混在一起；`market_ext.sw_amount_yi` 按量级逐行统一成亿元。
+  - CCASS 里中国结算有三个户口：A00003 沪港通、A00004 深港通才是港股通；A00005 是 H 股全流通（内资股东转 H 股），单列为"H股全流通"，不能算进港股通。
+  - 东方财富南向成交额（RPT_MUTUAL_DEAL_HISTORY）单位是港元，与港交所每日统计逐笔一致，页面写"亿港元"。
+  - 东方财富个股港股通持股会停更（如 0777 网龙停在 2026-03），modules.py 遇到停更改用港交所数据。
+  - 港股 7700–7799 是单只股票杠杆/反向产品，卖空排行要排除（`is_etp`）。
+- **核对方法**：本环境连不上东方财富、港交所等，独立信源核对放在分支上跑临时 workflow（push 触发，结果提交回分支；artifact 下载被代理拦截）。可用的独立源：腾讯行情 qt.gtimg.cn、港交所 data_tab_daily / mutualmarket_c.aspx?t=hk、上交所（akshare stock_margin_sse、fund_etf_scale_sse、stock_deal_daily_sse）、深交所 ETF 份额（fund_etf_scale_szse）、Nasdaq 目标价 API、财政部收益率、纽约联储 EFFR、Cboe VIX/VXN CSV、中债 bond_china_yield。
 - iFinD 已试过、取不到的数据：港股一致预期、港股市场宽度、港股通指标、基金前十大持仓的指标名。用户如果从"超级命令"里查到指标名，可以再试。
 
 ## 4. 前端约定
