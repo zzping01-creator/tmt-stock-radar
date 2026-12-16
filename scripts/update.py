@@ -917,6 +917,13 @@ def score_cross(raws, is_hk, cfg):
     fc, wts, sig = cfg["factors"], cfg["weights"], cfg["signal"]
     min_n = sig.get("min_n", 5)
     codes = list(raws)
+    # 覆盖券商太少时，一致预期常是一两家券商的数字，整个预期层不计分
+    min_an = sig.get("min_analysts", 5)
+    for c in codes:
+        if (raws[c].get("_n_analysts") or 0) < min_an:
+            for key in (fc.get("fundamental") or {}):
+                raws[c][key] = None
+            raws[c]["pe_fy1"] = None
     # 同板块 PE 中位数
     sec = {}
     for c in codes:
@@ -955,18 +962,33 @@ def score_cross(raws, is_hk, cfg):
                            "w": 0.0 if ref else float(scored[key].get("w", 1)), "kind": kind, "ref": ref})
             av = [(f["score"], f["w"]) for f in fs if f["score"] is not None and f["w"] > 0]
             ws = sum(w for _, w in av)
-            layers[lk] = {"name": lname, "score": round(sum(a * w for a, w in av) / ws, 1) if ws > 0 else None,
-                          "n": len(av), "factors": fs}
-        av = [(layers[k]["score"], wts[k]) for k in SCORE_LAYERS if layers[k]["score"] is not None]
-        base = sum(a * w for a, w in av) / sum(w for _, w in av) if av else None
+            tw = sum(f["w"] for f in fs if f["w"] > 0)
+            sc = sum(a * w for a, w in av) / ws if ws > 0 else None
+            cover = ws / tw if tw > 0 else 0
+            mc = sig.get("layer_min_cover", 0.5)
+            if sc is not None and lk in SCORE_LAYERS and cover < mc:
+                sc = 50 + (sc - 50) * cover / mc  # 可用因子太少，向中性收缩
+            layers[lk] = {"name": lname, "score": None if sc is None else round(sc, 1),
+                          "n": len(av), "cover": round(cover, 2), "factors": fs}
+        if all(layers[k]["score"] is None for k in SCORE_LAYERS):
+            base = None
+        else:
+            # 某层整层没有数据时按 50 分（中性）计，不再按其余层重新加权
+            base = sum((50 if layers[k]["score"] is None else layers[k]["score"]) * wts[k] for k in SCORE_LAYERS) / sum(wts[k] for k in SCORE_LAYERS)
         crowd = layers["crowd"]["score"]
-        adj = 0.0 if crowd is None else (50 - crowd) / 50 * sig.get("crowd_adj", 10)
+        if crowd is None:
+            adj = 0.0
+        elif crowd >= 50:
+            adj = (50 - crowd) / 50 * sig.get("crowd_adj", 10)
+        else:
+            adj = (50 - crowd) / 50 * sig.get("crowd_bonus", 5)
         comp = None if base is None else round(float(np.clip(base + adj, 0, 100)), 1)
         t, f = layers["technical"]["score"], layers["flow"]["score"]
-        if t is not None and f is not None:
-            y = (t * wts["technical"] + f * wts["flow"]) / (wts["technical"] + wts["flow"])
+        if t is None and f is None:
+            y = None
         else:
-            y = t if t is not None else f
+            t, f = (50 if t is None else t), (50 if f is None else f)
+            y = (t * wts["technical"] + f * wts["flow"]) / (wts["technical"] + wts["flow"])
         if comp is None:
             signal = "数据不足"
         elif comp >= sig["positive"]:
@@ -976,7 +998,7 @@ def score_cross(raws, is_hk, cfg):
         else:
             signal = "中性"
         out[c] = {"score": comp, "signal": signal, "layers": layers, "crowd": crowd, "crowd_adj": round(adj, 1),
-                  "x": layers["fundamental"]["score"], "y": None if y is None else round(y, 1)}
+                  "x": 50.0 if layers["fundamental"]["score"] is None else layers["fundamental"]["score"], "y": None if y is None else round(y, 1)}
     return out
 
 
@@ -1295,7 +1317,7 @@ def main():
             traw = technical_raw(px, bench)
             fraw = fundamental_raw(cons, cons_price, s.get("pe_5y_avg"), s["name"])
             flraw = flow_raw(s["hk_code"], sb_all, short_data, px, cons)
-            raw = {**traw, **fraw, **flraw, "_sector": s["sector"]}
+            raw = {**traw, **fraw, **flraw, "_sector": s["sector"], "_n_analysts": cons.get("n_analysts")}
             if s["code"] in crowd_mod:
                 raw["crowd_mod"] = crowd_mod[s["code"]]
         except Exception as e:  # noqa: BLE001
@@ -1320,7 +1342,10 @@ def main():
         gaps = []
         for lk, lname in LAYERS[:3]:
             if layers[lk]["score"] is None:
-                gaps.append(f"{lname}无可用数据，已按其余层重新加权")
+                if not (lk == "fundamental" and (cons.get("n_analysts") or 0) < cfg["signal"].get("min_analysts", 5)):
+                    gaps.append(f"{lname}无可用数据，按 50 分（中性）计")
+            elif layers[lk].get("cover", 1) < cfg["signal"].get("layer_min_cover", 0.5):
+                gaps.append(f"{lname}可用因子只占权重 {layers[lk]['cover'] * 100:.0f}%，层分已向 50 收缩")
         if s["hk_code"] and flraw.get("sb_series") is None:
             gaps.append("无港股通数据（可能不在港股通名单内）")
         if s["hk_code"] and flraw.get("short_series") is not None and len(flraw["short_series"]) < 60:
@@ -1329,8 +1354,8 @@ def main():
             gaps.append("纯美股，无港股通数据，资金面用空头数据")
         if cons.get("eps_fy1") is not None and cons["eps_fy1"] <= 0:
             gaps.append("下一财年预期仍亏损，PE 和利润增速不适用")
-        if cons.get("eps_fy1") and (cons.get("n_analysts") or 0) < 3:
-            gaps.append("覆盖券商不足 3 家，EPS 修正和上调广度不计分")
+        if (cons.get("n_analysts") or 0) < cfg["signal"].get("min_analysts", 5):
+            gaps.append(f"覆盖券商 {int(cons.get('n_analysts') or 0)} 家，不足 {cfg['signal'].get('min_analysts', 5)} 家，一致预期类因子全部不计分，预期层按 50 分")
         if not cons.get("eps_fy1") and not DEMO:
             gaps.append("Yahoo 无该股 EPS 一致预期，预期层只用到可得部分")
         if traw.get("ma_checks", 8) < 8:

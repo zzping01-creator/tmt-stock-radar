@@ -107,7 +107,7 @@
     }
 
     document.getElementById("summary").textContent=d.summary;
-    if(d.weights) document.getElementById("wts").textContent="预期 "+Math.round(d.weights.fundamental*100)+" · 市场确认 "+Math.round(d.weights.technical*100)+" · 资金面 "+Math.round(d.weights.flow*100)+" · 拥挤度 ±10";
+    if(d.weights) document.getElementById("wts").textContent="预期 "+Math.round(d.weights.fundamental*100)+" · 市场确认 "+Math.round(d.weights.technical*100)+" · 资金面 "+Math.round(d.weights.flow*100)+" · 拥挤度 −10 / +5";
 
     // KPI
     var k=d.kpi, K=document.getElementById("kpis");

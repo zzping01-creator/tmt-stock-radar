@@ -231,7 +231,7 @@
     var meta=document.getElementById("meta"); meta.innerHTML="";
     meta.appendChild(document.createTextNode("数据截至 "));
     meta.appendChild(el("b",null,d.as_of||"—"));
-    meta.appendChild(document.createTextNode("　｜　更新于 "+(d.updated_at||"—")+" HKT　｜　权重 预期 "+Math.round((w.fundamental||0)*100)+" · 市场确认 "+Math.round((w.technical||0)*100)+" · 资金面 "+Math.round((w.flow||0)*100)+"，拥挤度 ±"+(d.signal.crowd_adj||10)+" 分　｜　信号：≥"+d.signal.positive+" 积极，≤"+d.signal.cautious+" 谨慎"));
+    meta.appendChild(document.createTextNode("　｜　更新于 "+(d.updated_at||"—")+" HKT　｜　权重 预期 "+Math.round((w.fundamental||0)*100)+" · 市场确认 "+Math.round((w.technical||0)*100)+" · 资金面 "+Math.round((w.flow||0)*100)+"，拥挤度 −"+(d.signal.crowd_adj||10)+" / +"+(d.signal.crowd_bonus||5)+" 分　｜　信号：≥"+d.signal.positive+" 积极，≤"+d.signal.cautious+" 谨慎"));
     var b=document.getElementById("banners"); b.innerHTML="";
     if(d.demo) b.appendChild(el("div",{cls:"demo"},"演示数据：以下数字由程序随机生成，仅用于展示页面效果。第一次自动运行完成后会被真实数据替换。"));
     (d.warnings||[]).forEach(function(x){ b.appendChild(el("div",{cls:"warn"},x)); });
@@ -472,7 +472,7 @@
     t.appendChild(tb);
     var w=el("div",{cls:"tblwrap"}); w.appendChild(t); m.appendChild(w);
     var W=d.weights||{};
-    m.appendChild(el("div",{cls:"note"},"每个因子先换算成股票池内的排名百分位（0–100），层得分 = 可用因子按层内权重加权平均。综合分 = 预期 "+Math.round((W.fundamental||0)*100)+"% + 市场确认 "+Math.round((W.technical||0)*100)+"% + 资金面 "+Math.round((W.flow||0)*100)+"%（某层没有数据时按其余层重新加权），再按拥挤度调整：拥挤度 100 扣 "+(d.signal.crowd_adj||10)+" 分，0 加 "+(d.signal.crowd_adj||10)+" 分。业绩发布前 "+(d.signal.earnings_days||7)+" 天内（确定或预约日期）不给积极信号。权重依据「信号验证」的历史 IC，滞后、重复的技术指标只展示不计分。参数在 config.yaml 里调整。"));
+    m.appendChild(el("div",{cls:"note"},"每个因子先换算成股票池内的排名百分位（0–100），层得分 = 可用因子按层内权重加权平均。综合分 = 预期 "+Math.round((W.fundamental||0)*100)+"% + 市场确认 "+Math.round((W.technical||0)*100)+"% + 资金面 "+Math.round((W.flow||0)*100)+"%。某层整层没有数据按 50 分计；可用因子不到该层权重一半时，层分向 50 收缩。覆盖券商少于 "+(d.signal.min_analysts||5)+" 家时，一致预期类因子全部不计分。再按拥挤度调整：拥挤度 100 扣 "+(d.signal.crowd_adj||10)+" 分，0 加 "+(d.signal.crowd_bonus||5)+" 分。业绩发布前 "+(d.signal.earnings_days||7)+" 天内（确定或预约日期）不给积极信号。权重依据「信号验证」的历史 IC，滞后、重复的技术指标只展示不计分。参数在 config.yaml 里调整。"));
   }
 
   var rt=null;
