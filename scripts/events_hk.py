@@ -283,6 +283,12 @@ def main():
     cap = int(opt.get("pdf_per_run", 150))
     new_rows, fails = [], 0
     for hk, a in todo[:cap]:
+        if DEBUG and a["link"].endswith("_c.pdf"):  # 调试：英文版
+            re_ = get(a["link"].replace("_c.pdf", ".pdf"), timeout=60)
+            if re_:
+                from pypdf import PdfReader
+                tx = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(re_.content)).pages)
+                (DEBUG / f"en_{a['id']}.txt").write_text(tx[:12000], encoding="utf-8")
         r = get(a["link"], timeout=60)
         if not r:
             fails += 1

@@ -203,7 +203,7 @@ earnings_calendar:
 # 自选股里有 hk_code 的都跟踪。backfill_days：第一次运行往回取多少天公告；pdf_per_run：每次最多解析多少份回购报表 PDF
 hk_events:
   backfill_days: 180
-  pdf_per_run: 60
+  pdf_per_run: 25
 
 # ---------- 7. 半导体景气（ai.html）：台湾上市 / 上柜公司月营收 ----------
 # market：L = 上市（证交所），O = 上柜（柜买中心）。每月 10 日前公布上月营收
