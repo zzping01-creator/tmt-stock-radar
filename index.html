@@ -18,7 +18,7 @@
 
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
-      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴综合分，纵轴拥挤度（越往上越不拥挤）；分界线为股票池中位数；点的颜色 = 预期分（红高、绿低、灰无覆盖）；悬停看数值和事件，点一个点看个股</span></div>
+      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴综合分，纵轴拥挤度（越往上越不拥挤）；分界线为股票池中位数；点的颜色 = 预期分（红高、绿低、灰无覆盖）；黑圈 = 拥挤度 ≥70；悬停看数值和事件，点一个点看个股</span></div>
       <div id="quad"></div>
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
@@ -76,7 +76,7 @@
     // 2026-12-16 用户选定：横轴综合分 × 纵轴拥挤度（回测里唯一在不同门槛、前后半年都赚钱的组合）；预期层作颜色
     var pts=L.stocks.map(function(s){ var fs=s.layers.fundamental.score, ev=(s.events||[]).map(function(e){return e.title;});
       var fc=Z.isNum(fs)?Z.heatColor(fs,20,50,80):null;
-      return {x:s.score, y:s.crowd, label:s.name, id:s.code, fill:fc?"rgb("+fc.join(",")+")":"#bbb",
+      return {x:s.score, y:s.crowd, label:s.name, id:s.code, fill:fc?"rgb("+fc.join(",")+")":"#bbb", stroke:(Z.isNum(s.crowd)&&s.crowd>=70)?"#1a1a1a":null,
         note:s.signal+" · 预期分 "+(Z.isNum(fs)?Z.f(fs,0):"—（覆盖不足）")+" · 市场确认 "+Z.f(s.layers.technical.score,0)+" · 资金面 "+Z.f(s.layers.flow.score,0)+(ev.length?" · 事件："+ev.join("；"):"")}; });
     var xm=med(pts.map(function(p){return p.x;})), ym=med(pts.map(function(p){return p.y;}));
     // 坐标范围按实际分数收紧到整 10，避免 0–100 固定范围时左侧大片空白；中位数分界线始终在图内
