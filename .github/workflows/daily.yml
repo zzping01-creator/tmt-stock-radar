@@ -23,8 +23,9 @@ permissions:
   pages: write
   id-token: write
 
+# 同花顺 iFinD 按设备计数，所有调用 iFinD 的 workflow 共用一个排队组（ifind），不并发
 concurrency:
-  group: daily-update
+  group: ifind
   cancel-in-progress: false
 
 jobs:
@@ -64,6 +65,8 @@ jobs:
 
       - name: Fetch data and score
         if: steps.mode.outputs.full == '1'
+        env:
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/update.py
 
       - name: Build modules

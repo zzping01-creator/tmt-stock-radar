@@ -301,6 +301,27 @@ def build_southbound(cfg, latest):
 # ============================================================
 # 2. 预期修正榜
 # ============================================================
+def ifd_cols(rec):
+    """iFinD 一致预期 → 修正榜列。覆盖不足 3 家时修正不显示（与打分规则一致）。"""
+    rec = rec or {}
+    if not rec:
+        return {}
+    n = num(rec.get("n_analysts"))
+    ok = (n or 0) >= 3
+
+    def rv(new_k, old_k):
+        new, old = num(rec.get(new_k)), num(rec.get(old_k))
+        if not ok or new is None or old in (None, 0):
+            return None
+        return r1((new - old) / abs(old) * 100)
+
+    e1, e0 = num(rec.get("eps_fy1")), num(rec.get("eps_fy0"))
+    return {"ifd_n": int(n) if n else None, "ifd_7d": rv("eps_fy1", "eps_fy1_7d"), "ifd_30d": rv("eps_fy1", "eps_fy1_30d"),
+            "ifd_90d": rv("eps_fy1", "eps_fy1_90d"), "ifd_fy0_30d": rv("eps_fy0", "eps_fy0_30d"),
+            "ifd_eps_growth": r1((e1 / e0 - 1) * 100) if e1 is not None and e0 and e0 > 0 else None,
+            "ifd_rev_growth": r1(rec.get("rev_growth_fy1")), "ifd_loss": e1 is not None and e1 <= 0}
+
+
 def build_revisions(cfg, latest):
     print("== 预期修正模块")
     det = load_json("consensus_detail.json", {}) or {}
@@ -354,6 +375,7 @@ def build_revisions(cfg, latest):
             "rec": r1(d.get("rec_mean"), 2),
             "loss": (num(d.get("eps_fy1")) or 0) <= 0 and d.get("eps_fy1") is not None,
             "score": st.get("score"), "signal": st.get("signal"),
+            **ifd_cols(d.get("ifind")),
         })
     up_n = sum(1 for r in rows if (r["fy1_30d"] or 0) > 0.5)
     dn_n = sum(1 for r in rows if (r["fy1_30d"] or 0) < -0.5)
@@ -369,7 +391,15 @@ def build_revisions(cfg, latest):
     days = 0
     if not hist.empty:
         days = hist["date"].nunique()
-    out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "rows": rows,
+    # A 股科技：iFinD 一致预期（config earnings_calendar.a_tech）
+    ifd_all = (load_json("consensus_ifind.json", {}) or {}).get("items") or {}
+    a_rows = []
+    for a in (cfg.get("earnings_calendar") or {}).get("a_tech") or []:
+        rec = ifd_all.get(a["code"])
+        if rec:
+            a_rows.append({"name": a.get("name") or rec.get("name"), "code": a["code"], "sub": a.get("sub"), **ifd_cols(rec)})
+    out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "rows": rows, "a_rows": a_rows,
+           "ifind_fy": (next(iter(ifd_all.values()), {}) or {}).get("fy1"),
            "summary": {"up": up_n, "down": dn_n, "flat": len(rows) - up_n - dn_n, "n": len(rows)},
            "sectors": sectors, "history_days": days}
     write_json("revisions.json", out)

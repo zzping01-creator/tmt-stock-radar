@@ -372,6 +372,48 @@ def get_consensus(code):
     return out
 
 
+def load_ifind_consensus(stocks, cfg):
+    """iFinD 一致预期：只取一手港股（cons_code 是 .HK）和 config earnings_calendar.a_tech 的 A 股，一天取一次。
+    打分暂时仍用 Yahoo（经调整口径），iFinD 值并排展示、写进因子存档，攒够历史后比较 IC 再决定。"""
+    p = DATA / "consensus_ifind.json"
+    today_s = datetime.now(HKT).strftime("%Y-%m-%d")
+    try:
+        cache = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        cache = {}
+    if cache.get("date") == today_s and cache.get("items") and os.environ.get("FORCE_CONSENSUS") != "1":
+        print(f"  iFinD 一致预期：今天已缓存 {len(cache['items'])} 只")
+        return cache["items"]
+    try:
+        import ifind
+        import consensus_ifind
+    except Exception as e:  # noqa: BLE001
+        warn(f"iFinD 模块导入失败：{e}")
+        return cache.get("items") or {}
+    if not ifind.enabled():
+        print("  未配置 IFIND_REFRESH_TOKEN，跳过 iFinD 一致预期")
+        return cache.get("items") or {}
+    a_list = (cfg.get("earnings_calendar") or {}).get("a_tech") or []
+    codes = [s["code"] for s in stocks if s["cons_code"].endswith(".HK")] + [a["code"] for a in a_list]
+    try:
+        items = consensus_ifind.fetch(codes)
+    except Exception as e:  # noqa: BLE001
+        warn(f"iFinD 一致预期获取失败：{str(e)[:80]}，沿用上次数据")
+        return cache.get("items") or {}
+    names = {s["code"]: s["name"] for s in stocks}
+    names.update({a["code"]: a.get("name") for a in a_list})
+    subs = {a["code"]: a.get("sub") for a in a_list}
+    for c, rec in items.items():
+        rec["name"] = names.get(c)
+        if c in subs:
+            rec["sub"] = subs[c]
+    print(f"  iFinD 一致预期：{len(items)}/{len(codes)} 只有数据，调用 {ifind.STATS['calls']} 次")
+    if items:
+        p.write_text(json.dumps({"date": today_s, "items": items}, ensure_ascii=False), encoding="utf-8")
+        return items
+    return cache.get("items") or {}
+
+
 def get_fx(px_ccy, fin_ccy):
     """把股价换成财报货币（Yahoo 港股的 EPS 预期通常是人民币）。"""
     if not px_ccy or not fin_ccy or px_ccy == fin_ccy:
@@ -1177,6 +1219,12 @@ def main():
             c["fx"] = fx_cache[key]
             cons_all[s["code"]] = c
             print(f"  {s['cons_code']}: EPS FY1={c.get('eps_fy1')} TP={c.get('tp_mean')} {key}")
+        print("== 一致预期（iFinD，港股 / A 股科技）")
+        ifd = load_ifind_consensus(stocks, cfg)
+        for s in stocks:
+            rec = ifd.get(s["code"])
+            if rec and s["cons_code"].endswith(".HK"):
+                cons_all[s["code"]]["ifind"] = rec
         print("== 港股通持股")
         frames = []
         for s in stocks:
@@ -1347,6 +1395,13 @@ def main():
         for key in ("pe_fy1", "boll"):
             v = raw.get(key)
             fr[key] = None if v is None else round(float(v), 4)
+        # iFinD 一致预期修正（只存档不计分，之后和 Yahoo 版比 IC）
+        ic = cons.get("ifind") or {}
+        for k, old in (("ifd_eps_rev_30d", "eps_fy1_30d"), ("ifd_eps_rev_90d", "eps_fy1_90d")):
+            e1, e0 = ic.get("eps_fy1"), ic.get(old)
+            fr[k] = round((e1 - e0) / abs(e0) * 100, 4) if e1 is not None and e0 not in (None, 0) and (ic.get("n_analysts") or 0) >= 3 else None
+        fr["ifd_n"] = ic.get("n_analysts")
+        fr["ifd_rev_growth"] = round(ic["rev_growth_fy1"], 4) if ic.get("rev_growth_fy1") is not None else None
         fac_rows.append(fr)
 
     # 一致预期明细（预期修正模块、催化剂日历使用）
