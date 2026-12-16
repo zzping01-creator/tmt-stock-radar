@@ -1,0 +1,624 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" >
+<HTML>
+	<HEAD>
+		<title>Hong Kong Exchanges and Clearing Limited</title>
+		<LINK href="../css/Styles.css" type="text/css" rel="stylesheet">
+		<meta name="GENERATOR" Content="Microsoft Visual Studio 7.0">
+		<meta name="CODE_LANGUAGE" Content="C#">
+		<meta name="vs_defaultClientScript" content="JavaScript">
+		<meta name="vs_targetSchema" content="http://schemas.microsoft.com/intellisense/ie5">
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
+	
+
+	</HEAD>
+	<body MS_POSITIONING="GridLayout">
+
+		<a name="TOP"></a>
+		<form method="post" action="./NSStdCode.aspx?ft=DA&amp;lang=ZH&amp;hideBanner=1" id="NSStdCode">
+<div class="aspNetHidden">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+</div>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="CA6DFB7D" />
+</div>
+             
+			<TABLE id="Table1" cellSpacing="0" cellPadding="0" width="100%" border="0">
+				<TR>
+					<TD class="title" colSpan="2">
+						<span id="lblTitle"><IMG src='images/titleZH.gif'></span></TD>
+				</TR>
+				<TR>
+					<TD colspan="2"><IMG id="IMG1" alt="" src="images/titLine.jpg" align="left"></TD>
+				</TR>
+				<TR>
+					<TD class="section" colSpan="2">
+						<span id="lblSearch">代號一覽表</span></TD>
+				</TR>
+				<TR>
+					<TD class="section" align="right" colSpan="2"><a href="javascript:void(0);" onclick="javascript:window.open((window.location.href).substring(0,(window.location.href).lastIndexOf('.aspx'))+'print'+(window.location.href).substring((window.location.href).lastIndexOf('.aspx')+0,(window.location.href).length))"><IMG alt="" border="0" src="images/butPrintpfZH.gif"></a></TD>
+				</TR>
+				<TR>
+					<td width="5">&nbsp;</td>
+                    <td>
+                        <table cellspacing="0" cellpadding="3" width="100%" border="1" bordercolor="#cccccc">
+                            <tr>
+								<td class="boldtxt">代號</td>
+								<td class="boldtxt">說明</td>
+							</tr>
+                            
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="110"></a>110</td>
+                                        <td width="95%" class="txt">你持有權益的股份的數目有所上升，原因是：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1101"></a>1101</td>
+                                        <td width="95%" class="txt">你買入了股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1102"></a>1102</td>
+                                        <td width="95%" class="txt">你獲給予股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1103"></a>1103</td>
+                                        <td width="95%" class="txt">你成為股本衍生工具的持有人，或沽出或發行股本衍生工具，並因而具有以下的權利或責任（選擇一項）：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="11031"></a>11031</td>
+                                        <td width="95%" class="txt">你有權購入相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="11032"></a>11032</td>
+                                        <td width="95%" class="txt">你有責任購入相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="11033"></a>11033</td>
+                                        <td width="95%" class="txt">如相關股份價格高於某個水平，你有權向另一人收取款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="11034"></a>11034</td>
+                                        <td width="95%" class="txt">如相關股份價格低於某個水平，你有責任向另一人支付款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="11035"></a>11035</td>
+                                        <td width="95%" class="txt">你具有上文11031至11034所提述的包含於合約或文書內的任何權利或責任</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1104"></a>1104</td>
+                                        <td width="95%" class="txt">你取得了股份的保證權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1105"></a>1105</td>
+                                        <td width="95%" class="txt">你繼承了股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1106"></a>1106</td>
+                                        <td width="95%" class="txt">你成為了持有股份權益的信託的受益人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1108"></a>1108</td>
+                                        <td width="95%" class="txt">你的配偶不再是上市法團的董事或最高行政人員</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1109"></a>1109</td>
+                                        <td width="95%" class="txt">你就互相交換涉及相同的相關股份的文書，訂立協議</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1110"></a>1110</td>
+                                        <td width="95%" class="txt">你根據先舊後新配售，以承配人身分獲配售股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1111"></a>1111</td>
+                                        <td width="95%" class="txt">你根據先舊後新配售向承配人配售股份因而減少你的股份權益後，獲發行新股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1112"></a>1112</td>
+                                        <td width="95%" class="txt">你成為某個一致行動集團成員，或該一致行動集團某個成員取得了更多股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1113"></a>1113</td>
+                                        <td width="95%" class="txt">任何其他事件（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="120"></a>120</td>
+                                        <td width="95%" class="txt">你持有權益的股份的數目有所下降，原因是：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1201"></a>1201</td>
+                                        <td width="95%" class="txt">你完成出售股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1202"></a>1202</td>
+                                        <td width="95%" class="txt">你將股份餽贈他人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1203"></a>1203</td>
+                                        <td width="95%" class="txt">你交付了根據股本衍生工具須交付的股份或款額</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1204"></a>1204</td>
+                                        <td width="95%" class="txt">令你具有以下權利或責任的股本衍生工具未有行使便已到期或被註銷（選擇一項）：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="12041"></a>12041</td>
+                                        <td width="95%" class="txt">你有權購入相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="12042"></a>12042</td>
+                                        <td width="95%" class="txt">你有責任購入相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="12043"></a>12043</td>
+                                        <td width="95%" class="txt">如相關股份價格高於某個水平，你有權向另一人收取款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="12044"></a>12044</td>
+                                        <td width="95%" class="txt">如相關股份價格低於某個水平，你有責任向另一人支付款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="12045"></a>12045</td>
+                                        <td width="95%" class="txt">你具有上文12041至12044所提述的包含於合約或文書內的任何權利或責任</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1205"></a>1205</td>
+                                        <td width="95%" class="txt">你不再持有股份的保證權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1206"></a>1206</td>
+                                        <td width="95%" class="txt">你沒有接納或已出售供股的權利</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1207"></a>1207</td>
+                                        <td width="95%" class="txt">你的配偶成為上市法團的董事或最高行政人員</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1208"></a>1208</td>
+                                        <td width="95%" class="txt">你就互相交換涉及相同的相關股份的文書，訂立協議</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1209"></a>1209</td>
+                                        <td width="95%" class="txt">你根據先舊後新配售向承配人配售股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1210"></a>1210</td>
+                                        <td width="95%" class="txt">在先舊後新配售中發行了新股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1211"></a>1211</td>
+                                        <td width="95%" class="txt">你不再是某個一致行動集團成員，或該一致行動集團某個成員處置了部分股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1213"></a>1213</td>
+                                        <td width="95%" class="txt">任何其他事件（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="130"></a>130</td>
+                                        <td width="95%" class="txt">你的股份權益的性質有所改變，原因是：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1301"></a>1301</td>
+                                        <td width="95%" class="txt">股份已交付給你，及你先前並無就購入有關股份作出具報</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1302"></a>1302</td>
+                                        <td width="95%" class="txt">你已就出售你持有權益的股份訂立協議</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1303"></a>1303</td>
+                                        <td width="95%" class="txt">你已行使股本衍生工具下的股份的權利</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1304"></a>1304</td>
+                                        <td width="95%" class="txt">在股本衍生工具下的股份的權利已針對你而行使</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1305"></a>1305</td>
+                                        <td width="95%" class="txt">你已向合資格借出人以外的人提供股份權益作為保證</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1306"></a>1306</td>
+                                        <td width="95%" class="txt">你向合資格借出人以外的人提供作為保證的股份權益已獲解除</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1307"></a>1307</td>
+                                        <td width="95%" class="txt">你已採取步驟以執行股份的保證權益或持有作為保證的有關股份的權利，及你不是合資格借出人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1308"></a>1308</td>
+                                        <td width="95%" class="txt">有關方面已採取步驟以針對你執行股份的保證權益或持有作為保證的股份的權利</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1309"></a>1309</td>
+                                        <td width="95%" class="txt">你是遺囑的受益人，及遺囑執行人已將股份轉移給你</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1310"></a>1310</td>
+                                        <td width="95%" class="txt">你是信託的受益人，及受託人已將股份轉移給你</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1311"></a>1311</td>
+                                        <td width="95%" class="txt">你已向同意借入股份的人交付股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1312"></a>1312</td>
+                                        <td width="95%" class="txt">你借出的股份已交還給你</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1313"></a>1313</td>
+                                        <td width="95%" class="txt">你已根據證券借貸協議借出股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1314"></a>1314</td>
+                                        <td width="95%" class="txt">你已收回某證券借貸協議下的股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1315"></a>1315</td>
+                                        <td width="95%" class="txt">你已就你繼續持有的股份作出信託聲明</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1316"></a>1316</td>
+                                        <td width="95%" class="txt">任何其他事件（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="140"></a>140</td>
+                                        <td width="95%" class="txt">你變為持有股份的淡倉，或你持有淡倉的股份的數目有所上升，原因是：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1401"></a>1401</td>
+                                        <td width="95%" class="txt">你成為股本衍生工具的持有人，或沽出或發行股本衍生工具，並因而具有以下的權利或責任（選擇一項）：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="14011"></a>14011</td>
+                                        <td width="95%" class="txt">你有權要求另一人提取相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="14012"></a>14012</td>
+                                        <td width="95%" class="txt">你有責任交付相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="14013"></a>14013</td>
+                                        <td width="95%" class="txt">如相關股份價格低於某個水平，你有權向另一人收取款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="14014"></a>14014</td>
+                                        <td width="95%" class="txt">如相關股份價格高於某個水平，你有責任向另一人支付款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="14015"></a>14015</td>
+                                        <td width="95%" class="txt">你具有上文14011至14014所提述的包含於合約或文書內的任何權利或責任</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1402"></a>1402</td>
+                                        <td width="95%" class="txt">你已根據證券借貸協議借入股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1403"></a>1403</td>
+                                        <td width="95%" class="txt">任何其他事件（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="150"></a>150</td>
+                                        <td width="95%" class="txt">你不再持有股份的淡倉，或你持有淡倉的股份的數目有所下降，原因是：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1501"></a>1501</td>
+                                        <td width="95%" class="txt">令你具有以下權利或責任的股本衍生工具未有行使便已到期或被註銷（選擇一項）：</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="15011"></a>15011</td>
+                                        <td width="95%" class="txt">你有權要求另一人提取相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="15012"></a>15012</td>
+                                        <td width="95%" class="txt">你有責任交付相關股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="15013"></a>15013</td>
+                                        <td width="95%" class="txt">如相關股份價格低於某個水平，你有權向另一人收取款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="15014"></a>15014</td>
+                                        <td width="95%" class="txt">如相關股份價格高於某個水平，你有責任向另一人支付款項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="15015"></a>15015</td>
+                                        <td width="95%" class="txt">你具有上文15011至15014所提述的包含於合約或文書內的任何權利或責任</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1502"></a>1502</td>
+                                        <td width="95%" class="txt">你已交還某證券借貸協議下的股份</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1503"></a>1503</td>
+                                        <td width="95%" class="txt">任何其他事件（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="170"></a>170</td>
+                                        <td width="95%" class="txt">雜項</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1701"></a>1701</td>
+                                        <td width="95%" class="txt">有關法團上市，或該上市法團某類股份上市</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1702"></a>1702</td>
+                                        <td width="95%" class="txt">為移除舊資料而將通知送交存檔（如你選擇此代號，你必須在補充資料方格註明舊資料及指明載有新資料的方格）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1705"></a>1705</td>
+                                        <td width="95%" class="txt">因你成為上市法團的董事或最高行政人員而將通知送交存檔</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1706"></a>1706</td>
+                                        <td width="95%" class="txt">因你不再是上市法團的董事或最高行政人員而將通知送交存檔</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1710"></a>1710</td>
+                                        <td width="95%" class="txt">自願披露（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="1711"></a>1711</td>
+                                        <td width="95%" class="txt">其他（你必須在補充資料方格簡述有關事件）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2101"></a>2101</td>
+                                        <td width="95%" class="txt">實益擁有人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2102"></a>2102</td>
+                                        <td width="95%" class="txt">投資經理</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2103"></a>2103</td>
+                                        <td width="95%" class="txt">與另一人共同持有權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2104"></a>2104</td>
+                                        <td width="95%" class="txt">代理人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2105"></a>2105</td>
+                                        <td width="95%" class="txt">包銷商</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2106"></a>2106</td>
+                                        <td width="95%" class="txt">持有股份的保證權益的人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2201"></a>2201</td>
+                                        <td width="95%" class="txt">你所控制的法團的權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2202"></a>2202</td>
+                                        <td width="95%" class="txt">你的配偶的權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2203"></a>2203</td>
+                                        <td width="95%" class="txt">你未滿18歲的子女的權益</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2301"></a>2301</td>
+                                        <td width="95%" class="txt">受託人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2302"></a>2302</td>
+                                        <td width="95%" class="txt">保管人（獲豁免保管人權益除外）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2303"></a>2303</td>
+                                        <td width="95%" class="txt">存放人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2304"></a>2304</td>
+                                        <td width="95%" class="txt">遺囑執行人或遺產管理人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2305"></a>2305</td>
+                                        <td width="95%" class="txt">信託受益人（酌情權益除外）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2306"></a>2306</td>
+                                        <td width="95%" class="txt">另一人的代名人（被動受託人除外）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2307"></a>2307</td>
+                                        <td width="95%" class="txt">可影響受託人如何行使其酌情權的酌情信託成立人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2401"></a>2401</td>
+                                        <td width="95%" class="txt">屬第317(1)(a)條所述的買入股份協議一方的一致行動人士</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2402"></a>2402</td>
+                                        <td width="95%" class="txt">屬第317(1)(b)條所述的作出貸款或提供保證以買入股份的人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="2501"></a>2501</td>
+                                        <td width="95%" class="txt">其他（你必須在補充資料方格簡述有關身分）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="3101"></a>3101</td>
+                                        <td width="95%" class="txt">現金</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="3102"></a>3102</td>
+                                        <td width="95%" class="txt">現金以外的資產</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="3103"></a>3103</td>
+                                        <td width="95%" class="txt">交還股份／債權證的權利</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="3104"></a>3104</td>
+                                        <td width="95%" class="txt">服務</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4101"></a>4101</td>
+                                        <td width="95%" class="txt">上市衍生工具 - 以實物交收</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4102"></a>4102</td>
+                                        <td width="95%" class="txt">上市衍生工具 - 以現金交收</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4103"></a>4103</td>
+                                        <td width="95%" class="txt">上市衍生工具 - 可轉換文書</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4104"></a>4104</td>
+                                        <td width="95%" class="txt">上市衍生工具 - 其他（你必須在補充資料方格簡述衍生工具類別）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4105"></a>4105</td>
+                                        <td width="95%" class="txt">非上市衍生工具 - 以實物交收</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4106"></a>4106</td>
+                                        <td width="95%" class="txt">非上市衍生工具 - 以現金交收</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4107"></a>4107</td>
+                                        <td width="95%" class="txt">非上市衍生工具 - 可轉換文書</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="4108"></a>4108</td>
+                                        <td width="95%" class="txt">非上市衍生工具 - 其他（你必須在補充資料方格簡述衍生工具類別）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="5101"></a>5101</td>
+                                        <td width="95%" class="txt">信託的受託人</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="5102"></a>5102</td>
+                                        <td width="95%" class="txt">信託受益人（酌情權益除外）</td>
+                                    </tr>
+                                
+                                    <tr valign="top">
+                                        <td width="5%" class="txt"><a name="5103"></a>5103</td>
+                                        <td width="95%" class="txt">可影響受託人如何行使其酌情權的酌情信託成立人</td>
+                                    </tr>
+                                
+                        </table>
+                    </td>
+				</TR>
+				<TR>
+					<TD colspan="2">&nbsp;</TD>
+				</TR>
+			</TABLE>
+		</form>
+
+	<script type="text/javascript" nonce="0dd85656aae664482fd1f43766f4a4ab" src="/HDzetMzOcQ2iKe2tiRac/QJ9hh81z9ubu/dBJ3bS14Ag/WQ05/PD5Xcjh9AQ?v=cf69abdb-4b8e-ddee-b8c0-4377f2dd172f" defer></script></body>
+</HTML>
+
