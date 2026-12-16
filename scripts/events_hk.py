@@ -117,9 +117,9 @@ def stock_ids():
     return {x["c"]: x["i"] for x in r.json()} if r else {}
 
 
-def fetch_ann(sid, d0):
+def fetch_ann(sid, d0, lang="zh"):
     u = (f"{HKEX}/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK&stockId={sid}"
-         f"&documentType=-1&fromDate={d0:%Y%m%d}&toDate={TODAY:%Y%m%d}&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=1000&lang=zh")
+         f"&documentType=-1&fromDate={d0:%Y%m%d}&toDate={TODAY:%Y%m%d}&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=1000&lang={lang}")
     r = get(u)
     if not r:
         return None
@@ -137,6 +137,53 @@ def clean(t):
 
 
 # ============================================================ 回购（翌日披露报表 PDF）
+EN_MON = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                                       "October", "November", "December"], 1)}
+
+
+def en_date(s):
+    m = re.search(r"(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})", s)
+    if m:
+        return f"{m.group(3)}-{EN_MON[m.group(2)]:02d}-{int(m.group(1)):02d}"
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", s) or re.search(r"(\d{2})/(\d{2})/(\d{4})", s)
+    if m and len(m.group(1)) == 4:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    if m:
+        return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+    return None
+
+
+def parse_buyback_en(txt):
+    """英文版翌日披露报表的 A 部（Share buyback report）。"""
+    i = -1
+    for k in ("Share buyback report", "Share Buyback Report", "Repurchase report", "Share repurchase report", "A. Share"):
+        i = txt.find(k)
+        if i >= 0:
+            break
+    seg = txt[i:i + 8000] if i >= 0 else ""
+    for stop in ("B. Additional information", "B. Additional Information", "B. Other information"):
+        seg = seg.split(stop)[0]
+    rows = []
+    D = r"(\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}|\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})"
+    for m in re.finditer(D + r"[^\d]{0,60}?([\d,]{3,})\s*(?:shares)?\s*([A-Z]{3})?\s*([\d.,]+)\s*([A-Z]{3})?\s*([A-Z]{3})?\s*([\d.,]+)\s*([A-Z]{3})?\s*([A-Z]{3})?\s*([\d,]+\.?\d*)\s*([A-Z]{3})?", seg):
+        g = m.groups()
+        ccy = next((c for c in (g[10], g[8], g[2], g[4]) if c), "HKD")
+        rows.append({"date": en_date(g[0]), "shares": num(g[1]), "high": num(g[3]), "low": num(g[6]), "amount": num(g[9]), "ccy": ccy})
+    rows = [r for r in rows if r["date"] and r["shares"] and r["amount"] and r["amount"] > r["shares"] * 0.001]
+    if not rows:
+        mt = re.search(r"Total number of shares (?:bought back|repurchased|purchased)[^\d]{0,80}([\d,]+)", seg, re.I)
+        ma = re.search(r"Total (?:price|consideration|amount) paid[^\d]{0,80}?([A-Z]{3})?\s*([\d,]+\.?\d*)\s*([A-Z]{3})?", seg, re.I)
+        md = re.search(D, seg)
+        if mt and ma and md and num(mt.group(1)):
+            rows.append({"date": en_date(md.group(1)), "shares": num(mt.group(1)), "high": None, "low": None,
+                         "amount": num(ma.group(2)), "ccy": ma.group(3) or ma.group(1) or "HKD"})
+    ms = re.search(r"Number of issued shares \(excluding treasury shares\)[^\d]{0,80}([\d,]{6,})", txt, re.I)
+    mp = re.search(r"percentage of the number of issued shares[^%]{0,200}?([\d.]+)\s*%", txt, re.I)
+    if not rows and i >= 0 and re.search(r"Total number of shares (?:bought back|repurchased|purchased)[^\d]{0,80}[1-9]", seg, re.I):
+        rows = None
+    return rows, (num(ms.group(1)) if ms else None), (num(mp.group(1)) if mp else None)
+
+
 def parse_buyback(pdf_bytes):
     """返回 [{date, shares, high, low, amount, ccy}] 和公司已发行股份数。"""
     from pypdf import PdfReader
@@ -278,23 +325,43 @@ def main():
     bb = pd.read_csv(bp, dtype={"hk": str, "news_id": str}) if bp.exists() else pd.DataFrame(
         columns=["hk", "news_id", "date", "shares", "high", "low", "amount", "ccy", "issued", "mandate_pct"])
     done = set(bb["news_id"].astype(str))
-    todo = [(hk, a) for hk, lst in ann.items() for a in lst if a["type"] == "回购" and a["id"] not in done and a["ftype"].upper() == "PDF"]
+    # 中文版 PDF 多用嵌入字体、提取不出文字，回购改读英文版：另按英文查一次"翌日披露报表 - 股份购回"
+    en = load_json(MKT / "hk_bb_en.json", {})
+    for s in stocks:
+        hk = str(s["hk_code"]).zfill(5)
+        if hk not in ids:
+            continue
+        have = en.get(hk, [])
+        d0 = TODAY - timedelta(days=int(opt.get("backfill_days", 180)) if not have else 21)
+        rows = fetch_ann(ids[hk], d0, lang="en")
+        if rows is None:
+            continue
+        seen = {x["id"] for x in have}
+        for x in rows:
+            cat = clean(x.get("LONG_TEXT"))
+            if x["NEWS_ID"] in seen or "Next Day Disclosure" not in cat or not re.search(r"buy\s*-?\s*back|repurchase", cat, re.I):
+                continue
+            dt = datetime.strptime(x["DATE_TIME"], "%d/%m/%Y %H:%M")
+            have.append({"id": x["NEWS_ID"], "dt": dt.strftime("%Y-%m-%d %H:%M"), "link": HKEX + x["FILE_LINK"], "ftype": x.get("FILE_TYPE", ""),
+                         "lang": "en", "type": "回购"})
+        en[hk] = [a for a in have if a["dt"] >= (TODAY - timedelta(days=400)).isoformat()]
+        time.sleep(0.2)
+    write_json(MKT / "hk_bb_en.json", en)
+    todo = [(hk, a) for hk, lst in en.items() for a in lst if a["id"] not in done and a["ftype"].upper() == "PDF"]
     todo.sort(key=lambda x: x[1]["dt"], reverse=True)
     cap = int(opt.get("pdf_per_run", 150))
     new_rows, fails = [], 0
     for hk, a in todo[:cap]:
-        if DEBUG and a["link"].endswith("_c.pdf"):  # 调试：英文版
-            re_ = get(a["link"].replace("_c.pdf", ".pdf"), timeout=60)
-            if re_:
-                from pypdf import PdfReader
-                tx = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(re_.content)).pages)
-                (DEBUG / f"en_{a['id']}.txt").write_text(tx[:12000], encoding="utf-8")
         r = get(a["link"], timeout=60)
         if not r:
             fails += 1
             continue
         try:
-            rows, issued, mpct = parse_buyback(r.content)
+            from pypdf import PdfReader
+            txt = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages)
+            if DEBUG and len(list(DEBUG.glob("en_*"))) < 12:
+                (DEBUG / f"en_{a['id']}.txt").write_text(txt[:12000], encoding="utf-8")
+            rows, issued, mpct = parse_buyback_en(txt) if a.get("lang") == "en" else parse_buyback_text(txt)
         except Exception:  # noqa: BLE001
             fails += 1
             continue
