@@ -449,9 +449,8 @@ def nppa_parse(html):
     for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
         c = cells(tr)
         if len(c) >= 7 and c[0].isdigit():
-            # 序号 名称 申报类别 出版单位 运营单位 批复文号 出版物号 批准时间（申报类别是页面脚本填的，常为空）
-            off = 1 if len(c) >= 8 else 0
-            games.append({"name": c[1], "pub": c[2 + off], "op": c[3 + off], "no": c[4 + off], "date": c[-1]})
+            # 序号 名称 申报类别（页面脚本填写，抓到的是占位符）出版单位 运营单位 批复文号 出版物号 批准时间：从右往左取
+            games.append({"name": c[1], "pub": c[-5], "op": c[-4], "no": c[-3], "date": c[-1]})
     return games
 
 
@@ -470,21 +469,47 @@ def build_internet(cfg):
 
     # ---------- 版号 ----------
     cache = load_json(MKT / "nppa.json", {"domestic": {}, "import": {}})
+    cache.setdefault("import", {})
     n_new = 0
-    for kind in ("domestic", "import"):
-        links = nppa_month_links(kind, pages=3 if len(cache[kind]) < 12 else 1)
-        for ym, u, t in links:
-            if ym in cache[kind] and ym < (TODAY.replace(day=1) - timedelta(days=40)).strftime("%Y-%m"):
-                continue
-            r = get(u, timeout=60)
-            if not r:
-                continue
-            g = nppa_parse(r.text)
-            if g:
-                if ym not in cache[kind] or len(cache[kind][ym]) != len(g):
-                    n_new += 1
-                cache[kind][ym] = g
-            time.sleep(0.5)
+    # 国产：每月一页
+    for ym, u, t in nppa_month_links("domestic", pages=3 if len(cache["domestic"]) < 12 else 1):
+        if ym in cache["domestic"] and ym < (TODAY.replace(day=1) - timedelta(days=40)).strftime("%Y-%m"):
+            continue
+        r = get(u, timeout=60)
+        if not r:
+            continue
+        g = nppa_parse(r.text)
+        if g:
+            if ym not in cache["domestic"] or len(cache["domestic"][ym]) != len(g):
+                n_new += 1
+            cache["domestic"][ym] = g
+        time.sleep(0.5)
+    # 进口：每年一页，全年在同一页里陆续追加；按批准时间归到月份
+    r = get(NPPA["import"])
+    years = []
+    if r:
+        for a, t in re.findall(r'href="([^"]+\.html?)"[^>]*>\s*([^<]{4,60})', r.text):
+            m = re.match(r"(\d{4})年进口网络游戏审批信息", t.strip())
+            if m and int(m.group(1)) >= TODAY.year - 2:
+                years.append((int(m.group(1)), requests.compat.urljoin(NPPA["import"], a)))
+    done_years = set(cache.get("import_years", []))
+    for y, u in years:
+        if y in done_years and y < TODAY.year:
+            continue
+        rr = get(u, timeout=60)
+        if not rr:
+            continue
+        gs = nppa_parse(rr.text)
+        for ym in [k for k in cache["import"] if k.startswith(str(y))]:
+            del cache["import"][ym]
+        for g in gs:
+            m = re.match(r"(\d{4})年(\d{1,2})月", g["date"])
+            if m:
+                cache["import"].setdefault(f"{m.group(1)}-{int(m.group(2)):02d}", []).append(g)
+        done_years.add(y)
+        n_new += 1
+        time.sleep(0.5)
+    cache["import_years"] = sorted(done_years)
     (MKT / "nppa.json").write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
     months = sorted(set(cache["domestic"]) | set(cache["import"]))[-36:]
     print(f"  版号：国产 {len(cache['domestic'])} 个月、进口 {len(cache['import'])} 个月，本次更新 {n_new} 个月，最新 {months[-1] if months else '-'}", flush=True)
@@ -668,8 +693,10 @@ def bea_dates():
         elif "International Trade in Goods and Services" in t:
             name = "美国贸易差额"
         if name:
-            per = re.search(r"(\w+ \d{4}|\d\w{2} Quarter \d{4})", t)
-            ev.append({"date": d.isoformat(), "title": name + (f"（{per.group(1)}）" if per else ""), "region": "美国", "src": "BEA",
+            per = re.search(r"(\d)\w{2} Quarter (\d{4})", t)
+            pm = re.search(r"(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})", t)
+            tag = f"{per.group(2)} 年 Q{per.group(1)}" if per else (f"{pm.group(2)} 年 {MONTHS[pm.group(1)]} 月" if pm else "")
+            ev.append({"date": d.isoformat(), "title": name + (f"（{tag}）" if tag else ""), "region": "美国", "src": "BEA",
                        "confidence": "确定", "time": "北京时间 21:30"})
     return ev
 

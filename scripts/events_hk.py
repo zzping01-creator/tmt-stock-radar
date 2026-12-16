@@ -33,6 +33,7 @@ MKT = DATA / "mkt"
 HKT = timezone(timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0 Safari/537.36"}
 HKEX = "https://www1.hkexnews.hk"
+FX_HKD = {"HKD": 1.0, "USD": 7.8, "RMB": 1.08, "CNY": 1.08}  # 回购金额统一折成港元（美元按联系汇率，人民币取近似值）
 DI = "https://di.hkex.com.hk/di/"
 WARN = []
 TODAY = datetime.now(HKT).date()
@@ -126,6 +127,11 @@ def fetch_ann(sid, d0):
     return json.loads(res) if res and res != "null" else []
 
 
+def text_of(html):
+    html = re.sub(r"<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html))).strip()
+
+
 def clean(t):
     return re.sub(r"\s+", " ", unescape(re.sub(r"<br\s*/?>", " / ", t or ""))).strip()
 
@@ -154,9 +160,9 @@ def parse_buyback_text(txt):
         if mt and ma and md:
             rows.append({"date": f"{md.group(1)}-{int(md.group(2)):02d}-{int(md.group(3)):02d}", "shares": num(mt.group(1)),
                          "high": None, "low": None, "amount": num(ma.group(1)), "ccy": ma.group(2)})
+    if not rows and DEBUG:
+        (DEBUG / f"bb_{abs(hash(txt)) % 10**8}.txt").write_text(txt[:8000], encoding="utf-8")
     if not rows and i >= 0 and re.search(r"合共購回股份總數\s*[1-9]", seg):
-        if DEBUG:
-            (DEBUG / f"bb_{abs(hash(seg)) % 10**8}.txt").write_text(seg, encoding="utf-8")
         rows = None
     ms = re.search(r"截至本日已發行股份數目（不包括庫存股份）\s*([\d,]+)\s*股", txt)
     mp = re.search(r"佔購回授權的決議獲通過當日的已發行股份（不包括庫存股份）數目的百分比\s*([\d.]+)\s*%", txt)
@@ -181,8 +187,9 @@ def di_code_map():
         if not r:
             continue
         r.encoding = "utf-8"
-        for code, desc in re.findall(r"<td[^>]*>\s*(\d{4})\s*</td>\s*<td[^>]*>(.*?)</td>", r.text, re.S):
-            out.setdefault(code, clean(re.sub("<[^>]+>", " ", desc))[:80])
+        t = text_of(r.text)
+        for code, desc in re.findall(r"(?<!\d)(\d{4}) (你[^0-9]{2,80}?)(?= \d{3,5} | *$)", t):
+            out.setdefault(code, desc.strip().rstrip("：:")[:60])
     if len(out) > 20:
         write_json(p, out)
         return out
@@ -334,6 +341,7 @@ def main():
                 pass
     bbv = bb[bb["shares"].fillna(0) > 0].copy()
     bbv["date"] = bbv["date"].astype(str)
+    bbv["amt_hkd"] = bbv["amount"] * bbv["ccy"].map(lambda c: FX_HKD.get(str(c).upper(), 1.0))
     out_stocks, daily = [], {}
     for s in stocks:
         hk = str(s["hk_code"]).zfill(5)
@@ -341,7 +349,7 @@ def main():
 
         def win(n):
             x = b[b["date"] >= (TODAY - timedelta(days=n)).isoformat()]
-            return x["amount"].sum(), x["shares"].sum(), x["date"].nunique()
+            return x["amt_hkd"].sum(), x["shares"].sum(), x["date"].nunique()
         a5, s5, d5 = win(7)
         a30, s30, d30 = win(30)
         a90, s90, d90 = win(90)
@@ -359,14 +367,15 @@ def main():
             "bb_pct_90d": round(s90 / issued * 100, 3) if issued and s90 else None,
             "bb_mcap_30d": round(a30 / mcap * 100, 3) if mcap and a30 else None,
             "bb_last": b["date"].iloc[-1] if len(b) else None,
-            "bb_avg_px": round(a30 / s30, 2) if s30 else None, "px": px.get(s["code"]),
+            "bb_avg_px": round(b[b["date"] >= (TODAY - timedelta(days=30)).isoformat()]["amount"].sum() / s30, 2) if s30 else None,
+            "px": px.get(s["code"]),
             "mandate_pct": float(b["mandate_pct"].dropna().iloc[-1]) if b["mandate_pct"].notna().any() else None,
             "ins_n_90d": len(ins), "ins_buy_90d": sum(1 for x in ins if direction(x["code"]) in ("买入", "增持") and x["ls"] == "L"),
             "ins_sell_90d": sum(1 for x in ins if direction(x["code"]) == "卖出" and x["ls"] == "L"),
             "ann_30d": len(an)})
         for _, r in b[b["date"] >= (TODAY - timedelta(days=120)).isoformat()].iterrows():
             daily.setdefault(r["date"], {}).setdefault(s["name"], 0)
-            daily[r["date"]][s["name"]] += round(float(r["amount"]) / 1e8, 4)
+            daily[r["date"]][s["name"]] += round(float(r["amt_hkd"]) / 1e8, 4)
 
     di_rows = []
     for s in stocks:

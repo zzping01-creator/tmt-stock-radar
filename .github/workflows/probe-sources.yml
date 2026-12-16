@@ -20,7 +20,7 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           DEBUG_DIR: data/_debug
-        run: python scripts/industry.py internet semi
+        run: python scripts/industry.py internet macro
       - name: 港股公司事件
         env:
           PYTHONUNBUFFERED: "1"
