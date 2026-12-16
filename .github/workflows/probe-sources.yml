@@ -1,0 +1,24 @@
+name: 数据源探测（一次性）
+on:
+  push:
+    branches: [claude/project-thread-kg3q1m]
+    paths: ["scripts/probe_sources.py", ".github/workflows/probe-sources.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests akshare pandas
+      - run: python scripts/probe_sources.py
+      - name: 保存结果到分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f probe_out
+          git commit -q -m "probe: 结果" && git push origin HEAD:${{ github.ref_name }}
