@@ -308,6 +308,7 @@ def update_sfc(watch, univ):
                     return [{"code": x.code, "name": x.cn if isinstance(x.cn, str) else str(x.name).title(),
                              "industry": x.industry if isinstance(x.industry, str) else None,
                              "hkd": r(x.hkd / 1e8, 2), "chg_hkd": r(x.chg_hkd / 1e8, 2), "chg_sh": r(x.chg_sh, 1)} for x in df.itertuples()]
+                m = m[~m["code"].map(is_etp)]  # ETF 不进排行
                 big = m[m["hkd"] >= 1e8]
                 X = {"date": dates[-1], "prev": dates[-2],
                      "top": rows(m.sort_values("hkd", ascending=False).head(30)),
@@ -414,6 +415,13 @@ def em(report, filt="", sort="", sort_type=-1, columns="ALL", page_size=500, max
     return pd.DataFrame(out)
 
 
+GENERIC_CONCEPT = re.compile(
+    r"融资融券|基金|MSCI|沪股通|深股通|港股通|大盘|中盘|小盘|微盘|HS300|上证|深证|中证|创业板|科创|富时|标普|机构|百元股|"
+    r"预增|预减|预亏|预盈|扭亏|中报|年报|三季报|一季报|破净|低价|低市盈率|高送转|AH股|GDR|QFII|社保|养老金|证金|汇金|"
+    r"央企|国企|ST|次新|注册制|股权激励|股权转让|茅指数|宁组合|核心资产|红利|价值|成长|举牌|参股|分拆|并购|重组|"
+    r"昨日|最近|专精特新|北交所|同花顺|东方财富|长江三角|京津冀|粤港澳|成渝|西部|东北|一带一路|自贸区|雄安|稀缺资源|贬值受益|节能环保|风格|权重股|回购|市净率|股东户数|金股|增持|减持|高股息|破发|龙头股|白马")
+
+
 def yi(v, d=1):
     return r(v / 1e8, d) if v is not None and not pd.isna(v) else None
 
@@ -507,8 +515,8 @@ def build_margin(cfg):
                     if lab == "net20" and pv:
                         rec["chg20"] = r((fb / pv - 1) * 100, 1)
             rows.append(rec)
-        # 只保留融资余额 ≥ 50 亿元的概念，控制文件大小
-        out["concept"] = [x for x in rows if (x.get("fin") or 0) >= 50]
+        # 只保留融资余额 ≥ 50 亿元的主题概念；去掉指数成分、资金属性、财务特征一类的"概念"
+        out["concept"] = [x for x in rows if (x.get("fin") or 0) >= 50 and not GENERIC_CONCEPT.search(x["name"])]
         print(f"  概念板块两融：{len(rows)} 个（保留 {len(out['concept'])} 个）", flush=True)
     except Exception as e:  # noqa: BLE001
         warn(f"概念板块两融失败：{str(e)[:80]}")
