@@ -64,79 +64,37 @@ D365 = (today - timedelta(days=365)).isoformat()
 Y1, Y2 = str(today.year), str(today.year + 1)   # 2026 / 2027
 SAMPLE = "0700.HK,1024.HK,3690.HK,300308.SZ,688256.SH,BABA.N"
 
-p(f"# iFinD 一致预期探测 {D0}")
-p("== 1. 年度一致预期（已知指标名，参数 [年份, 截止日]）")
-KNOWN = ["ths_fore_eps_mean_consensus_stock", "ths_fore_eps_median_consensus_stock", "ths_fore_eps_max_consensus_stock",
-         "ths_fore_eps_min_consensus_stock", "ths_fore_eps_sd_consensus_stock", "ths_eps_fore_org_num_consensus_stock",
-         "ths_fore_np_mean_consensus_stock", "ths_fore_np_median_consensus_stock",
-         "ths_fore_mob_income_mean_consensus_stock", "ths_fore_mobi_median_consensus_stock"]
-for ind in KNOWN:
-    for y in (Y1, Y2):
-        p(f"  {ind} [{y},{D0}]:", bd(SAMPLE, ind, [y, D0]))
-
-p("== 2. 参数格式（日期无横线 / 只给年份）")
-for par in ([Y2, D0.replace("-", "")], [Y2], [Y2, ""]):
-    p(f"  ths_fore_eps_mean_consensus_stock {par}:", bd(SAMPLE, "ths_fore_eps_mean_consensus_stock", par))
-
-p("== 3. 历史时点（30 / 90 / 365 天前）")
-for d in (D30, D90, D365):
-    for ind in ("ths_fore_eps_mean_consensus_stock", "ths_fore_np_mean_consensus_stock", "ths_eps_fore_org_num_consensus_stock"):
-        p(f"  {ind} [{Y2},{d}]:", bd(SAMPLE, ind, [Y2, d]))
-a, _ = bd_raw(SAMPLE, "ths_fore_eps_mean_consensus_stock", [Y2, D0])
-b, _ = bd_raw(SAMPLE, "ths_fore_eps_mean_consensus_stock", [Y2, D90])
-if a and b:
-    same = sum(1 for c in a if filled(a.get(c)) and filled(b.get(c)) and a[c] == b[c])
-    diff = sum(1 for c in a if filled(a.get(c)) and filled(b.get(c)) and a[c] != b[c])
-    p(f"  今天 vs 90 天前 EPS 均值：{diff} 只变化、{same} 只相同（只看是否变化，判断历史是否真实回溯）")
-
-p("== 4. 季度预测（猜参数）")
-for ind in ("ths_fore_eps_mean_consensus_stock", "ths_fore_np_mean_consensus_stock", "ths_fore_mob_income_mean_consensus_stock"):
-    for par in (["2027-03-31", D0], ["20270331", D0], ["2027Q1", D0], ["2027", D0, "1"], ["2027", D0, "Q1"], ["2026-12-31", D0]):
-        p(f"  {ind} {par}:", bd(SAMPLE, ind, par))
-for ind in ("ths_fore_eps_mean_consensus_q_stock", "ths_fore_sq_eps_mean_consensus_stock", "ths_sq_fore_eps_mean_consensus_stock",
-            "ths_fore_np_mean_consensus_q_stock", "ths_sq_fore_np_mean_consensus_stock", "ths_fore_quarter_np_mean_consensus_stock"):
-    p(f"  {ind} [2027-03-31,{D0}]:", bd(SAMPLE, ind, ["2027-03-31", D0]))
-
-p("== 5. 目标价、评级、上调下调家数（猜名字）")
-CAND = ["ths_target_price_mean_consensus_stock", "ths_fore_target_price_mean_consensus_stock", "ths_tp_mean_consensus_stock",
-        "ths_target_price_avg_consensus_stock", "ths_fore_tp_mean_consensus_stock", "ths_target_price_consensus_stock",
-        "ths_rating_mean_consensus_stock", "ths_fore_rating_mean_consensus_stock", "ths_rating_consensus_stock",
-        "ths_comprehensive_rating_consensus_stock", "ths_rating_num_consensus_stock", "ths_buy_rating_num_consensus_stock",
-        "ths_fore_eps_up_num_consensus_stock", "ths_eps_up_org_num_consensus_stock", "ths_fore_eps_down_num_consensus_stock",
-        "ths_fore_roe_mean_consensus_stock", "ths_fore_pe_mean_consensus_stock", "ths_fore_ebitda_mean_consensus_stock",
-        "ths_fore_ebit_mean_consensus_stock", "ths_fore_gross_profit_mean_consensus_stock", "ths_fore_op_mean_consensus_stock"]
-for ind in CAND:
-    for par in ([D0], [Y2, D0]):
-        p(f"  {ind} {par}:", bd(SAMPLE, ind, par))
-
-p("== 6. 自选股 + A 股科技覆盖（EPS 均值 / 家数 / 收入均值，下一财年）")
-cfg = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
-hk = [s["code"] for s in cfg["stocks"] if s["code"].endswith(".HK")]
-hk = [c.split(".")[0].zfill(4) + ".HK" for c in hk]
-a_codes = [s["code"] for s in (cfg.get("earnings_calendar") or {}).get("a_tech", [])]
-for label, codes in (("港股自选", hk), ("A 股科技", a_codes)):
-    for ind in ("ths_fore_eps_mean_consensus_stock", "ths_eps_fore_org_num_consensus_stock", "ths_fore_mob_income_mean_consensus_stock"):
-        res = []
-        for i in range(0, len(codes), 30):
-            vals, err = bd_raw(",".join(codes[i:i + 30]), ind, [Y2, D0])
-            res.append(err or f"{sum(1 for v in vals.values() if filled(v))}/{len(vals)}")
-        p(f"  {label}（{len(codes)} 只）{ind}:", "；".join(res))
-    vals, err = bd_raw(",".join(codes[:30]), "ths_eps_fore_org_num_consensus_stock", [Y2, D0])
-    if vals:
-        thin = [c for c, v in vals.items() if not filled(v) or (isinstance(v, (int, float)) and v < 3)]
-        p(f"  {label} 覆盖不足 3 家：{','.join(thin)}")
-
-p("== 7. 问财列名（只看列名，找季度 / 目标价 / 评级指标）")
-for qs, t in (("腾讯控股 一致预期每股收益 2027 一致预期目标价 一致预期评级", "hkstock"),
-              ("中际旭创 一致预期每股收益 2027 一致预期目标价 评级", "stock"),
-              ("腾讯控股 季度一致预期 营业收入 净利润", "hkstock")):
+p(f"# iFinD 一致预期探测（第五轮：港股 / 美股指标名、问财港股） {D0}")
+HK = "0700.HK,1024.HK,3690.HK,9988.HK,0772.HK"
+US = "BABA.N,PDD.O,NVDA.O"
+p("== 1. 港股 / 美股后缀变体")
+for base in ("ths_fore_eps_mean_consensus", "ths_eps_fore_org_num_consensus", "ths_fore_np_mean_consensus",
+             "ths_fore_mob_income_mean_consensus", "ths_fore_eps_mean", "ths_fore_np_mean"):
+    for suf, codes in (("_hks", HK), ("_hk", HK), ("_hkstock", HK), ("_us", US), ("_usstock", US), ("_stock", HK)):
+        for par in ([Y2, D0], [Y2]):
+            p(f"  {base}{suf} {par}:", bd(codes, base + suf, par))
+p("== 2. 问财港股 / 美股：一致预期列（只数有值个数）")
+for qs, t in (("腾讯控股 快手 美团 阅文集团 一致预期每股收益 2027 一致预期净利润 2027 预测机构家数", "hkstock"),
+              ("港股 恒生科技指数成分股 一致预期每股收益 2027", "hkstock"),
+              ("阿里巴巴 拼多多 一致预期每股收益 2027", "usstock"),
+              ("腾讯控股 一致预期目标价 一致预期评级 预测机构家数", "hkstock")):
     j = post("smart_stock_picking", {"searchstring": qs, "searchtype": t})
     if j.get("errorcode", 0) != 0:
         p(f"  {qs}（{t}）: 失败 {j.get('errorcode')} {str(j.get('errmsg'))[:40]}")
         continue
-    tbs = j.get("tables") or []
-    cols = list(((tbs[0] if tbs else {}).get("table") or {}).keys())
-    p(f"  {qs}（{t}）: 列 {cols[:20]}")
+    tb = ((j.get("tables") or [{}])[0].get("table") or {})
+    desc = [f"{k}:{sum(1 for x in (v if isinstance(v, list) else [v]) if filled(x))}/{len(v) if isinstance(v, list) else 1}" for k, v in tb.items()]
+    p(f"  {qs}（{t}）: " + "；".join(desc[:16]))
+p("== 3. A 股季度：报告期参数是否改变结果（只比是否相同）")
+A = "300308.SZ,688256.SH,601138.SH"
+for ind in ("ths_fore_np_mean_consensus_stock", "ths_fore_mob_income_mean_consensus_stock"):
+    y, _ = bd_raw(A, ind, ["2027", D0])
+    for par in (["2027-03-31", D0], ["2027Q1", D0], ["2027", D0, "1"]):
+        q, err = bd_raw(A, ind, par)
+        if err:
+            p(f"  {ind} {par}: {err}")
+        else:
+            p(f"  {ind} {par}: 与年度值相同 {sum(1 for c in q if q[c] == (y or {}).get(c))}/{len(q)}")
 
 Path("probe_out").mkdir(exist_ok=True)
 Path("probe_out/ifind_consensus.txt").write_text("\n".join(OUT) + "\n", encoding="utf-8")
