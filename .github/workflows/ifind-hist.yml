@@ -1,0 +1,31 @@
+name: iFinD 一致预期历史回补（一次性）
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/ifind_cons_hist.py"]
+# 同花顺 iFinD 按设备计数，所有调用 iFinD 的 workflow 共用一个排队组，不并发
+concurrency:
+  group: ifind
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  hist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml pandas
+      - name: 回补
+        env:
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
+        run: python scripts/ifind_cons_hist.py
+      - name: 结果提交回分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/mkt/ifind_cons_hist.csv && git commit -m "iFinD 一致预期历史回补" && git push origin HEAD:${GITHUB_REF_NAME} || true
