@@ -4,6 +4,10 @@ on:
   push:
     branches: ["claude/**"]
     paths: ["scripts/ifind_probe.py"]
+# 同花顺 iFinD 按设备计数，所有调用 iFinD 的 workflow 共用一个排队组，不并发
+concurrency:
+  group: ifind
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
