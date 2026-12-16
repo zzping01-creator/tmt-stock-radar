@@ -99,7 +99,8 @@ def _():
     res = {"zz_latest": sb["latest"], "zz_tail": sb["series"][-5:], "hkex": {}}
     for d in [x["date"] for x in sb["series"][-5:]]:
         r = get(f"https://www.hkex.com.hk/eng/csm/DailyStat/data_tab_daily_{d.replace('-', '')}e.js")
-        res["hkex"][d] = r.text[:6000] if r.status_code == 200 else f"HTTP {r.status_code}"
+        t = re.sub(r"\s+", " ", r.text)
+        res["hkex"][d] = {m.group(1): m.group(2)[:400] for m in re.finditer(r'"market": "(S[HZ]SE Southbound)".*?"tr": \[(.*?)\] \}', t)} if r.status_code == 200 else f"HTTP {r.status_code}"
     return res
 
 
@@ -113,12 +114,17 @@ def _():
         c = cc.get(s["hk_code"], {})
         out["zz"].append({"code": s["hk_code"], "name": s["name"], "date": s["date"], "sb_pct": s["pct"],
                           "ccass_sb_pct": ((c.get("cats") or {}).get("港股通") or {}).get("pct"), "ccass_date": c.get("date")})
-    for t in ["sh", "sz"]:
+    for t in ["hk"]:
         r = get(f"https://www3.hkexnews.hk/sdw/search/mutualmarket_c.aspx?t={t}")
         html = r.text
         dm = re.search(r"(\d{4}/\d{2}/\d{2})", html)
         rows = re.findall(r'<td[^>]*>\s*<div class="mobile-list-heading">[^<]*</div>\s*<div class="mobile-list-body">([^<]*)</div>', html)
-        out["hkex"][t] = {"date": dm.group(1) if dm else None, "cells": rows[:2000], "len": len(html)}
+        want = {z["code"] for z in out["zz"]}
+        keep = []
+        for i in range(0, len(rows) - 3, 4):
+            if rows[i].strip().zfill(5) in want:
+                keep.append(rows[i:i + 4])
+        out["hkex"][t] = {"date": dm.group(1) if dm else None, "rows": keep, "n": len(rows) // 4}
     return out
 
 
@@ -126,7 +132,7 @@ def _():
 @run("short_hkex")
 def _():
     hs = J("hk_short.json")
-    zz = {s["code"]: {"name": s["name"], "date": s["date"], "ss": s["ss"], "ratio": s["ratio"]} for s in hs["stocks"]}
+    zz = {s["code"]: {"name": s.get("name"), "date": s.get("date"), "ss": s.get("ss"), "ratio": s.get("ratio")} for s in hs["stocks"]}
     r = get("https://www.hkex.com.hk/eng/stat/smstat/ssturnover/ncms/ASHTMAIN.HTM")
     txt = r.text
     hd = txt[:3000]
@@ -136,7 +142,8 @@ def _():
         if m:
             picks[code] = m.group(0).strip()
     tot = re.findall(r".*(?:TOTAL|Total).*", txt)[:6]
-    return {"zz": zz, "zz_market": {k: hs["market"][k] for k in ["date", "ratio", "ss", "tv"]}, "head": hd, "rows": picks, "total": tot}
+    return {"zz": zz, "zz_market": {k: hs["market"].get(k) for k in ["date", "ratio", "ss", "tv"]}, "head": hd, "rows": picks, "total": tot,
+            "top_ratio": hs.get("top_ratio", {}).get("rows", [])[:5]}
 
 
 # ---------------------------------------------------------------- 6. 两融：上交所官方 vs margin.json（东方财富）
@@ -149,7 +156,7 @@ def _():
     d = mg["market"]["date"].replace("-", "")
     try:
         s = ak.stock_margin_sse(start_date=str(int(d) - 10), end_date=d)
-        res["sse_total"] = s.tail(5).astype(str).to_dict("records")
+        res["sse_total"] = s.head(5).astype(str).to_dict("records")
     except Exception as e:  # noqa: BLE001
         res["sse_total_err"] = str(e)[:200]
     for dt in sorted({t["date"].replace("-", "") for t in mg["tech"] if t["code"].endswith(".SH")}):
@@ -200,7 +207,7 @@ def _():
     res = {"zz_tail": list(zip(m["turnover"]["dates"][-5:], m["turnover"]["values"][-5:]))}
     for d in m["dates"][-3:]:
         try:
-            df = ak.stock_sse_deal_daily(date=d.replace("-", ""))
+            df = ak.stock_deal_daily_sse(date=d.replace("-", ""))
             res[f"sse_{d}"] = df.astype(str).to_dict("records")
         except Exception as e:  # noqa: BLE001
             res[f"sse_{d}_err"] = str(e)[:200]
