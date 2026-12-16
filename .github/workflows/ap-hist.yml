@@ -24,6 +24,7 @@ jobs:
         env:
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
           AP_HIST_MAX_POINTS: "40"
+          AP_HIST_ALL: "1"
         run: python scripts/ap_hist.py
       - name: 提交结果
         if: always()

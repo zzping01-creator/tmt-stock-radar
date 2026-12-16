@@ -142,7 +142,8 @@ def main():
         print("读不到研值余额，不运行")
         return
     used = 0.0
-    for code in SAMPLE:
+    sample = SAMPLE if os.environ.get("AP_HIST_ALL") != "1" else [s["code"] for s in cfg["stocks"]]
+    for code in sample:
         if code in old["stocks"] and os.environ.get("AP_HIST_FORCE") != "1":
             continue
         t0 = time.time()
