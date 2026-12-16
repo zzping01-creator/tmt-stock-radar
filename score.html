@@ -46,7 +46,8 @@
   .card-h .sc b{font-size:22px;color:var(--red)}
   .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--g1);margin:8px 0}
   .stats b{color:var(--ink)}
-  .grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);gap:12px;align-items:start}
+  .grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,0.9fr);gap:12px;align-items:start}
+  @media (max-width:1200px){.grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
   .ftbl{table-layout:fixed}
   .ftbl td.txt{white-space:normal;font-size:12px;line-height:1.3}
   .more-btn{font:inherit;font-size:12px;color:var(--red);background:none;border:none;padding:2px 0;cursor:pointer}
@@ -99,14 +100,14 @@
     <table id="rank">
       <thead><tr>
         <th>#</th><th class="l">股票</th><th class="l">综合分</th><th>信号</th>
-        <th>基本面</th><th>技术面</th><th>资金面</th><th>收盘</th><th>1日</th><th>20日</th><th class="l">主要依据</th>
+        <th>预期</th><th>市场确认</th><th>资金面</th><th>拥挤度</th><th>收盘</th><th>1日</th><th>20日</th><th class="l">主要依据</th>
       </tr></thead>
       <tbody></tbody>
     </table>
   </div>
   <div id="rank-more"></div>
 
-  <h2>因子强弱 <span style="font-size:12px;color:#777;font-weight:400">（22 个因子归成 8 类，每格 = 该类平均得分 0–100；颜色越深越极端，接近白色 = 中性）</span></h2>
+  <h2>因子强弱 <span style="font-size:12px;color:#777;font-weight:400">（计分因子归成 9 类，每格 = 该类在股票池里的平均排名百分位 0–100；颜色越深越极端，接近白色 = 中性）</span></h2>
   <div class="filters" id="fsw" style="margin:4px 0 8px"></div>
   <div id="fhm"></div>
 
@@ -125,8 +126,8 @@
   var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
   var tip=document.getElementById("tip");
   var DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
-  // 技术面默认显示的 5 个指标（其余照常参与计算，点"展开"可看）。想换哪几个，改这里的因子代码即可
-  var TECH_SHOW=["ma_align","weekly_trend","macd","vol_ratio","rs_60d"];
+  // 市场确认层默认显示计分的 5 项，其余为参考指标（不计分，点"展开"可看）
+  var TECH_SHOW=["rs_60d","mom_120_20","dist_high","low_vol","trend_state"];
 
   function el(tag, attrs, text){
     var e=document.createElement(tag);
@@ -230,7 +231,7 @@
     var meta=document.getElementById("meta"); meta.innerHTML="";
     meta.appendChild(document.createTextNode("数据截至 "));
     meta.appendChild(el("b",null,d.as_of||"—"));
-    meta.appendChild(document.createTextNode("　｜　更新于 "+(d.updated_at||"—")+" HKT　｜　权重 基本面 "+Math.round((w.fundamental||0)*100)+" · 技术面 "+Math.round((w.technical||0)*100)+" · 资金面 "+Math.round((w.flow||0)*100)+"　｜　信号：≥"+d.signal.positive+" 积极，≤"+d.signal.cautious+" 谨慎"));
+    meta.appendChild(document.createTextNode("　｜　更新于 "+(d.updated_at||"—")+" HKT　｜　权重 预期 "+Math.round((w.fundamental||0)*100)+" · 市场确认 "+Math.round((w.technical||0)*100)+" · 资金面 "+Math.round((w.flow||0)*100)+"，拥挤度 ±"+(d.signal.crowd_adj||10)+" 分　｜　信号：≥"+d.signal.positive+" 积极，≤"+d.signal.cautious+" 谨慎"));
     var b=document.getElementById("banners"); b.innerHTML="";
     if(d.demo) b.appendChild(el("div",{cls:"demo"},"演示数据：以下数字由程序随机生成，仅用于展示页面效果。第一次自动运行完成后会被真实数据替换。"));
     (d.warnings||[]).forEach(function(x){ b.appendChild(el("div",{cls:"warn"},x)); });
@@ -260,6 +261,7 @@
       tds.appendChild(bar); tr.appendChild(tds);
       var tdg=el("td"); tdg.appendChild(el("span",{cls:"sig "+sigCls(s.signal)},s.signal)); tr.appendChild(tdg);
       ["fundamental","technical","flow"].forEach(function(k){ var td=el("td"); td.appendChild(heat(s.layers[k].score)); tr.appendChild(td); });
+      var tdc=el("td",{cls:"num"},s.crowd===null||s.crowd===undefined?"—":Math.round(s.crowd)+(s.crowd>=70?" 拥挤":(s.crowd<=30?" 冷":""))); if(s.crowd>=70){ tdc.style.color=RED; tdc.style.fontWeight="700"; } tr.appendChild(tdc);
       tr.appendChild(el("td",{cls:"num"},f1(s.price,2)));
       tr.appendChild(el("td",{cls:"num "+(s.chg_1d>=0?"up":"dn")},pct(s.chg_1d)));
       tr.appendChild(el("td",{cls:"num "+(s.chg_20d>=0?"up":"dn")},pct(s.chg_20d)));
@@ -277,13 +279,13 @@
     renderMethod(d);
   }
 
-  // 因子强弱：22 个因子归为 8 类，按子行业或个股展示
-  var FGROUPS=[["预期修正",["eps_rev_30d","eps_rev_90d","rev_breadth"]],["估值",["tp_upside","pe_vs_5y"]],["成长",["growth_fy1"]],
-    ["趋势",["ma_align","weekly_trend"]],["相对强弱",["rs_20d","rs_60d"]],["动量/超买",["macd","divergence","kdj","rsi14","boll"]],
-    ["量价",["obv","vol_ratio","breakout","retrace"]],["南向资金",["sb_chg_5d","sb_chg_20d","short_trend"]]];
+  // 因子强弱：计分因子归为 9 类，按子行业或个股展示
+  var FGROUPS=[["预期修正",["eps_rev_30d","eps_rev_90d","rev_breadth"]],["成长",["eps_growth_fy1","growth_fy1"]],["估值",["pe_vs_5y","pe_vs_sector","tp_upside"]],
+    ["相对强弱",["rs_60d","mom_120_20"]],["位置",["dist_high"]],["低波动",["low_vol"]],["趋势",["trend_state"]],
+    ["南向资金",["sb_chg_5d","sb_chg_20d"]],["卖空",["sfc_chg_4w","short_trend","short_float","short_chg_1m"]]];
   var FMODE="sub", SUBMAP=null, FSUB=null, LASTSHOWN=[];
   function groupScores(s){
-    var all={}; ["fundamental","technical","flow"].forEach(function(k){ ((s.layers[k]||{}).factors||[]).forEach(function(f){ all[f.key]=f; }); });
+    var all={}; ["fundamental","technical","flow"].forEach(function(k){ ((s.layers[k]||{}).factors||[]).forEach(function(f){ if(!f.ref) all[f.key]=f; }); });
     return FGROUPS.map(function(g){ var sw=0, ws=0; g[1].forEach(function(k){ var f=all[k]; if(f&&f.score!==null&&f.score!==undefined){ var w=f.w||1; sw+=f.score*w; ws+=w; } }); return ws?sw/ws:null; });
   }
   function drawFactorMap(shown){
@@ -303,7 +305,7 @@
     }
     ZZ.heatmap(box, {rows:rows, rowNote:notes, cols:cols, data:data, lo:0, mid:50, hi:100, showVal:true, wrapHead:true, cellW:64,
       fmt:function(v){return ZZ.f(v,0);}, limit:FMODE==="sub"?0:10, legend:["0 弱","100 强"], corner:FMODE==="sub"?"子行业 · 只数 · 平均分":"股票 · 综合分",
-      tipFmt:function(ri,ci,v){ return "包含："+FGROUPS[ci][1].length+" 个因子<br>平均得分："+ZZ.f(v,0); },
+      tipFmt:function(ri,ci,v){ return "包含："+FGROUPS[ci][1].length+" 个因子（股票池排名百分位）<br>平均得分："+ZZ.f(v,0); },
       onClick:function(ri){ if(ids){ SEL=ids[ri]; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); } else { FMODE="stock"; FSUB=rows[ri]; drawFactorMap(); } }});
   }
 
@@ -325,12 +327,15 @@
     stat("一致目标价", s.tp_mean? f1(s.tp_mean,2)+" "+(s.cons_ccy||""):"—");
     stat("覆盖家数", s.n_analysts? String(Math.round(s.n_analysts)):"—");
     stat("下次业绩", s.next_earnings||"—");
+    stat("利润口径", s.eps_basis||"经调整");
+    stat("拥挤度", s.crowd===null||s.crowd===undefined?"—":Math.round(s.crowd)+"（综合分 "+(s.crowd_adj>=0?"+":"")+f1(s.crowd_adj)+"）");
+    if(s.events&&s.events.length) stat("事件", s.events.map(function(e){return e.title;}).join("；"));
     stat("基准", s.benchmark);
     c.appendChild(st);
 
     var g=el("div",{cls:"grid3"});
-    ["fundamental","technical","flow"].forEach(function(k){
-      var L=s.layers[k];
+    ["fundamental","technical","flow","crowd"].forEach(function(k){
+      var L=s.layers[k]; if(!L) return;
       var t=el("table",{cls:"ftbl"});
       var tech=(k==="technical");
       var th=el("tr"); var th1=el("th",{cls:"l"},L.name); th1.style.width=tech?"34%":"46%"; th.appendChild(th1);
@@ -349,16 +354,17 @@
         tr.appendChild(el("td",{cls:"l"},f.label));
         tr.appendChild(el("td",{cls:"num"+(f.kind==="direct"?" txt":"")+(f.score===null&&f.raw===null?" na":"")},f.raw_fmt));
         var td=el("td",{cls:"num"});
-        if(f.score===null){ td.textContent="—"; td.className="num na"; }
+        if(f.ref){ td.textContent="参考"; td.className="num na"; }
+        else if(f.score===null){ td.textContent="—"; td.className="num na"; }
         else { td.appendChild(document.createTextNode(Math.round(f.score))); var m=el("span",{cls:"mini"}); var ii=el("i"); ii.style.width=f.score+"%"; m.appendChild(ii); td.appendChild(m); }
         tr.appendChild(td); tb.appendChild(tr);
       });
       if(tech && hidden){
         var trm=el("tr"); var tdm=el("td",{colspan:"3",cls:"l"});
-        var bt=el("button",{cls:"more-btn"},SHOW_ALL_TECH?"收起 ▴":"展开其余 "+hidden+" 项指标 ▾（均已计入得分）");
+        var bt=el("button",{cls:"more-btn"},SHOW_ALL_TECH?"收起 ▴":"展开 "+hidden+" 项参考指标 ▾（不计分）");
         bt.addEventListener("click",function(e){ e.stopPropagation(); SHOW_ALL_TECH=!SHOW_ALL_TECH;
           tb.querySelectorAll("tr.more").forEach(function(r){ r.style.display=SHOW_ALL_TECH?"":"none"; });
-          bt.textContent=SHOW_ALL_TECH?"收起 ▴":"展开其余 "+hidden+" 项指标 ▾（均已计入得分）"; });
+          bt.textContent=SHOW_ALL_TECH?"收起 ▴":"展开 "+hidden+" 项参考指标 ▾（不计分）"; });
         tdm.appendChild(bt); trm.appendChild(tdm); tb.appendChild(trm);
       }
       t.appendChild(tb); g.appendChild(t);
@@ -424,49 +430,49 @@
   function renderMethod(d){
     var m=document.getElementById("method"); m.innerHTML="";
     var t=el("table",{cls:"method"});
-    var th=el("tr"); ["层","因子","层内权重","0 分","100 分","说明"].forEach(function(x,j){ th.appendChild(el("th",{cls:j===1||j===5?"l":""},x)); });
+    var th=el("tr"); ["层","因子","层内权重","方向","说明"].forEach(function(x,j){ th.appendChild(el("th",{cls:j===1||j===4?"l":""},x)); });
     var thead=el("thead"); thead.appendChild(th); t.appendChild(thead);
-    var names={fundamental:"基本面",technical:"技术面",flow:"资金面"};
+    var names={fundamental:"预期",technical:"市场确认",flow:"资金面",crowd:"拥挤度"};
     var notes={
       eps_rev_30d:"Yahoo 一致预期：下一财年 EPS 现值 vs 30 天前",
       eps_rev_90d:"下一财年 EPS 现值 vs 90 天前",
       rev_breadth:"近 30 天上调家数减下调家数，除以覆盖家数",
-      tp_upside:"一致目标价均值相对收盘价",
-      pe_vs_5y:"下一财年 PE（股价换算成财报货币）相对 config 中的 5 年均值，越低越好",
+      eps_growth_fy1:"下一财年 EPS 一致预期 ÷ 本财年 − 1。中概 ADR 的一致预期多为经调整口径，口径见个股卡片",
+      pe_vs_5y:"下一财年 PE 相对 config 中的 5 年均值",
+      pe_vs_sector:"下一财年 PE 相对同板块（互联网 / 电信 / AI 科技）中位数",
       growth_fy1:"下一财年收入一致预期增速",
-      ma_align:"8 项检查：收盘在 MA20/60/120/250 之上；MA20>MA60>MA120>MA250（多头排列）；MA60 上行。得分=满足比例",
-      weekly_trend:"道氏理论主要趋势：周线站上 30 周线、30 周线上行、近 13 周高点和低点均高于前 13 周。4 项各 25 分",
-      macd:"DIF>DEA（金叉）、DIF>0（零轴上）、柱体较 3 日前改善，各 1/3",
-      divergence:"近 15 日价格创新高但 DIF/RSI 未创新高=顶背离 15 分；价格新低而动能抬升=底背离 85 分；无背离 50 分",
-      kdj:"J>100 超买 20；J<0 超卖 60；近 5 日 MACD 与 KDJ 同时金叉 95；K>D 75；K<D 35",
-      boll:"%B 在 0.8–1.0（沿上轨）得分最高；跌出下轨最低；带宽处于一年最低 10% 时标注“收口”",
-      obv:"20 日 OBV 变化 / 20 日成交量，衡量量能是否站在上涨一方",
-      breakout:"近 5 日收盘突破此前 60 日最高：放量（>1.5 倍 20 日均量）90、缩量 70；跌破 60 日最低：放量 10、缩量 30；无事件不计分",
-      retrace:"近一年波段：上升波段回撤 ≤38% 为健康（75+），50% 为 60，跌破 2/3 降到 25 以下；下降波段反弹越高分越高",
-      rs_20d:"个股 20 日涨跌幅减基准（港股 3033.HK，中概美股 KWEB）",
-      rs_60d:"同上，60 日",
-      rsi14:"45–65 满分；>75 超买、<40 偏弱都扣分（震荡指标，层内权重 0.5）",
-      vol_ratio:"近 20 日上涨日成交量 / 下跌日成交量",
+      tp_upside:"一致目标价均值相对收盘价。目标价多跟随股价调整，权重很低",
+      rs_60d:"个股 60 日涨跌幅减基准（港股 3033.HK，中概美股 KWEB）",
+      mom_120_20:"120 日前到 20 日前的涨幅，剔除最近一个月（避开短期反转）",
+      dist_high:"收盘价相对近 52 周最高收盘价",
+      low_vol:"近 60 日日收益标准差（年化），越低越好",
+      trend_state:"均线系统、周线道氏趋势、60 日高低点突破、波段回撤四项规则分的平均（四项本身只作参考）",
       sb_chg_5d:"港股通持股占已发行股份比例的 5 日变化",
-      sb_chg_20d:"同上，20 日",
-      short_trend:"港交所沽空股数/成交股数，近 5 日均值减近 60 日均值，越低越好",
-      short_float:"Yahoo 沽空占流通股，越低越好"
+      sb_chg_20d:"同上，20 日。回测显示南向加仓后短期常跑输，所以同时计入拥挤度",
+      sfc_chg_4w:"证监会每周淡仓申报：最近一周相对 4 周前的淡仓股数变化，减少加分",
+      short_trend:"港交所每日卖空股数 / 成交股数，近 5 日均值减近 60 日均值；数据满 60 天后计分",
+      short_float:"Yahoo 沽空占流通股",
+      short_chg_1m:"Yahoo 空头股数较上月变化",
+      crowd_sb20:"港股通 20 日加仓幅度",
+      rsi14:"RSI(14)，越高越过热",
+      boll_pb:"布林 %B，越高越贴近上轨",
+      ret_5d:"近 5 日涨幅",
+      crowd_mod:"拥挤度页面的个股分：换手率、20 日涨幅、偏离 60 日线的历史分位"
     };
     var tb=el("tbody");
     d.factor_defs.forEach(function(f){
-      var tr=el("tr"); tr.style.cursor="default";
-      tr.appendChild(el("td",null,names[f.layer]));
+      var tr=el("tr"); tr.style.cursor="default"; if(f.ref) tr.style.color="#888";
+      tr.appendChild(el("td",null,names[f.layer]||f.layer));
       tr.appendChild(el("td",{cls:"l"},f.label));
-      tr.appendChild(el("td",{cls:"num"},f.layer==="technical"?String(f.w):"1"));
-      var rule=(f.kind==="direct"||f.key==="rsi14");
-      tr.appendChild(el("td",{cls:"num"},rule?"规则":(f.bad===null||f.bad===undefined?"—":f.bad)));
-      tr.appendChild(el("td",{cls:"num"},rule?"规则":(f.good===null||f.good===undefined?"—":f.good)));
-      var td=el("td",{cls:"l"},notes[f.key]||""); td.style.whiteSpace="normal"; tr.appendChild(td);
+      tr.appendChild(el("td",{cls:"num"},f.ref?"参考":String(f.w)));
+      tr.appendChild(el("td",{cls:"num"},f.ref?"—":(f.dir<0?"越低越好":"越高越好")));
+      var td=el("td",{cls:"l"},notes[f.key]||(f.ref?"只展示，不计分":"")); td.style.whiteSpace="normal"; tr.appendChild(td);
       tb.appendChild(tr);
     });
     t.appendChild(tb);
     var w=el("div",{cls:"tblwrap"}); w.appendChild(t); m.appendChild(w);
-    m.appendChild(el("div",{cls:"note"},"层得分 = 该层可用因子得分按层内权重加权平均（技术面按 Murphy“趋势为王”，均线和周线趋势权重 2，振荡指标 0.5）；综合分 = 三层按权重加权，某层没有数据时按其余层重新加权。参数在 config.yaml 里调整。"));
+    var W=d.weights||{};
+    m.appendChild(el("div",{cls:"note"},"每个因子先换算成股票池内的排名百分位（0–100），层得分 = 可用因子按层内权重加权平均。综合分 = 预期 "+Math.round((W.fundamental||0)*100)+"% + 市场确认 "+Math.round((W.technical||0)*100)+"% + 资金面 "+Math.round((W.flow||0)*100)+"%（某层没有数据时按其余层重新加权），再按拥挤度调整：拥挤度 100 扣 "+(d.signal.crowd_adj||10)+" 分，0 加 "+(d.signal.crowd_adj||10)+" 分。业绩发布前 "+(d.signal.earnings_days||7)+" 天内（确定或预约日期）不给积极信号。权重依据「信号验证」的历史 IC，滞后、重复的技术指标只展示不计分。参数在 config.yaml 里调整。"));
   }
 
   var rt=null;

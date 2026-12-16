@@ -647,6 +647,9 @@ def build_home(cfg, latest, sbm, rev, cal, ext=None):
         # 每只股票和它自己的上一个交易日比（港股、美股的最新交易日可能不同）
         for code, g in h.sort_values("date").groupby("code"):
             ic_days = max(ic_days, len(g))
+            # 2026-12-16 起换成新打分（scheme=v2），新旧分数不可比，只和同一方案的上一天比
+            if "scheme" in g:
+                g = g[g["scheme"].fillna("v1") == "v2"]
             if len(g) >= 2:
                 prev[code] = num(g["score"].iloc[-2])
     table, changes = [], []
@@ -728,7 +731,7 @@ def build_home(cfg, latest, sbm, rev, cal, ext=None):
                             "universe": {k: cr["universe"][k] for k in ("turn20", "pctile")}},
         "etf": ext.get("etf") and [{k: x.get(k) for k in ("code", "name", "market", "ccy", "flow1", "flow5", "ret5", "aum", "shares_days")}
                                    for x in ext["etf"]["rows"]],
-        "verify": ext.get("verify") and {"combo20": next((x["ic20"] for x in ext["verify"]["results"] if x["key"] == "combo"), None),
+        "verify": ext.get("verify") and {"combo20": next((x["ic20"] for x in ext["verify"]["results"] if x["key"] in ("new", "combo")), None),
                                          "live": ext["verify"].get("live"), "period": ext["verify"].get("period")},
         "ccass_n": len(cc["anomalies"]) if cc else None,
         "warnings": ((latest or {}).get("warnings") or []) + WARN,

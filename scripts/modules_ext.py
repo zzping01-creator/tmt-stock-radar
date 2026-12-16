@@ -559,6 +559,7 @@ def ic_stats(xs):
 
 
 def build_verify(cfg):
+    """新旧两套打分在历史数据上重算，比较 IC 和五分组。基本面（一致预期）没有历史，只比市场确认 + 资金面 + 拥挤度。"""
     print("== 信号验证")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import update as U  # 复用打分逻辑
@@ -568,16 +569,19 @@ def build_verify(cfg):
     benches = {b: load_prices(b) for b in set(s.get("benchmark") or "3033.HK" for s in stocks)}
     sbp = DATA / "southbound.csv"
     sb = pd.read_csv(sbp, dtype={"hk_code": str}) if sbp.exists() else pd.DataFrame()
+    if not sb.empty:
+        sb = sb[sb["src"] == "eastmoney"]
+    short_data = U.load_short_data()
     ref = prices.get("0700.HK")
     if ref is None or len(ref) < 200:
         warn("信号验证：行情历史不足")
         return None
     days = list(ref.index)
     samples = days[-230:-20:5]
-    fkeys = [k for k, l, *_ in U.FACTOR_DEFS if l in ("technical", "flow")]
     rec = []
     t0 = time.time()
     for d in samples:
+        raws, is_hk, fut_ret = {}, {}, {}
         for s in stocks:
             px = prices.get(s["code"])
             if px is None:
@@ -592,70 +596,96 @@ def build_verify(cfg):
                 traw = U.technical_raw(hist, bh)
             except Exception:  # noqa: BLE001
                 continue
-            raw = dict(traw)
             hk = str(s.get("hk_code") or "")
-            if hk and not sb.empty:
-                ss = sb[(sb["hk_code"] == hk) & (sb["src"] == "eastmoney")]
-                ss = ss[ss["date"] <= d.strftime("%Y-%m-%d")].sort_values("date")
-                pv = ss["pct"].astype(float).values
-                if len(pv) >= 6:
-                    raw["sb_chg_5d"] = float(pv[-1] - pv[-6])
-                if len(pv) >= 21:
-                    raw["sb_chg_20d"] = float(pv[-1] - pv[-21])
-            comp, sig, layers = U.score_stock(raw, cfg, bool(hk))
+            fl = U.flow_raw(hk, sb, short_data, hist, {}, asof=d) if hk else {}
+            raw = {**traw, **{k: v for k, v in fl.items() if not k.endswith("_series")}, "_sector": s.get("sector")}
+            raws[s["code"]], is_hk[s["code"]] = raw, bool(hk)
             c0 = float(hist["close"].iloc[-1])
-            row = {"date": d, "code": s["code"],
-                   "r5": float(fut["close"].iloc[4] / c0 - 1) * 100, "r20": float(fut["close"].iloc[19] / c0 - 1) * 100,
-                   "technical": layers["technical"]["score"], "flow": layers["flow"]["score"]}
-            tf = [x for x in (row["technical"], row["flow"]) if x is not None]
-            w = cfg["weights"]
-            if row["technical"] is not None and row["flow"] is not None:
-                row["combo"] = (row["technical"] * w["technical"] + row["flow"] * w["flow"]) / (w["technical"] + w["flow"])
-            else:
-                row["combo"] = tf[0] if tf else None
-            for L in layers.values():
-                for f in L["factors"]:
-                    row["f_" + f["key"]] = f["score"]
+            fut_ret[s["code"]] = (float(fut["close"].iloc[4] / c0 - 1) * 100, float(fut["close"].iloc[19] / c0 - 1) * 100)
+        if len(raws) < 10:
+            continue
+        sc = U.score_cross(raws, is_hk, cfg)
+        for code, r in sc.items():
+            raw = raws[code]
+            _, old_combo, old_l = U.score_stock_legacy(raw, is_hk[code])
+            row = {"date": d, "code": code, "r5": fut_ret[code][0], "r20": fut_ret[code][1],
+                   "new": r["score"], "y": r["y"], "technical": r["layers"]["technical"]["score"],
+                   "flow": r["layers"]["flow"]["score"], "crowd": r["crowd"], "old": old_combo}
+            for lk in ("technical", "flow", "crowd"):
+                for f in r["layers"][lk]["factors"]:
+                    # 计分因子用百分位分；参考项用原始值（规则类为规则分）
+                    row["f_" + f["key"]] = f["raw"] if f.get("ref") else f["score"]
             rec.append(row)
     print(f"  回测样本 {len(rec)} 条，用时 {time.time() - t0:.0f} 秒")
     if not rec:
         return None
     R = pd.DataFrame(rec)
-    labels = {k: lab for k, l, lab, *_ in U.FACTOR_DEFS}
-    keys = [("combo", "技术面 + 资金面合成", "合成"), ("technical", "技术面层得分", "层"), ("flow", "资金面层得分", "层")] + \
-           [("f_" + k, labels[k], "因子") for k in fkeys]
-    res = []
-    ic_series = {}
-    for key, lab, kind in keys:
-        if key not in R:
-            continue
-        ic5, ic20, ds = [], [], []
+    for h in ("r5", "r20"):
+        R["rel" + h[1:]] = R[h] - R.groupby("date")[h].transform("mean")
+    dates = sorted(R["date"].unique())
+    half = set(dates[: len(dates) // 2])
+    nonov = set(dates[::4])
+
+    def ic_of(key, h, sub=None):
+        xs = []
         for d, g in R.groupby("date"):
-            # 截面去掉当日平均收益（相对收益）
-            ic5.append(spearman(g[key], g["r5"] - g["r5"].mean()))
-            ic20.append(spearman(g[key], g["r20"] - g["r20"].mean()))
-            ds.append(d.strftime("%Y-%m-%d"))
-        st5, st20 = ic_stats(ic5), ic_stats(ic20)
-        res.append({"key": key, "label": lab, "kind": kind, "ic5": st5, "ic20": st20})
-        ic_series[key] = {"label": lab, "kind": kind, "dates": ds, "values": [None if v is None else round(v, 3) for v in ic20]}
-    # 合成得分五分组：未来 20 日相对收益
-    q = []
-    for d, g in R.dropna(subset=["combo"]).groupby("date"):
-        if len(g) < 10:
+            if sub is not None and d not in sub:
+                continue
+            xs.append(spearman(g[key], g[h]))
+        return xs
+
+    fl = {k: (lab, lay) for k, lay, lab, *_ in U.FACTOR_DEFS}
+    keys = [("new", "新方案：市场确认 + 资金面 + 拥挤度调整", "合成"), ("old", "旧方案：技术面 + 资金面", "合成"),
+            ("y", "新方案象限纵轴（不含拥挤度）", "层"), ("technical", "市场确认层", "层"), ("flow", "资金面层", "层"),
+            ("crowd", "拥挤度（越高越拥挤）", "层")]
+    for lk in ("technical", "flow", "crowd"):
+        for k, (lab, lay) in fl.items():
+            if lay == lk and "f_" + k in R:
+                is_ref = k not in (cfg["factors"].get(lk) or {})
+                keys.append(("f_" + k, lab, "参考项" if is_ref else {"technical": "市场确认", "flow": "资金面", "crowd": "拥挤度"}[lk]))
+    res, ic_series = [], {}
+    for key, lab, kind in keys:
+        if key not in R or R[key].notna().sum() < 50:
             continue
-        g = g.copy()
-        g["rel"] = g["r20"] - g["r20"].mean()
-        g["q"] = pd.qcut(g["combo"].rank(method="first"), 5, labels=[1, 2, 3, 4, 5])
-        q.append(g.groupby("q", observed=False)["rel"].mean())
-    quint = None
-    if q:
+        ic20 = ic_of(key, "rel20")
+        h1 = ic_stats(ic_of(key, "rel20", half))
+        h2 = ic_stats(ic_of(key, "rel20", set(dates) - half))
+        res.append({"key": key, "label": lab, "kind": kind, "ic5": ic_stats(ic_of(key, "rel5")), "ic20": ic_stats(ic20),
+                    "ic20_nonoverlap": ic_stats(ic_of(key, "rel20", nonov)),
+                    "h1": h1 and h1["mean"], "h2": h2 and h2["mean"]})
+        ic_series[key] = {"label": lab, "kind": kind, "dates": [pd.Timestamp(d).strftime("%Y-%m-%d") for d in dates],
+                          "values": [None if v is None else round(v, 3) for v in ic20]}
+
+    def quint(key):
+        q, ls = [], []
+        for d, g in R.dropna(subset=[key]).groupby("date"):
+            if len(g) < 10:
+                continue
+            g = g.copy()
+            g["q"] = pd.qcut(g[key].rank(method="first"), 5, labels=[1, 2, 3, 4, 5])
+            m = g.groupby("q", observed=False)["rel20"].mean()
+            q.append(m)
+            if d in nonov:
+                ls.append({"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "ls": float(m[5] - m[1])})
+        if not q:
+            return None
         Q = pd.concat(q, axis=1).mean(axis=1)
-        quint = [{"q": int(k), "rel20": round(float(v), 2)} for k, v in Q.items()]
+        cum, path = 1.0, []
+        for x in ls:
+            cum *= 1 + x["ls"] / 100
+            path.append({"date": x["date"], "cum": round((cum - 1) * 100, 2)})
+        return {"q": [{"q": int(k), "rel20": round(float(v), 2)} for k, v in Q.items()],
+                "ls_cum": path, "ls_hit": round(float(np.mean([x["ls"] > 0 for x in ls])) * 100) if ls else None}
+
+    quints = {"new": quint("new"), "old": quint("old")}
+    quint_old_fmt = quints["new"]["q"] if quints["new"] else None
     # 实盘：每日存档的综合分（含基本面）与之后 5 日收益
     live = None
     hp = DATA / "scores_history.csv"
     if hp.exists():
         H = pd.read_csv(hp)
+        if "scheme" in H:
+            H = H[H["scheme"].fillna("v1") == "v2"]  # 只评估新方案的实盘分数
         H["date"] = pd.to_datetime(H["date"])
         ics = []
         for d, g in H.groupby("date"):
@@ -673,8 +703,10 @@ def build_verify(cfg):
                 ics.append(spearman(g["score"], g["r5"] - g["r5"].mean()))
         live = {"days": int(H["date"].nunique()), "ic5": ic_stats(ics), "n_eval": len([x for x in ics if x is not None])}
     out = {"generated_at": now_str(), "period": [samples[0].strftime("%Y-%m-%d"), samples[-1].strftime("%Y-%m-%d")],
-           "n_dates": len(samples), "n_obs": len(R), "results": res, "ic_series": ic_series, "quintiles": quint, "live": live,
-           "note": "历史回测只覆盖技术面和资金面（港股通）因子；基本面因子没有可回溯的一致预期历史，靠实盘存档逐日积累。"}
+           "n_dates": len(dates), "n_obs": len(R), "results": res, "ic_series": ic_series, "quintiles": quint_old_fmt,
+           "quints": quints, "live": live,
+           "note": "历史回测只覆盖市场确认、资金面和拥挤度；预期层（一致预期）没有可回溯的历史，靠每日因子存档（factors_history.csv）逐日积累，约两三个月后可测。"
+                   "新方案用截面百分位，旧方案用固定区间线性打分。"}
     write_json("verify.json", out)
     return out
 

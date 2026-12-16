@@ -13,6 +13,7 @@
 # hk_code        : 港股 5 位代码，抓港股通和沽空用；纯美股留空 ""
 # benchmark      : 相对强弱的基准：3033.HK（恒生科技 ETF）、2800.HK（盈富基金）、KWEB（中概互联网 ETF）
 # pe_5y_avg      : 5 年平均 PE（来自 Coverage Tracker 的 Historical Valuation），没有就写 null
+# eps_basis      : 一致预期 EPS 口径，adjusted（经调整，默认）或 gaap（报表口径）；只用于页面标注
 stocks:
   # ---- 互联网 ----
   - {code: "0700.HK", name: "腾讯控股", sub: "社交与游戏", sector: "互联网", hk_code: "00700", benchmark: "3033.HK", pe_5y_avg: 17.9}
@@ -70,47 +71,53 @@ stocks:
 events:
   # - {date: "2027-01-15", title: "腾讯 年度游戏发布会", type: "other", stock: "腾讯控股"}
 
-# ---------- 2. 三层权重（加起来等于 1） ----------
+# ---------- 2. 打分（2026-12 重新设计） ----------
+# 每个因子先换算成股票池内的排名百分位（0–100，dir: 1 越高越好，-1 越低越好），再按 w 在层内加权。
+# 综合分 = 预期 × 0.45 + 市场确认 × 0.35 + 资金面 × 0.20（某层没数据时按其余层重新加权），
+#          再按拥挤度调整：拥挤度 100 → 扣 crowd_adj 分，0 → 加 crowd_adj 分。
+# 首页象限：横轴 = 预期分；纵轴 = 市场确认与资金面按 0.35 : 0.20 合成；分界线 = 股票池中位数。
+# 权重依据"信号验证"的 IC（2026-12-16 回测）；滞后、重复的技术指标只展示不计分（ref 列表）。
 weights:
-  fundamental: 0.4   # 基本面：一致预期修正、目标价空间、估值、增速
-  technical: 0.3     # 技术面：Murphy 框架（趋势、动量、量价、形态位置）
-  flow: 0.3          # 资金面：港股通持股变化、沽空
+  fundamental: 0.45  # 预期：一致预期修正、增速、估值
+  technical: 0.35    # 市场确认：中期相对强弱、动量、距 52 周高点、低波动、趋势状态
+  flow: 0.20         # 资金面：港股通、证监会淡仓、每日卖空；美股用空头数据
 
-# ---------- 3. 信号阈值（综合分 0-100） ----------
 signal:
-  positive: 65       # >= 65 → 积极
+  positive: 60       # >= 60 → 积极（业绩发布前 7 天内不给积极，改为中性）
   cautious: 40       # <= 40 → 谨慎；中间为中性
+  crowd_adj: 10      # 拥挤度对综合分的最大调整幅度
+  earnings_days: 7   # 业绩前后几天打"业绩"标签
+  min_n: 5           # 某因子少于 5 只股票有值时不计分
 
-# ---------- 4. 因子参数 ----------
-# bad / good：原始数值 <= bad 记 0 分，>= good 记 100 分（good 小于 bad 表示越低越好）
-# w：该因子在本层里的权重（默认 1）。技术面按 Murphy "趋势为王"，趋势类给 2
 factors:
-  # 基本面
-  eps_rev_30d:   {bad: -3,   good: 3}     # 下一财年 EPS 一致预期 30 天变化 %
-  eps_rev_90d:   {bad: -8,   good: 8}     # 下一财年 EPS 一致预期 90 天变化 %
-  rev_breadth:   {bad: -30,  good: 30}    # 30 天内（上调家数 - 下调家数）/ 覆盖家数 %
-  tp_upside:     {bad: 0,    good: 30}    # 一致目标价相对现价空间 %
-  pe_vs_5y:      {bad: 30,   good: -50}   # 下一财年 PE 相对 5 年均值 %（越低越好）
-  growth_fy1:    {bad: 0,    good: 20}    # 下一财年收入增速 %
-  # 技术面（无 bad/good 的因子按规则直接给分，规则见页面"方法说明"）
-  ma_align:      {w: 2}                   # 均线系统：多头排列与价格位置
-  weekly_trend:  {w: 2}                   # 周线主要趋势（道氏理论）
-  rs_20d:        {bad: -8,   good: 8,  w: 1}
-  rs_60d:        {bad: -15,  good: 15, w: 1}
-  macd:          {w: 1}
-  divergence:    {w: 1}                   # MACD/RSI 背离
-  kdj:           {w: 0.5}
-  rsi14:         {w: 0.5}
-  boll:          {w: 0.5}
-  obv:           {bad: -0.3, good: 0.3, w: 1}   # 20 日 OBV 变化 / 20 日成交量
-  vol_ratio:     {bad: 0.7,  good: 1.5, w: 1}   # 上涨日成交量 / 下跌日成交量
-  breakout:      {w: 1}                   # 近 5 日放量突破 / 跌破 60 日高低点
-  retrace:       {w: 1}                   # 波段回撤位置（33/50/67% 与斐波那契）
-  # 资金面
-  sb_chg_5d:     {bad: -0.3, good: 0.3}   # 港股通持股占比 5 日变化（百分点）
-  sb_chg_20d:    {bad: -1.0, good: 1.0}   # 港股通持股占比 20 日变化（百分点）
-  short_trend:   {bad: 3,    good: -3}    # 近 5 日沽空比例 - 近 60 日均值（百分点，越低越好）
-  short_float:   {bad: 8,    good: 2}     # 美股：沽空占流通股 %（越低越好）
+  fundamental:
+    eps_rev_30d:    {w: 25, dir: 1}    # 下一财年 EPS 一致预期 30 天变化 %
+    rev_breadth:    {w: 20, dir: 1}    # 30 天内（上调家数 - 下调家数）/ 覆盖家数 %
+    eps_growth_fy1: {w: 15, dir: 1}    # 下一财年利润增速 %（EPS FY1 vs FY0；口径见 stocks 的 eps_basis）
+    pe_vs_5y:       {w: 7.5, dir: -1}  # 下一财年 PE 相对 5 年均值 %
+    pe_vs_sector:   {w: 7.5, dir: -1}  # 下一财年 PE 相对同板块中位数 %
+    growth_fy1:     {w: 10, dir: 1}    # 下一财年收入增速 %
+    eps_rev_90d:    {w: 10, dir: 1}    # 下一财年 EPS 一致预期 90 天变化 %
+    tp_upside:      {w: 5, dir: 1}     # 一致目标价空间 %（跟随股价调整，权重很低）
+  technical:
+    rs_60d:         {w: 25, dir: 1}    # 相对基准 60 日超额收益
+    mom_120_20:     {w: 15, dir: 1}    # 120 日涨幅，剔除最近 20 日
+    dist_high:      {w: 20, dir: 1}    # 距 52 周最高收盘价 %
+    low_vol:        {w: 20, dir: -1}   # 60 日日收益波动率（年化 %，越低越好）
+    trend_state:    {w: 20, dir: 1}    # 均线、周线道氏、突破、波段回撤四项规则分的平均
+  flow:
+    sb_chg_5d:      {w: 17.5, dir: 1}  # 港股通持股占比 5 日变化（百分点）
+    sb_chg_20d:     {w: 17.5, dir: 1}  # 港股通持股占比 20 日变化（百分点）
+    sfc_chg_4w:     {w: 35, dir: -1}   # 证监会淡仓股数 4 周变化 %（减少加分）
+    short_trend:    {w: 30, dir: -1}   # 每日卖空比例 近 5 日 - 近 60 日均值（满 60 天才计分）
+    short_float:    {w: 50, dir: -1}   # 美股：沽空占流通股 %
+    short_chg_1m:   {w: 50, dir: -1}   # 美股：空头股数较上月变化 %
+  crowd:              # 拥挤度（越高越拥挤）；不进三层，只调整综合分并在象限图上标出
+    crowd_sb20:     {w: 1, dir: 1}     # 港股通 20 日加仓
+    rsi14:          {w: 1, dir: 1}     # RSI(14)
+    boll_pb:        {w: 1, dir: 1}     # 布林 %B
+    ret_5d:         {w: 1, dir: 1}     # 5 日涨幅
+    crowd_mod:      {w: 1, dir: 1}     # 拥挤度页面的个股拥挤分（换手、涨幅、偏离 60 日线）
 
 # 私有情报（Alpha派）：研报 / 点评 / 纪要列表每天拉一次；AI 简报每只股票 brief_refresh_days 天更新一次
 # 单次运行消耗研值达到 max_points_per_run 即停止所有 Alpha派 调用，剩下的下次运行接着做

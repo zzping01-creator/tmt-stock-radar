@@ -293,7 +293,7 @@
   }
 
   /* 象限图（SVG 散点）：
-     pts=[{x,y,label,id,size,group}]；opt={xLabel,yLabel,xMid,yMid,xFmt,yFmt,quads:[右上,左上,左下,右下],h,onClick(p),labelN,colorBy:"quad"|"group",groups:{名:色}} */
+     pts=[{x,y,label,id,size,group,stroke}]（stroke：给点加深色描边，如标记拥挤）；opt={xLabel,yLabel,xMid,yMid,xFmt,yFmt,quads:[右上,左上,左下,右下],h,onClick(p),labelN,colorBy:"quad"|"group",groups:{名:色}} */
   function quadrant(box, pts, opt){
     box.innerHTML=""; opt=opt||{};
     pts=pts.filter(function(p){ return isNum(p.x)&&isNum(p.y); });
@@ -336,7 +336,7 @@
     var P=pts.map(function(p){ return {cx:X(p.x), cy:Y(p.y), r:p.size||5}; });
     pts.forEach(function(p,i){
       var cx=P[i].cx, cy=P[i].cy, r=P[i].r, col=qcol(p);
-      var c=add("circle",{cx:cx,cy:cy,r:r,fill:col,"fill-opacity":0.85,stroke:"#fff","stroke-width":1});
+      var c=add("circle",{cx:cx,cy:cy,r:p.stroke?r+0.5:r,fill:col,"fill-opacity":0.85,stroke:p.stroke||"#fff","stroke-width":p.stroke?2:1});
       c.style.cursor="pointer";
       var html="<b>"+esc(p.label)+"</b><br>"+esc(opt.xLabel||"x")+"："+(opt.xFmt?opt.xFmt(p.x):f(p.x,1))+"<br>"+esc(opt.yLabel||"y")+"："+(opt.yFmt?opt.yFmt(p.y):f(p.y,1))+(p.note?"<br>"+esc(p.note):"");
       c.addEventListener("mousemove",function(e){ showTip(e,html); }); c.addEventListener("mouseleave",hideTip);

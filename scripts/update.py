@@ -71,34 +71,72 @@ def retry(fn, tries=3, wait=4):
 # kind = "direct"：因子按规则直接给分，页面显示文字描述
 # ============================================================
 FACTOR_DEFS = [
-    # 基本面
+    # 预期（基本面）
     ("eps_rev_30d", "fundamental", "EPS预期 30天修正", "EPS预期30天", "pct"),
-    ("eps_rev_90d", "fundamental", "EPS预期 90天修正", "EPS预期90天", "pct"),
     ("rev_breadth", "fundamental", "上调-下调家数占比(30天)", "预期上调广度", "pct"),
-    ("tp_upside", "fundamental", "一致目标价空间", "目标价空间", "pct"),
+    ("eps_growth_fy1", "fundamental", "下一财年利润增速(EPS)", "利润增速", "pct"),
     ("pe_vs_5y", "fundamental", "下一财年PE vs 5年均值", "PE相对5年均值", "pct"),
-    ("growth_fy1", "fundamental", "下一财年收入增速", "下一财年收入增速", "pct"),
-    # 技术面（Murphy 框架）
+    ("pe_vs_sector", "fundamental", "下一财年PE vs 同板块中位数", "PE相对板块", "pct"),
+    ("growth_fy1", "fundamental", "下一财年收入增速", "收入增速", "pct"),
+    ("eps_rev_90d", "fundamental", "EPS预期 90天修正", "EPS预期90天", "pct"),
+    ("tp_upside", "fundamental", "一致目标价空间", "目标价空间", "pct"),
+    # 市场确认（技术面）。后面几项只展示不计分（config.yaml 没写的就是参考项）
+    ("rs_60d", "technical", "相对基准 60日超额", "60日相对强弱", "pct"),
+    ("mom_120_20", "technical", "中期动量(120日,剔除近20日)", "中期动量", "pct"),
+    ("dist_high", "technical", "距52周高点", "距52周高点", "pct"),
+    ("low_vol", "technical", "60日波动率(年化,越低越好)", "波动率", "pct_abs"),
+    ("trend_state", "technical", "趋势状态(均线/周线/突破/回撤)", "趋势状态", "int"),
     ("ma_align", "technical", "均线系统 MA20/60/120/250", "均线", "direct"),
     ("weekly_trend", "technical", "周线主要趋势(道氏)", "周线趋势", "direct"),
+    ("breakout", "technical", "放量突破/跌破(60日高低点)", "突破", "direct"),
+    ("retrace", "technical", "波段回撤位置(33/50/67%)", "回撤", "direct"),
     ("rs_20d", "technical", "相对基准 20日超额", "20日相对强弱", "pct"),
-    ("rs_60d", "technical", "相对基准 60日超额", "60日相对强弱", "pct"),
     ("macd", "technical", "MACD(12,26,9)", "MACD", "direct"),
     ("divergence", "technical", "MACD/RSI 背离(60日)", "背离", "direct"),
     ("kdj", "technical", "KDJ(9,3,3)", "KDJ", "direct"),
-    ("rsi14", "technical", "RSI(14)", "RSI", "int"),
-    ("boll", "technical", "布林带 %B(20,2)", "布林", "direct"),
     ("obv", "technical", "OBV 20日方向", "OBV", "x2"),
     ("vol_ratio", "technical", "上涨/下跌日量比(20日)", "量价配合", "x"),
-    ("breakout", "technical", "放量突破/跌破(60日高低点)", "突破", "direct"),
-    ("retrace", "technical", "波段回撤位置(33/50/67%)", "回撤", "direct"),
     # 资金面
     ("sb_chg_5d", "flow", "港股通持股占比 5日变化", "南向5日", "pp"),
     ("sb_chg_20d", "flow", "港股通持股占比 20日变化", "南向20日", "pp"),
-    ("short_trend", "flow", "沽空比例 5日 vs 60日均值", "沽空比例", "pp"),
+    ("sfc_chg_4w", "flow", "证监会淡仓 4周变化", "淡仓4周", "pct"),
+    ("short_trend", "flow", "每日卖空比例 5日 vs 60日均值", "卖空比例", "pp"),
     ("short_float", "flow", "沽空占流通股(美股)", "沽空占流通股", "pct_abs"),
+    ("short_chg_1m", "flow", "空头股数较上月变化(美股)", "空头月变化", "pct"),
+    # 拥挤度（越高越拥挤）
+    ("crowd_sb20", "crowd", "港股通 20日加仓", "南向加仓", "pp"),
+    ("rsi14", "crowd", "RSI(14)", "RSI", "int"),
+    ("boll_pb", "crowd", "布林 %B(20,2)", "布林%B", "x2"),
+    ("ret_5d", "crowd", "5日涨幅", "5日涨幅", "pct"),
+    ("crowd_mod", "crowd", "拥挤度模块个股分", "拥挤分", "int"),
 ]
-LAYERS = [("fundamental", "基本面"), ("technical", "技术面"), ("flow", "资金面")]
+LAYERS = [("fundamental", "预期"), ("technical", "市场确认"), ("flow", "资金面"), ("crowd", "拥挤度(高=拥挤)")]
+SCORE_LAYERS = ("fundamental", "technical", "flow")
+
+# 旧方案（2026-12-16 之前）：只用于"信号验证"新旧对比，不再参与线上打分
+LEGACY_DEFS = [
+    ("eps_rev_30d", "fundamental", "pct"), ("eps_rev_90d", "fundamental", "pct"), ("rev_breadth", "fundamental", "pct"),
+    ("tp_upside", "fundamental", "pct"), ("pe_vs_5y", "fundamental", "pct"), ("growth_fy1", "fundamental", "pct"),
+    ("ma_align", "technical", "direct"), ("weekly_trend", "technical", "direct"), ("rs_20d", "technical", "pct"),
+    ("rs_60d", "technical", "pct"), ("macd", "technical", "direct"), ("divergence", "technical", "direct"),
+    ("kdj", "technical", "direct"), ("rsi14", "technical", "int"), ("boll", "technical", "direct"),
+    ("obv", "technical", "x2"), ("vol_ratio", "technical", "x"), ("breakout", "technical", "direct"),
+    ("retrace", "technical", "direct"), ("sb_chg_5d", "flow", "pp"), ("sb_chg_20d", "flow", "pp"),
+    ("short_trend", "flow", "pp"), ("short_float", "flow", "pct_abs"),
+]
+LEGACY_CFG = {
+    "weights": {"fundamental": 0.4, "technical": 0.3, "flow": 0.3},
+    "factors": {
+        "eps_rev_30d": {"bad": -3, "good": 3}, "eps_rev_90d": {"bad": -8, "good": 8},
+        "rev_breadth": {"bad": -30, "good": 30}, "tp_upside": {"bad": 0, "good": 30},
+        "pe_vs_5y": {"bad": 30, "good": -50}, "growth_fy1": {"bad": 0, "good": 20},
+        "ma_align": {"w": 2}, "weekly_trend": {"w": 2}, "rs_20d": {"bad": -8, "good": 8}, "rs_60d": {"bad": -15, "good": 15},
+        "macd": {}, "divergence": {}, "kdj": {"w": 0.5}, "rsi14": {"w": 0.5}, "boll": {"w": 0.5},
+        "obv": {"bad": -0.3, "good": 0.3}, "vol_ratio": {"bad": 0.7, "good": 1.5}, "breakout": {}, "retrace": {},
+        "sb_chg_5d": {"bad": -0.3, "good": 0.3}, "sb_chg_20d": {"bad": -1.0, "good": 1.0},
+        "short_trend": {"bad": 3, "good": -3}, "short_float": {"bad": 8, "good": 2},
+    },
+}
 
 
 def fmt(v, kind):
@@ -301,6 +339,8 @@ def get_consensus(code):
     out["fin_ccy"] = info.get("financialCurrency") or info.get("currency")
     sp = num(info.get("shortPercentOfFloat"))
     out["short_float"] = sp * 100 if sp is not None else None
+    out["shares_short"] = num(info.get("sharesShort"))
+    out["shares_short_prior"] = num(info.get("sharesShortPriorMonth"))
     ed = None
     if isinstance(cal, dict):
         v = cal.get("Earnings Date")
@@ -653,6 +693,21 @@ def technical_raw(px, bench):
                 out["retrace_txt"] = f"下降波段反弹 {reb * 100:.0f}%"
                 out["retrace_levels"] = ("下降", L + 0.5 * (H - L), L + 0.67 * (H - L))
 
+    # ---- 13. 新方案的市场确认与拥挤度指标 ----
+    if n >= 121:
+        out["mom_120_20"] = float((c.iloc[-21] / c.iloc[-121] - 1) * 100)
+    if n >= 60:
+        out["dist_high"] = float((last / c.iloc[-250:].max() - 1) * 100)
+        out["low_vol"] = float(c.pct_change().iloc[-60:].std() * math.sqrt(252) * 100)
+    parts = [out.get(k) for k in ("ma_align", "weekly_trend", "breakout", "retrace")]
+    parts = [x for x in parts if x is not None]
+    if len(parts) >= 2:
+        out["trend_state"] = float(np.mean(parts))
+    if n >= 40:
+        out["boll_pb"] = pb
+    if n > 6:
+        out["ret_5d"] = float((last / c.iloc[-6] - 1) * 100)
+
     out["ma"] = ma
     return out
 
@@ -667,12 +722,16 @@ def fundamental_raw(cons, price, pe_5y, name=""):
         # EPS 接近 0（不到股价的 2%，即 PE 超过 50 倍）时，百分比修正没有意义，不计分
         return old not in (None, 0) and (px_fin is None or abs(old) / px_fin >= 0.02)
 
+    # 覆盖家数少于 3 家时，一致预期常是一两家券商的数字，修正幅度不可靠，修正类因子不计分
+    thin = (cons.get("n_analysts") or 0) < 3
+    if thin:
+        e30 = e90 = None
     if e is not None and meaningful(e30):
         out["eps_rev_30d"] = (e - e30) / abs(e30) * 100
     if e is not None and meaningful(e90):
         out["eps_rev_90d"] = (e - e90) / abs(e90) * 100
     n, up, dn = cons.get("n_analysts"), cons.get("up30"), cons.get("down30")
-    if n and up is not None and dn is not None:
+    if n and n >= 3 and up is not None and dn is not None:
         out["rev_breadth"] = (up - dn) / n * 100
     tp = cons.get("tp_mean")
     if tp and price:
@@ -689,105 +748,180 @@ def fundamental_raw(cons, price, pe_5y, name=""):
                 out["pe_vs_5y"] = (pe / pe_5y - 1) * 100
     if cons.get("rev_growth_fy1") is not None:
         out["growth_fy1"] = cons["rev_growth_fy1"]
+    e0 = cons.get("eps_fy0")
+    if e is not None and e0 is not None and e0 > 0 and meaningful(e0):
+        g = (e / e0 - 1) * 100
+        out["eps_growth_fy1"] = float(np.clip(g, -100, 300))
     return out
 
 
-def flow_raw(hk_code, sb_all, short_all, px, cons):
+def load_short_data():
+    """港交所每日卖空（shortmargin.py 维护，含成交股数）和证监会淡仓周报。读不到返回空表。"""
+    out = {}
+    for k, f in (("daily", DATA / "mkt" / "hk_short_stock.csv"), ("sfc", DATA / "mkt" / "sfc_short_stock.csv")):
+        try:
+            df = pd.read_csv(f, dtype={"code": str})
+            df["date"] = pd.to_datetime(df["date"])
+            out[k] = df
+        except Exception:  # noqa: BLE001
+            out[k] = pd.DataFrame()
+    return out
+
+
+def flow_raw(hk_code, sb_all, short_data, px, cons, asof=None):
+    """资金面原始值。asof 给定时只用该日（含）之前的数据（信号验证回测用）。"""
     out = {"sb_series": None, "short_series": None}
     if hk_code:
-        s = sb_all[sb_all["hk_code"] == hk_code] if sb_all is not None else pd.DataFrame()
+        s = sb_all[sb_all["hk_code"] == hk_code] if sb_all is not None and len(sb_all) else pd.DataFrame()
         if not s.empty:
             em = s[s["src"] == "eastmoney"]
             use = em if len(em) >= 25 else s[s["src"] == "hkex"]
             if use.empty:
                 use = em
-            ser = use.sort_values("date").drop_duplicates("date", keep="last").set_index("date")["pct"]
+            ser = use.sort_values("date").drop_duplicates("date", keep="last").set_index("date")["pct"].astype(float)
+            if asof is not None:
+                ser = ser[ser.index <= asof.strftime("%Y-%m-%d")]
             out["sb_series"] = ser
             if len(ser) >= 6:
                 out["sb_chg_5d"] = float(ser.iloc[-1] - ser.iloc[-6])
             if len(ser) >= 21:
-                out["sb_chg_20d"] = float(ser.iloc[-1] - ser.iloc[-21])
-        if short_all is not None and not short_all.empty:
-            sh = short_all[short_all["hk_code"] == hk_code].copy()
+                out["sb_chg_20d"] = out["crowd_sb20"] = float(ser.iloc[-1] - ser.iloc[-21])
+        sd = (short_data or {}).get("daily")
+        if sd is not None and not sd.empty:
+            sh = sd[sd["code"] == hk_code]
+            if asof is not None:
+                sh = sh[sh["date"] <= asof]
+            sh = sh[sh["tv_sh"] > 0].sort_values("date")
             if not sh.empty:
-                sh["date"] = pd.to_datetime(sh["date"])
-                sh = sh.set_index("date").join(px["volume"], how="inner")
-                sh = sh[sh["volume"] > 0]
-                ratio = (sh["short_shares"] / sh["volume"] * 100).sort_index()
+                ratio = pd.Series((sh["ss_sh"] / sh["tv_sh"] * 100).values, index=sh["date"])
                 out["short_series"] = ratio
-                if len(ratio) >= 20:
+                if len(ratio) >= 60:
                     out["short_trend"] = float(ratio.iloc[-5:].mean() - ratio.iloc[-60:].mean())
+        sf = (short_data or {}).get("sfc")
+        if sf is not None and not sf.empty:
+            q = sf[sf["code"] == hk_code]
+            if asof is not None:
+                q = q[q["date"] <= asof]
+            q = q.sort_values("date")
+            if len(q) >= 5 and q["sh"].iloc[-5] > 0:
+                out["sfc_chg_4w"] = float(np.clip((q["sh"].iloc[-1] / q["sh"].iloc[-5] - 1) * 100, -100, 300))
     else:
         if cons.get("short_float") is not None:
             out["short_float"] = cons["short_float"]
+        ss, sp = cons.get("shares_short"), cons.get("shares_short_prior")
+        if ss and sp:
+            out["short_chg_1m"] = float(np.clip((ss / sp - 1) * 100, -100, 300))
     return out
 
 
 # ============================================================
 # 打分
 # ============================================================
-HK_ONLY = {"sb_chg_5d", "sb_chg_20d", "short_trend"}
-US_ONLY = {"short_float"}
+HK_ONLY = {"sb_chg_5d", "sb_chg_20d", "short_trend", "sfc_chg_4w", "crowd_sb20"}
+US_ONLY = {"short_float", "short_chg_1m"}
 
 
-def score_stock(raw, cfg, is_hk):
-    fcfg = cfg["factors"]
-    layers = {}
-    for key, layer, label, short, kind in FACTOR_DEFS:
+def score_stock_legacy(raw, is_hk):
+    """旧方案（固定区间线性打分 + 三层 40/30/30）。只供信号验证做新旧对比。返回 (综合分, 技术+资金合成, 各层分)。"""
+    fcfg, lay = LEGACY_CFG["factors"], {}
+    for key, layer, kind in LEGACY_DEFS:
         if (is_hk and key in US_ONLY) or (not is_hk and key in HK_ONLY):
             continue
-        b = fcfg.get(key, {}) or {}
-        v = raw.get(key)
+        b, v = fcfg.get(key, {}), raw.get(key)
         if kind == "direct":
-            s = v
-            shown = raw.get(key + "_txt") or "—"
+            sc = v
         elif key == "rsi14":
-            s = rsi_score(v)
-            shown = fmt(v, kind)
+            sc = rsi_score(v)
         else:
-            s = linear_score(v, b.get("bad"), b.get("good")) if "bad" in b else None
-            shown = fmt(v, kind)
-        layers.setdefault(layer, []).append(
-            {
-                "key": key,
-                "label": label,
-                "short": short,
-                "raw": None if v is None else round(float(v), 4),
-                "raw_fmt": shown,
-                "score": None if s is None else round(float(s), 1),
-                "w": float(b.get("w", 1)),
-                "kind": kind,
-            }
-        )
-    out_layers = {}
-    for lk, lname in LAYERS:
-        fs = layers.get(lk, [])
-        av = [(f["score"], f["w"]) for f in fs if f["score"] is not None]
-        wsum_l = sum(w for _, w in av)
-        out_layers[lk] = {
-            "name": lname,
-            "score": round(sum(sc * w for sc, w in av) / wsum_l, 1) if wsum_l > 0 else None,
-            "n": len(av),
-            "factors": fs,
-        }
-    w = cfg["weights"]
-    tot, wsum = 0.0, 0.0
-    for lk, _ in LAYERS:
-        s = out_layers[lk]["score"]
-        if s is not None:
-            tot += s * w[lk]
-            wsum += w[lk]
-    comp = round(tot / wsum, 1) if wsum > 0 else None
-    sig = cfg["signal"]
-    if comp is None:
-        signal = "数据不足"
-    elif comp >= sig["positive"]:
-        signal = "积极"
-    elif comp <= sig["cautious"]:
-        signal = "谨慎"
-    else:
-        signal = "中性"
-    return comp, signal, out_layers
+            sc = linear_score(v, b.get("bad"), b.get("good")) if v is not None else None
+        if sc is not None:
+            lay.setdefault(layer, []).append((sc, b.get("w", 1)))
+    ls = {k: (sum(a * w for a, w in v) / sum(w for _, w in v)) for k, v in lay.items()}
+    w = LEGACY_CFG["weights"]
+    av = [(ls[k], w[k]) for k in w if k in ls]
+    comp = sum(a * b for a, b in av) / sum(b for _, b in av) if av else None
+    tf = [(ls[k], w[k]) for k in ("technical", "flow") if k in ls]
+    combo = sum(a * b for a, b in tf) / sum(b for _, b in tf) if tf else None
+    return comp, combo, ls
+
+
+def pctile_scores(vals, direction, min_n=5):
+    """截面百分位：{code: 原始值} → {code: 0–100}。dir=-1 时越低分越高。有值的股票少于 min_n 只时不计分。"""
+    v = {k: x for k, x in vals.items() if x is not None and not (isinstance(x, float) and math.isnan(x))}
+    if len(v) < min_n:
+        return {}
+    s = pd.Series(v, dtype=float) * (1 if direction >= 0 else -1)
+    r = s.rank(method="average")
+    return {k: float((r[k] - 0.5) / len(s) * 100) for k in s.index}
+
+
+def score_cross(raws, is_hk, cfg):
+    """新方案：截面百分位打分。raws = {code: 原始值字典}，is_hk = {code: bool}。
+    返回 {code: {"score", "signal", "layers", "crowd", "x", "y"}}（signal 未考虑事件，事件在 main 里处理）。"""
+    fc, wts, sig = cfg["factors"], cfg["weights"], cfg["signal"]
+    min_n = sig.get("min_n", 5)
+    codes = list(raws)
+    # 同板块 PE 中位数
+    sec = {}
+    for c in codes:
+        pe = raws[c].get("pe_fy1")
+        if pe:
+            sec.setdefault(raws[c].get("_sector"), []).append(pe)
+    for c in codes:
+        pe, peers = raws[c].get("pe_fy1"), sec.get(raws[c].get("_sector"), [])
+        if pe and len(peers) >= 3:
+            raws[c]["pe_vs_sector"] = (pe / float(np.median(peers)) - 1) * 100
+    pct = {}
+    for layer in fc:
+        for key, b in (fc[layer] or {}).items():
+            vals = {}
+            for c in codes:
+                if (is_hk[c] and key in US_ONLY) or (not is_hk[c] and key in HK_ONLY):
+                    continue
+                vals[c] = raws[c].get(key)
+            pct[(layer, key)] = pctile_scores(vals, b.get("dir", 1), min_n)
+    out = {}
+    for c in codes:
+        raw, layers = raws[c], {}
+        for lk, lname in LAYERS:
+            scored = fc.get(lk) or {}
+            fs = []
+            for key, layer, label, short, kind in FACTOR_DEFS:
+                if layer != lk or (is_hk[c] and key in US_ONLY) or (not is_hk[c] and key in HK_ONLY):
+                    continue
+                v = raw.get(key)
+                ref = key not in scored
+                sc = None if ref else pct.get((lk, key), {}).get(c)
+                shown = (raw.get(key + "_txt") or "—") if kind == "direct" else fmt(v, kind)
+                fs.append({"key": key, "label": label, "short": short,
+                           "raw": None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), 4),
+                           "raw_fmt": shown, "score": None if sc is None else round(sc, 1),
+                           "w": 0.0 if ref else float(scored[key].get("w", 1)), "kind": kind, "ref": ref})
+            av = [(f["score"], f["w"]) for f in fs if f["score"] is not None and f["w"] > 0]
+            ws = sum(w for _, w in av)
+            layers[lk] = {"name": lname, "score": round(sum(a * w for a, w in av) / ws, 1) if ws > 0 else None,
+                          "n": len(av), "factors": fs}
+        av = [(layers[k]["score"], wts[k]) for k in SCORE_LAYERS if layers[k]["score"] is not None]
+        base = sum(a * w for a, w in av) / sum(w for _, w in av) if av else None
+        crowd = layers["crowd"]["score"]
+        adj = 0.0 if crowd is None else (50 - crowd) / 50 * sig.get("crowd_adj", 10)
+        comp = None if base is None else round(float(np.clip(base + adj, 0, 100)), 1)
+        t, f = layers["technical"]["score"], layers["flow"]["score"]
+        if t is not None and f is not None:
+            y = (t * wts["technical"] + f * wts["flow"]) / (wts["technical"] + wts["flow"])
+        else:
+            y = t if t is not None else f
+        if comp is None:
+            signal = "数据不足"
+        elif comp >= sig["positive"]:
+            signal = "积极"
+        elif comp <= sig["cautious"]:
+            signal = "谨慎"
+        else:
+            signal = "中性"
+        out[c] = {"score": comp, "signal": signal, "layers": layers, "crowd": crowd, "crowd_adj": round(adj, 1),
+                  "x": layers["fundamental"]["score"], "y": None if y is None else round(y, 1)}
+    return out
 
 
 def _short_txt(f):
@@ -803,16 +937,62 @@ def _short_txt(f):
     return pre + t
 
 
-def reason_text(layers):
-    allf = [f for l in layers.values() for f in l["factors"] if f["score"] is not None]
-    pos = sorted([f for f in allf if f["score"] >= 70], key=lambda f: (-f["score"], -f["w"]))[:2]
-    neg = sorted([f for f in allf if f["score"] <= 30], key=lambda f: (f["score"], -f["w"]))[:2]
+def reason_text(layers, crowd=None):
+    allf = [f for lk in SCORE_LAYERS for f in layers[lk]["factors"] if f["score"] is not None and not f.get("ref")]
+    pos = sorted([f for f in allf if f["score"] >= 75], key=lambda f: (-f["score"] * f["w"]))[:2]
+    neg = sorted([f for f in allf if f["score"] <= 25], key=lambda f: (f["score"] - 100) * f["w"])[:2]
     parts = []
     if pos:
         parts.append("、".join(_short_txt(f) for f in pos))
     if neg:
         parts.append("拖累：" + "、".join(_short_txt(f) for f in neg))
-    return "；".join(parts) if parts else "各项信号均处于中性区间"
+    if crowd is not None and crowd >= 70:
+        parts.append(f"拥挤度 {crowd:.0f}，短期偏热")
+    elif crowd is not None and crowd <= 30:
+        parts.append(f"拥挤度 {crowd:.0f}，交易不拥挤")
+    return "；".join(parts) if parts else "各项信号均处于股票池中间水平"
+
+
+def load_events(stocks, earn, today=None, cfg_days=7):
+    """事件标签：业绩（前后 cfg_days 天）、解禁（30 天内）、指数调整 / 港股通调整（30 天内）。
+    block=True 表示业绩发布前，积极信号暂时降为中性（只对确定 / 预约日期生效，推算的日期只打标签）。"""
+    today = today or datetime.now(HKT).date()
+    codes = {s["code"] for s in stocks}
+    out = {}
+
+    def add(code, d, tag, title, block=False):
+        if code in codes:
+            out.setdefault(code, []).append({"date": d.isoformat(), "tag": tag, "title": title, "block": block})
+
+    def pdate(x):
+        try:
+            return datetime.strptime(str(x)[:10], "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return None
+
+    try:
+        ec = json.loads((DATA / "earnings_calendar.json").read_text(encoding="utf-8"))
+        for r in ec.get("rows", []):
+            d = pdate(r.get("date"))
+            if d and 0 <= (d - today).days <= cfg_days:
+                firm = r.get("status") in ("确定", "预约")
+                add(r.get("code"), d, "业绩" if firm else "业绩(推算)", f"{r.get('period') or ''} 业绩 {d.isoformat()}" + ("" if firm else "（推算）"), firm)
+    except Exception:  # noqa: BLE001
+        pass
+    for code, e in (earn or {}).items():
+        d = pdate((e or {}).get("date"))
+        if d and 0 <= (today - d).days <= cfg_days:
+            add(code, d, "刚发业绩", f"业绩已于 {d.isoformat()} 发布")
+    try:
+        cal = json.loads((DATA / "calendar.json").read_text(encoding="utf-8"))
+        names = {"lockup": "解禁", "index": "指数调整", "connect": "港股通调整"}
+        for e in cal.get("events", []):
+            d = pdate(e.get("date"))
+            if e.get("type") in names and d and 0 <= (d - today).days <= 30:
+                add(e.get("code"), d, names[e["type"]], e.get("title") or names[e["type"]])
+    except Exception:  # noqa: BLE001
+        pass
+    return out
 
 
 def watch_text(px, traw, next_earn, as_of):
@@ -1023,9 +1203,20 @@ def main():
         except ValueError:
             earn = {}
 
-    # ---------- 逐只打分 ----------
+    # 拥挤度模块的个股分（上一次运行的结果；modules.py 在本脚本之后运行）
+    crowd_mod = {}
+    try:
+        for x in json.loads((DATA / "crowding.json").read_text(encoding="utf-8")).get("stocks", []):
+            if x.get("score") is not None:
+                crowd_mod[x["code"]] = float(x["score"])
+    except Exception:  # noqa: BLE001
+        pass
+    short_data = load_short_data() if not DEMO else {}
+    events_by_code = load_events(stocks, earn, cfg_days=cfg["signal"].get("earnings_days", 7))
+
+    # ---------- 第一步：逐只算原始值 ----------
     now = datetime.now(HKT)
-    out_stocks, as_of_dates, cons_rows = [], [], []
+    ctx, raws, is_hk = {}, {}, {}
     for s in stocks:
         px = prices.get(s["code"])
         if px is None or len(px) < 25:
@@ -1039,34 +1230,51 @@ def main():
             price = float(px["close"].iloc[-1])
             cons_price = float(cpx["close"].iloc[-1]) if cpx is not None and len(cpx) else None
             as_of = px.index[-1].date()
-
             traw = technical_raw(px, bench)
             fraw = fundamental_raw(cons, cons_price, s.get("pe_5y_avg"), s["name"])
-            flraw = flow_raw(s["hk_code"], sb_all, short_all, px, cons)
-            raw = {**traw, **fraw, **flraw}
-            comp, signal, layers = score_stock(raw, cfg, bool(s["hk_code"]))
+            flraw = flow_raw(s["hk_code"], sb_all, short_data, px, cons)
+            raw = {**traw, **fraw, **flraw, "_sector": s["sector"]}
+            if s["code"] in crowd_mod:
+                raw["crowd_mod"] = crowd_mod[s["code"]]
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
             warn(f"{s['name']} 计算出错，已跳过：{e}")
             continue
+        raws[s["code"]] = raw
+        is_hk[s["code"]] = bool(s["hk_code"])
+        ctx[s["code"]] = (s, px, cons, price, cons_price, as_of, traw, fraw, flraw)
+
+    # ---------- 第二步：截面打分 ----------
+    scored = score_cross(raws, is_hk, cfg)
+    out_stocks, as_of_dates, cons_rows, fac_rows = [], [], [], []
+    for code, (s, px, cons, price, cons_price, as_of, traw, fraw, flraw) in ctx.items():
+        r = scored[code]
+        layers, comp, signal = r["layers"], r["score"], r["signal"]
+        evs = events_by_code.get(code, [])
+        if signal == "积极" and any(e.get("block") for e in evs):
+            signal = "中性"
         as_of_dates.append(as_of)
 
         gaps = []
-        for lk, lname in LAYERS:
+        for lk, lname in LAYERS[:3]:
             if layers[lk]["score"] is None:
                 gaps.append(f"{lname}无可用数据，已按其余层重新加权")
         if s["hk_code"] and flraw.get("sb_series") is None:
             gaps.append("无港股通数据（可能不在港股通名单内）")
-        if s["hk_code"] and flraw.get("short_series") is not None and len(flraw["short_series"]) < 20:
-            gaps.append(f"沽空历史仅 {len(flraw['short_series'])} 天，满 20 天后计入")
+        if s["hk_code"] and flraw.get("short_series") is not None and len(flraw["short_series"]) < 60:
+            gaps.append(f"每日卖空历史 {len(flraw['short_series'])} 天，满 60 天后计分")
         if not s["hk_code"]:
-            gaps.append("纯美股，无港股通数据，资金面仅用沽空占流通股")
+            gaps.append("纯美股，无港股通数据，资金面用空头数据")
         if cons.get("eps_fy1") is not None and cons["eps_fy1"] <= 0:
-            gaps.append("下一财年预期仍亏损，PE 类因子不适用")
+            gaps.append("下一财年预期仍亏损，PE 和利润增速不适用")
+        if cons.get("eps_fy1") and (cons.get("n_analysts") or 0) < 3:
+            gaps.append("覆盖券商不足 3 家，EPS 修正和上调广度不计分")
         if not cons.get("eps_fy1") and not DEMO:
-            gaps.append("Yahoo 无该股 EPS 一致预期，基本面只用到可得部分")
+            gaps.append("Yahoo 无该股 EPS 一致预期，预期层只用到可得部分")
         if traw.get("ma_checks", 8) < 8:
             gaps.append("上市时间较短，均线和周线只用部分条件")
+        if signal == "中性" and r["signal"] == "积极":
+            gaps.append("业绩发布前，积极信号暂时改为中性")
 
         ma = traw["ma"]
         dif, dea, hist = traw["macd_series"]
@@ -1089,6 +1297,7 @@ def main():
                 "chg_20d": round((c.iloc[-1] / c.iloc[-21] - 1) * 100, 2) if len(c) > 21 else None,
                 "pe_fy1": round(fraw["pe_fy1"], 1) if fraw.get("pe_fy1") else None,
                 "pe_5y_avg": s.get("pe_5y_avg"),
+                "eps_basis": "报表口径" if str(s.get("eps_basis", "")).lower() == "gaap" else "经调整",
                 "tp_mean": round(cons["tp_mean"], 2) if cons.get("tp_mean") else None,
                 "cons_price": round(cons_price, 2) if cons_price else None,
                 "cons_ccy": cons_ccy,
@@ -1096,8 +1305,13 @@ def main():
                 "next_earnings": cons.get("next_earnings"),
                 "score": comp,
                 "signal": signal,
+                "x": r["x"],
+                "y": r["y"],
+                "crowd": r["crowd"],
+                "crowd_adj": r["crowd_adj"],
+                "events": [{k: e[k] for k in ("date", "tag", "title")} for e in evs],
                 "layers": layers,
-                "reason": reason_text(layers),
+                "reason": reason_text(layers, r["crowd"]),
                 "watch": watch_text(px, traw, cons.get("next_earnings"), as_of),
                 "gaps": gaps,
                 "chart": {"dates": [d.strftime("%Y-%m-%d") for d in chart.index],
@@ -1108,6 +1322,18 @@ def main():
         )
         cons_rows.append({"date": as_of.isoformat(), "code": s["cons_code"], "eps_fy1": cons.get("eps_fy1"),
                           "tp_mean": cons.get("tp_mean"), "n_analysts": cons.get("n_analysts")})
+        # 因子存档：每天每只股票一行，原始值 + 各层分，之后用来测预期类因子的 IC
+        fr = {"date": as_of.isoformat(), "code": s["code"], "score": comp, "x": r["x"], "y": r["y"], "crowd": r["crowd"]}
+        for lk, _ in LAYERS:
+            fr["L_" + lk] = layers[lk]["score"]
+        raw = raws[code]
+        for key, *_ in FACTOR_DEFS:
+            v = raw.get(key)
+            fr[key] = None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), 4)
+        for key in ("pe_fy1", "boll"):
+            v = raw.get(key)
+            fr[key] = None if v is None else round(float(v), 4)
+        fac_rows.append(fr)
 
     # 一致预期明细（预期修正模块、催化剂日历使用）
     detail = {}
@@ -1124,23 +1350,25 @@ def main():
 
     # ---------- 分数历史 ----------
     hist_rows = [
-        {"date": st["as_of"], "code": st["code"], "score": st["score"],
+        {"date": st["as_of"], "code": st["code"], "score": st["score"], "scheme": "v2",
          "fundamental": st["layers"]["fundamental"]["score"],
          "technical": st["layers"]["technical"]["score"], "flow": st["layers"]["flow"]["score"]}
         for st in out_stocks
     ]
     hist = merge_csv(DATA / "scores_history.csv", pd.DataFrame(hist_rows), ["code", "date"]) if hist_rows else None
+    if fac_rows and not DEMO:
+        merge_csv(DATA / "factors_history.csv", pd.DataFrame(fac_rows), ["code", "date"])
     for st in out_stocks:
         if hist is not None:
-            h = hist[hist["code"] == st["code"]].sort_values("date").iloc[-120:]
+            h = hist[(hist["code"] == st["code"]) & (hist["scheme"].fillna("v1") == "v2")].sort_values("date").iloc[-120:]
             st["score_history"] = {"dates": list(h["date"]), "values": [num(v) for v in h["score"]]}
 
     out_stocks.sort(key=lambda x: -(x["score"] if x["score"] is not None else -1))
     fdefs = []
     for k, l, lab, _, kind in FACTOR_DEFS:
-        b = cfg["factors"].get(k, {}) or {}
-        fdefs.append({"key": k, "layer": l, "label": lab, "kind": kind, "bad": b.get("bad"),
-                      "good": b.get("good"), "w": b.get("w", 1)})
+        b = (cfg["factors"].get(l) or {}).get(k)
+        fdefs.append({"key": k, "layer": l, "label": lab, "kind": kind, "ref": b is None,
+                      "w": None if b is None else b.get("w", 1), "dir": None if b is None else b.get("dir", 1)})
     result = {
         "demo": DEMO,
         "updated_at": now.strftime("%Y-%m-%d %H:%M"),

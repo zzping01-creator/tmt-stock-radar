@@ -60,7 +60,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | crowding.html | crowding.json、market_crowding.json | A 股用 iFinD 申万一级（官网备用）；港股和美股用 Yahoo |
 | etf.html | etf.json、etf_cn.json | 港美用 Yahoo；A 股 ETF 份额、国家队、融资余额用 iFinD |
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
-| verify.html | verify.json | 历史回算 IC |
+| verify.html | verify.json | 历史回算 IC：新旧打分并排（五分组、多空累计、不重叠 IC、前后半年） |
 | calendar.html | calendar.json、earnings_dates.json、macro_events.json | Alpha派业绩日；规则推算解禁、季检等。宏观事件页面端合并：美联储议息（官网）、BEA（GDP / PCE / 贸易，官网 ICS）、统计局年度发布日程（官网，requests 握手失败所以用 curl_cffi；下一年日程 12 月底才公布，公布前按上一年同月推算并标"推算"）、LPR 每月 20 日推算。**BLS 网站拒绝程序访问，CPI / 非农 / PPI 日期手动维护在 config.yaml `macro_calendar.bls`，每年 10 月左右 BLS 公布下一年日程后要补一次** |
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
@@ -105,9 +105,18 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 5. 打分（自选股）
 
-- 三层：基本面 40% + 技术面 30% + 资金面 30%，共 22 个因子。因子和权重在 `config.yaml` 的 `factors` / `weights` 里。
-- **已知问题**：估值类因子（目标价空间、PE 相对 5 年均值）大多是满分，区分不开股票。
-- **用户计划之后加入更多因子、重新设计打分，暂时不要改。** 新因子先在"信号验证"里单独测 IC，有效的再进综合分。
+2026-12-16 用户确认后换成新方案（scheme v2），依据见 verify.html 的新旧对比。
+
+- **截面百分位**：每个因子先换算成股票池内的排名百分位（0–100，`dir` 定方向），层内按 `w` 加权。因子、权重都在 `config.yaml` 的 `factors.<层>` 里，没写进 config 的因子只展示不计分（参考项）。
+- **综合分** = 预期 45% + 市场确认 35% + 资金面 20%，再按拥挤度调整 ±10 分（拥挤度 100 扣 10）。信号 ≥60 积极、≤40 谨慎；业绩发布前 7 天内（确定 / 预约日期）不给积极。
+  - 预期：EPS 30 天修正 25、上调广度 20、下一财年利润增速 15（EPS FY1 vs FY0，默认经调整口径，个股可在 stocks 里写 `eps_basis: gaap`）、PE 相对 5 年均值 7.5、PE 相对同板块 7.5、收入增速 10、EPS 90 天修正 10、目标价空间 5（用户说目标价没啥用，权重放低）。覆盖不足 3 家时修正类不计分。
+  - 市场确认：60 日相对强弱 25、中期动量（120 日剔除近 20 日）15、距 52 周高点 20、60 日低波动 20、趋势状态（均线 / 周线 / 突破 / 回撤四项规则分平均）20。MACD、KDJ、OBV 等只作参考。
+  - 资金面：港股通 5 日 / 20 日各 17.5（用户认为港股通加仓仍是积极信号，只是降权）、证监会淡仓 4 周变化 35、每日卖空比例 30（数据满 60 天才计分）；美股：沽空占流通股 50、空头月变化 50。
+  - 拥挤度：港股通 20 日加仓、RSI、布林 %B、5 日涨幅、拥挤度模块个股分，等权。
+- **首页象限**：横轴预期分，纵轴市场确认与资金面按 35:20 合成，分界线是股票池中位数，黑圈 = 拥挤度 ≥70。
+- **存档**：`scores_history.csv` 加了 `scheme` 列，新旧分数不比较；`factors_history.csv` 每天存全部因子原始值，攒两三个月后测预期层的 IC。
+- **回测结论（2026-12-16）**：新方案（不含预期层）20 日 IC +0.088，旧方案 -0.064；但前半年约 -0.02、后半年 +0.20，效果偏向下半年风格，且因子是在同一段数据上挑的。趋势状态 IC 为负（-0.04），之后可考虑降权。港股通 20 日变化 IC -0.17，是最强的反向信号。
+- **下一步**：预期层攒够历史后测 IC；行业中性化；扩大股票池；按市场状态调权重（过拟合风险最大，放最后）。
 
 ## 6. 回滚
 
@@ -116,7 +125,8 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 7. 待办
 
-- [ ] 打分重新设计（等用户给新因子）
+- [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）
+- [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重
 - [ ] 港股一致预期改用 iFinD（等用户提供指标名：EPS FY1/FY2 一致预期、目标价、评级）
 - [ ] Alpha派正式启用（等用户确认；`scope` 改成 `full`，留意研值）
 - [ ] ETF 资金首页模块的 5 日数据还在积累

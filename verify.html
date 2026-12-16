@@ -17,22 +17,27 @@
   </section>
   <div class="grid2">
     <section class="sec">
-      <div class="sec-h"><h2>合成得分五分组</h2><span class="right">未来 20 日相对收益，%</span></div>
-      <div id="quint"></div>
-      <div class="note" style="margin-top:6px">每个采样日把股票按"技术面 + 资金面"合成得分分成五组，Q5 = 得分最高的 20%。相对收益 = 个股收益 − 当日股票池平均。</div>
+      <div class="sec-h"><h2>五分组：新方案 vs 旧方案</h2><span class="right">未来 20 日相对收益，%</span></div>
+      <div class="grid2" style="gap:14px"><div><div class="note">新方案</div><div id="quint"></div></div><div><div class="note">旧方案</div><div id="quint-old"></div></div></div>
+      <div class="note" style="margin-top:6px">每个采样日按得分把股票分成五组，Q5 = 得分最高的 20%。相对收益 = 个股收益 − 当日股票池平均。</div>
     </section>
     <section class="sec">
-      <div class="sec-h"><h2>20 日 IC 走势</h2><span class="right">每 5 个交易日一个点</span></div>
-      <div class="chart" id="icchart"></div>
-      <div id="iclg"></div>
+      <div class="sec-h"><h2>最高组减最低组累计</h2><span class="right">每 20 个交易日调仓一次（不重叠），%</span></div>
+      <div class="chart" id="lschart"></div>
+      <div id="lslg"></div>
     </section>
   </div>
   <section class="sec">
-    <div class="sec-h"><h2>分因子 IC</h2><span class="sub">IC 均值 &gt; 0 表示得分高的股票之后跑赢；|t| &gt; 2 视为统计显著；"近一年走势"每根柱是一期 20 日 IC，红 = 当期有效、绿 = 当期反向；表头可排序</span></div>
+    <div class="sec-h"><h2>20 日 IC 走势</h2><span class="right">每 5 个交易日一个点</span></div>
+    <div class="chart" id="icchart"></div>
+    <div id="iclg"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>分因子 IC</h2><span class="sub">IC &gt; 0 表示得分高的股票之后跑赢；|t| &gt; 2 视为显著；参考项不计分，只用来对照；表头可排序</span></div>
     <div id="tbl"></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>实盘跟踪</h2><span class="sub">每日存档的综合分（含基本面）与之后 5 日相对收益</span></div>
+    <div class="sec-h"><h2>实盘跟踪</h2><span class="sub">每日存档的综合分（含预期层）与之后 5 日相对收益；2026-12-16 起为新方案，全部因子另存 factors_history.csv</span></div>
     <div id="live"></div>
   </section>
   <section class="sec">
@@ -49,52 +54,61 @@
   function fail(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); }
 
   Z.header("verify");
-  Z.foot("回测用现有打分代码在历史数据上重算，不含未来信息；样本为 47 只股票，截面小，结论仅供参考。");
+  Z.foot("回测用线上打分代码在历史数据上重算，不含未来信息；样本为 47 只股票、约一年，因子是在同一段数据上挑选的，结论仅供参考。");
   function ic(v){ return Z.isNum(v)?Z.span(Z.sgn(v,3),"num "+Z.cls(v)):"—"; }
   function tcell(st){ if(!st) return "—"; var s=Z.span(Z.sgn(st.t,1),"num"); if(Math.abs(st.t)>=2){ s.style.fontWeight="700"; s.style.color=st.t>0?C.RED:C.INK; } return s; }
   Z.load("data/verify.json").then(function(d){
     Z.setMeta({updated:d.generated_at});
     document.getElementById("dt").textContent="回测区间 "+d.period[0]+" 至 "+d.period[1];
     var get=function(k){ return d.results.filter(function(x){return x.key===k;})[0]||{}; };
-    var cb=get("combo"), te=get("technical"), fl=get("flow");
+    var nw=get("new"), od=get("old"), te=get("technical"), fl=get("flow");
+    if(!nw.key) nw=get("combo");
     var K=document.getElementById("kpis");
-    function k20(r,l){ var s=r.ic20; kpi(K,l+" · 20日 IC", s?Z.sgn(s.mean,3):"—", s?("IR "+s.ir+" · t "+s.t+" · 胜率 "+s.hit+"%"):"样本不足", s&&s.mean>0?C.RED:null); }
-    k20(cb,"合成"); k20(te,"技术面"); k20(fl,"资金面");
+    function k20(r,l){ var s=r.ic20; kpi(K,l+" · 20日 IC", s?Z.sgn(s.mean,3):"—", s?("t "+s.t+" · 胜率 "+s.hit+"%"+(Z.isNum(r.h1)?" · 前/后半年 "+Z.sgn(r.h1,2)+" / "+Z.sgn(r.h2,2):"")):"样本不足", s&&s.mean>0?C.RED:null); }
+    k20(nw,"新方案"); k20(od,"旧方案"); k20(te,"市场确认层"); k20(fl,"资金面层");
     kpi(K,"样本", String(d.n_dates), "个采样日 · "+d.n_obs+" 个观测");
-    // 结论句
     var parts=[], good=[], bad=[];
-    d.results.filter(function(x){return x.kind==="因子" && x.ic20;}).forEach(function(x){ if(x.ic20.t>=2) good.push(x.label); if(x.ic20.t<=-2) bad.push(x.label); });
-    if(cb.ic20) parts.push("技术面 + 资金面合成得分过去一年的 20 日 IC 为 "+Z.sgn(cb.ic20.mean,3)+(Math.abs(cb.ic20.t)>=2?"（显著）":"（不显著）"));
-    if(good.length) parts.push("显著正向的因子："+good.join("、"));
-    if(bad.length) parts.push("显著反向的因子："+bad.join("、")+"，说明在这个股票池里这些信号更像反转而非动量，可考虑降权或反向使用");
+    d.results.filter(function(x){return x.kind!=="合成" && x.kind!=="层" && x.ic20;}).forEach(function(x){ if(x.ic20.t>=2) good.push(x.label); if(x.ic20.t<=-2) bad.push(x.label); });
+    if(nw.ic20 && od.ic20) parts.push("新方案（市场确认 + 资金面 + 拥挤度，不含预期层）的 20 日 IC 为 "+Z.sgn(nw.ic20.mean,3)+"，旧方案为 "+Z.sgn(od.ic20.mean,3));
+    if(good.length) parts.push("显著正向："+good.join("、"));
+    if(bad.length) parts.push("显著反向："+bad.join("、"));
     document.getElementById("lead").textContent=parts.join("；")+"。";
-    // 五分组
-    var q=d.quintiles||[];
-    Z.bars(document.getElementById("quint"), q.map(function(x){return {name:"Q"+x.q+(x.q===5?" 得分最高":(x.q===1?" 得分最低":"")),value:x.rel20};}), function(v){return Z.sgn(v,2,"%");});
-    // IC 走势
-    var s=d.ic_series||{}, base=s.combo||s.technical;
+    var Q=d.quints||{};
+    function qb(id,q){ var box=document.getElementById(id); if(!q){ box.appendChild(el("div",{cls:"empty"},"暂无")); return; }
+      Z.bars(box, q.q.map(function(x){return {name:"Q"+x.q+(x.q===5?" 最高":(x.q===1?" 最低":"")),value:x.rel20};}), function(v){return Z.sgn(v,2,"%");}); }
+    qb("quint",Q["new"]||(d.quintiles?{q:d.quintiles}:null)); qb("quint-old",Q.old);
+    if(Q["new"]&&Q["new"].ls_cum&&Q["new"].ls_cum.length){
+      var ds=Q["new"].ls_cum.map(function(x){return x.date;});
+      var om={}; ((Q.old&&Q.old.ls_cum)||[]).forEach(function(x){ om[x.date]=x.cum; });
+      Z.chart(document.getElementById("lschart"), ds, [
+        {label:"新方案",values:Q["new"].ls_cum.map(function(x){return x.cum;}),color:C.RED,width:1.8},
+        {label:"旧方案",values:ds.map(function(x){return Z.isNum(om[x])?om[x]:null;}),color:C.G3,width:1.2}], {refs:[0],unit:"%"});
+      document.getElementById("lslg").appendChild(Z.legend([["新方案 · 胜率 "+Q["new"].ls_hit+"%",C.RED],["旧方案"+(Q.old?" · 胜率 "+Q.old.ls_hit+"%":""),C.G3]]));
+    }
+    var s=d.ic_series||{}, base=s["new"]||s.combo||s.technical;
     if(base){
       Z.chart(document.getElementById("icchart"), base.dates, [
-        {label:"合成",values:(s.combo||{}).values||[],color:C.RED,width:1.8},
-        {label:"技术面",values:(s.technical||{}).values||[],color:C.INK,width:1},
-        {label:"资金面",values:(s.flow||{}).values||[],color:C.G3,width:1}], {refs:[0]});
-      document.getElementById("iclg").appendChild(Z.legend([["合成",C.RED],["技术面",C.INK],["资金面",C.G3]]));
+        {label:"新方案",values:(s["new"]||s.combo||{}).values||[],color:C.RED,width:1.8},
+        {label:"旧方案",values:(s.old||{}).values||[],color:C.G3,width:1},
+        {label:"市场确认",values:(s.technical||{}).values||[],color:C.INK,width:1}], {refs:[0]});
+      document.getElementById("iclg").appendChild(Z.legend([["新方案",C.RED],["旧方案",C.G3],["市场确认",C.INK]]));
     }
     Z.table(document.getElementById("tbl"),[
-      {key:"label",label:"因子",left:true,fmt:function(r){ return r.kind==="因子"?r.label:el("b",null,r.label); }},
-      {key:"kind",label:"层级",fmt:function(r){return el("span",{cls:"tag"+(r.kind==="合成"?" red":"")},r.kind);}},
+      {key:"label",label:"因子",left:true,fmt:function(r){ return (r.kind==="合成"||r.kind==="层")?el("b",null,r.label):r.label; }},
+      {key:"kind",label:"分类",fmt:function(r){return el("span",{cls:"tag"+(r.kind==="合成"?" red":"")},r.kind);}},
       {key:"ic5",label:"5日 IC",sort:function(r){return r.ic5&&r.ic5.mean;},fmt:function(r){return ic(r.ic5&&r.ic5.mean);}},
       {key:"ic20",label:"20日 IC",sort:function(r){return r.ic20&&r.ic20.mean;},fmt:function(r){return ic(r.ic20&&r.ic20.mean);}},
-      {key:"ir",label:"20日 IR",cls:"num",sort:function(r){return r.ic20&&r.ic20.ir;},fmt:function(r){return r.ic20?Z.sgn(r.ic20.ir,2):"—";}},
       {key:"t",label:"t 值",sort:function(r){return r.ic20&&r.ic20.t;},fmt:function(r){return tcell(r.ic20);}},
+      {key:"nov",label:"不重叠 IC",sort:function(r){return r.ic20_nonoverlap&&r.ic20_nonoverlap.mean;},fmt:function(r){return ic(r.ic20_nonoverlap&&r.ic20_nonoverlap.mean);}},
+      {key:"h1",label:"前半年",sort:function(r){return r.h1;},fmt:function(r){return ic(r.h1);}},
+      {key:"h2",label:"后半年",sort:function(r){return r.h2;},fmt:function(r){return ic(r.h2);}},
       {key:"hit",label:"IC>0 占比",cls:"num",sort:function(r){return r.ic20&&r.ic20.hit;},fmt:function(r){return r.ic20?r.ic20.hit+"%":"—";}},
-      {key:"n",label:"期数",cls:"num",fmt:function(r){return r.ic20?String(r.ic20.n):"—";}},
       {key:"sp",label:"近一年走势",fmt:function(r){ var x=s[r.key]; return x&&x.values&&x.values.some(Z.isNum)?Z.spark(x.values,{w:150,h:24}):el("span",{cls:"note"},"无历史"); }}
     ], d.results, {});
     var L=document.getElementById("live"), lv=d.live;
     if(lv && lv.ic5) L.appendChild(el("div",{cls:"lead"},"实盘 "+lv.days+" 天，可评估 "+lv.n_eval+" 天：综合分 5 日 IC "+Z.sgn(lv.ic5.mean,3)+"，IR "+lv.ic5.ir+"，t "+lv.ic5.t+"，胜率 "+lv.ic5.hit+"%。"));
     else L.appendChild(el("div",{cls:"placeholder"},"实盘存档 "+((lv&&lv.days)||0)+" 天。存档满 10 天后开始计算（每个存档日需要之后 5 个交易日的收益），约 60 天后结论才有参考意义。"));
-    document.getElementById("note").textContent=d.note+" 方法：在过去约一年里每 5 个交易日取一个截面，用当时可得的行情和港股通数据重算每只股票的技术面、资金面得分，计算与之后 5 日 / 20 日相对收益的 Spearman 秩相关（IC）。IR = IC 均值 ÷ 标准差；t = IR × √期数。20 日收益的相邻样本有重叠，t 值会偏高，判断时宜从严。沽空因子没有可回溯的历史，暂不参与回测。";
+    document.getElementById("note").textContent=d.note+" 方法：在过去约一年里每 5 个交易日取一个截面，用当时可得的行情、港股通和证监会淡仓数据重算新旧两套得分，计算与之后 5 日 / 20 日相对收益的 Spearman 秩相关（IC）。t = IC 均值 ÷ 标准差 × √期数。20 日收益的相邻样本有重叠，t 值约高估一倍，所以另列每 20 日取一次的「不重叠 IC」；前半年和后半年都为正才算稳定。拥挤度层越高越拥挤，IC 为负说明拥挤的股票之后跑输。参考项和拥挤度因子按原始值计算 IC。";
   }).catch(fail);
 
 })();
