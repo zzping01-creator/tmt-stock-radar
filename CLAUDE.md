@@ -34,7 +34,8 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/shortmargin.py   港股卖空（港交所日报 + 证监会淡仓）→ hk_short.json；A股融资融券（东方财富）→ margin.json
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
   ├─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
-  └─ scripts/consensus_ifind.py  iFinD 一致预期（港股 *_hks、A 股 *_stock），update.py 调用 → data/consensus_ifind.json
+  ├─ scripts/consensus_ifind.py  iFinD 一致预期（港股 *_hks、A 股 *_stock），update.py 调用 → data/consensus_ifind.json
+  └─ scripts/pe_band.py       个股拆解的 PE band（iFinD 历史一致预期月末快照 + Yahoo 周线）→ data/pe_band.json
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ```
 
@@ -53,7 +54,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
 | index.html 首页 | home.json、latest.json、crowding.json | 汇总 |
-| score.html 自选股打分 | latest.json | Yahoo 行情与一致预期、东方财富港股通 |
+| score.html 自选股打分 | latest.json、pe_band.json | Yahoo 行情与一致预期、东方财富港股通。**个股拆解的 PE band**（2026-12-16 加）：未来 12 个月一致预期 PE 近 5 年周线 + 均值 ±1σ/±2σ，旁边是股价与倍数通道。NTM EPS = 当前财年与下一财年 iFinD 一致预期 EPS 按剩余月份加权（财年结束月取 Yahoo lastFiscalYearEnd，缓存 mkt/pe_band_meta.json）；月末快照缓存 mkt/pe_band_eps.csv，首次回补约 150–200 次调用，之后每次只取新月份和今天；EPS 是财报货币，按当周汇率换成港元；EPS≤0 或 PE>300 不画、不计均值；不足 52 周不出图。只覆盖港股（美股中概 iFinD 没有）。注意：与 config 里的 pe_5y_avg（Coverage Tracker）口径不同，打分仍用后者 |
 | revisions.html | revisions.json、consensus_history.csv、consensus_ifind.json | Yahoo 一致预期（每日缓存 consensus_cache.json）；iFinD 一致预期（2026-12-16 加）：修正榜加「iFinD 30天 / iFinD覆盖」两列（只一手港股，ADR 代码的中概仍只看 Yahoo），另有「A 股科技」一栏（名单 = earnings_calendar.a_tech）。指标 `ths_fore_eps_mean_consensus_hks/_stock`、`ths_fore_np_mean_…`、`ths_fore_mob_income_mean_…`（收入）、`ths_eps_fore_org_num_…`（家数），参数 [财年, 截止日 YYYY-MM-DD]，截止日可取历史时点，7/30/90 天修正直接取。财年：4 月起 FY1 = 当年+1，1–3 月 FY1 = 当年（与 Yahoo +1y 对齐）。**iFinD 没有**：美股、季度一致预期（报告期参数被忽略）、目标价、评级、上调/下调家数（问财 hkstock 有研报级目标价和评级，未接）。iFinD EPS 中位约为 Yahoo 的 0.88，疑似报表口径 vs 经调整口径，不要混用水平值 |
 | southbound.html | southbound_module.json | 东方财富数据中心、港交所披露易 |
 | ccass.html | ccass.json | 港交所 CCASS |

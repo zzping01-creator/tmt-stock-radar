@@ -128,6 +128,16 @@ jobs:
           IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/holdings.py
 
+      # 个股拆解的 PE band：iFinD 历史一致预期（月末快照，缓存后只补新月份）+ Yahoo 周线
+      - name: Build PE band
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          PYTHONUNBUFFERED: "1"
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
+        run: python scripts/pe_band.py
+
       - name: Save data to repo
         if: steps.mode.outputs.full == '1'
         run: |

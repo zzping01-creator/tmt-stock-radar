@@ -64,6 +64,7 @@
   .na{color:var(--g3)}
   .charts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:10px}
   .charts2{display:grid;grid-template-columns:2fr 2fr;gap:12px;margin-top:10px}
+  .pebs{font-size:12px;color:#555;margin:-2px 0 4px}
   .chart h4{margin:0 0 2px;font-size:12.5px;color:var(--g1);font-weight:600}
   .chart .lg{font-size:11px;color:var(--g2)}
   .chart .lg span{margin-right:8px;white-space:nowrap}
@@ -125,7 +126,7 @@
   "use strict";
   var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
   var tip=document.getElementById("tip");
-  var DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
+  var PEB=null, DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
   // 市场确认层默认显示计分的 5 项，其余为参考指标（不计分，点"展开"可看）
   var TECH_SHOW=["rs_60d","mom_120_20","dist_high","low_vol","trend_state"];
 
@@ -216,6 +217,7 @@
   function fmtAxis(v,opt){
     if(opt.unit==="%") return v.toFixed(2)+"%";
     if(opt.unit==="score") return v.toFixed(0);
+    if(opt.unit==="x") return v.toFixed(1)+"x";
     return Math.abs(v)>=1000? v.toFixed(0) : (Math.abs(v)>=100? v.toFixed(1): v.toFixed(2));
   }
   function legend(items){
@@ -392,6 +394,23 @@
     var c4=el("div",{cls:"chart"}); c4.appendChild(el("h4",null,"沽空比例（沽空股数 / 成交股数）"));
     if(s.hk_code) c4.appendChild(el("div",{"data-chart":"short","data-i":i})); else c4.appendChild(el("div",{cls:"empty"},"美股，不适用"));
     ch2.appendChild(c4); c.appendChild(ch2);
+    var ch3=el("div",{cls:"charts2"}), B=PEB&&PEB.stocks?PEB.stocks[s.code]:null;
+    var c6=el("div",{cls:"chart"}), c7=el("div",{cls:"chart"});
+    c6.appendChild(el("h4",null,"PE band（未来12个月一致预期 PE，近"+((PEB&&PEB.years)||5)+"年）"));
+    c7.appendChild(el("h4",null,"股价与 PE 倍数通道"));
+    if(B){
+      var sub="当前 "+(B.cur===null?"—":f1(B.cur)+"x")+" · 均值 "+f1(B.mean)+"x · σ "+f1(B.sd)+"x"+(B.z===null?"":" · 偏离 "+(B.z>=0?"+":"")+f1(B.z,1)+"σ")+(B.pctile===null?"":" · 历史分位 "+Math.round(B.pctile)+"%")+" · 自 "+B.start;
+      c6.appendChild(el("div",{cls:"pebs"},sub));
+      c6.appendChild(legend([["PE",INK],["均值",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
+      c6.appendChild(el("div",{"data-chart":"peb","data-i":i}));
+      c7.appendChild(el("div",{cls:"pebs"},"各线 = 未来12个月 EPS × 对应倍数（均值、±1σ、±2σ），单位 "+(B.ccy||"")));
+      c7.appendChild(legend([["收盘",INK],["均值倍数",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
+      c7.appendChild(el("div",{"data-chart":"pxb","data-i":i}));
+    } else {
+      var why=!s.code.match(/\.HK$/)?"只在美国上市，iFinD 无一致预期历史，暂不覆盖":(PEB?"一致预期历史不足一年或预期为负":"数据加载中或未生成");
+      c6.appendChild(el("div",{cls:"empty"},why)); c7.appendChild(el("div",{cls:"empty"},why));
+    }
+    ch3.appendChild(c6); ch3.appendChild(c7); c.appendChild(ch3);
     var nt=el("div",{cls:"note"}); nt.appendChild(el("b",null,"依据：")); nt.appendChild(document.createTextNode(s.reason));
     c.appendChild(nt);
     if(s.watch){ var nw=el("div",{cls:"note"}); nw.appendChild(el("b",null,"观察点：")); nw.appendChild(document.createTextNode(s.watch)); c.appendChild(nw); }
@@ -421,6 +440,19 @@
         var H=s.score_history;
         if(!H||H.dates.length<2){ box.innerHTML='<div class="empty">满 2 个交易日后显示</div>'; return; }
         lineChart(box,H.dates,[{values:H.values,color:RED,width:1.6,label:"综合分"}],{h:170,unit:"score",min:0,max:100,refs:[DATA.signal.cautious,DATA.signal.positive]});
+      } else if(k==="peb"||k==="pxb"){
+        var B=PEB&&PEB.stocks[s.code]; if(!B) return;
+        var cst=function(m){ return B.dates.map(function(){ return m; }); };
+        var lv=[[B.mean+2*B.sd,G3,"4,3","+2σ"],[B.mean+B.sd,G2,"4,3","+1σ"],[B.mean,RED,"5,3","均值"],[B.mean-B.sd,G2,"4,3","-1σ"],[B.mean-2*B.sd,G3,"4,3","-2σ"]];
+        if(k==="peb"){
+          var ser=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:cst(x[0]),color:x[1],dash:x[2],width:1,label:x[3]}; });
+          ser.push({values:B.pe,color:INK,width:1.5,label:"PE"});
+          lineChart(box,B.dates,ser,{h:190,unit:"x"});
+        } else {
+          var ser2=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:B.eps_ntm.map(function(e){ return e===null||e<=0?null:e*x[0]; }),color:x[1],dash:x[2],width:1,label:x[3]+"("+f1(x[0])+"x)"}; });
+          ser2.push({values:B.price,color:INK,width:1.5,label:"收盘"});
+          lineChart(box,B.dates,ser2,{h:190});
+        }
       } else if(k==="short"){
         var R=s.short_ratio;
         if(!R||R.dates.length<2){ box.innerHTML='<div class="empty">沽空数据从开始运行之日起累积</div>'; return; }
@@ -481,6 +513,7 @@
   window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(drawCharts,150); });
 
   fetch("data/crowding.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.stocks){ SUBMAP={}; c.stocks.forEach(function(s){ if(s.sub) SUBMAP[s.code]=s.sub; }); if(DATA) drawFactorMap(); } }).catch(function(){});
+  fetch("data/pe_band.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(p){ PEB=p||{stocks:{}}; if(DATA) render(DATA); }).catch(function(){ PEB={stocks:{}}; });
   fetch("data/latest.json?ts="+Date.now(),{cache:"no-store"})
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(d){ var h=decodeURIComponent((location.hash||"").slice(1)); if(h && d.stocks.some(function(s){return s.code===h;})){ SEL=h; var st=d.stocks.filter(function(s){return s.code===h;})[0]; if(SECTOR!=="全部"&&st.sector!==SECTOR) SECTOR="全部"; }
