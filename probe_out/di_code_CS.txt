@@ -1,0 +1,51 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" >
+<HTML>
+	<HEAD>
+		<title>NSStdCode</title>
+		<LINK href="../Css/en/Styles.css" type="text/css" rel="stylesheet">
+		<meta name="GENERATOR" Content="Microsoft Visual Studio 7.0">
+		<meta name="CODE_LANGUAGE" Content="C#">
+		<meta name="vs_defaultClientScript" content="JavaScript">
+		<meta name="vs_targetSchema" content="http://schemas.microsoft.com/intellisense/ie5">
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
+        <script>
+            function redirect() {
+                var requestFormType = getParameterByName("ft");
+                var formType = "";
+                switch (requestFormType) {
+                    case "IS":
+                    case "CS":
+                    case "DA":
+                    case "DB":
+                    case "DC":
+                    case "DD":
+                        formType = requestFormType;
+                }
+
+                var requestHash = window.location.hash.substring(1);
+                var hash = validateHash(requestHash);
+
+                window.location = 'NSStdCode.aspx?ft=' + formType + '&lang=ZH&hideBanner=1' + (hash ? '#' + hash : '');
+            }
+            function getParameterByName(name, url) {
+                if (!url) {
+                    url = window.location.href;
+                }
+                name = name.replace(/[\[\]]/g, "\\$&");
+                var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"),
+                    results = regex.exec(url);
+                if (!results) return null;
+                if (!results[2]) return '';
+                return results[2];
+            }
+            function validateHash(hashCode) {
+                var regex = new RegExp("^[0-9a-zA-Z]*$"), result = regex.exec(hashCode);
+                if (!result) return null;
+                return result;
+            }
+        </script>
+	</HEAD>
+    <body onload="redirect()">
+    <script type="text/javascript" nonce="854e05670e72fc32efd01b14f760c395" src="/HDzetMzOcQ2iKe2tiRac/QJ9hh81z9ubu/dBJ3bS14Ag/WQ05/PD5Xcjh9AQ?v=ebaef85f-a6e8-d11c-cac0-f637649e17d4" defer></script></body>
+</HTML>
