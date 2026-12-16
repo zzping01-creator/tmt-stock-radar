@@ -12,7 +12,8 @@
       {id:"risk", name:"恐慌与风险", href:"risk.html"},
       {id:"macro", name:"中美宏观", href:"macro.html"}]},
     {id:"industry_top", name:"行业", sub:[
-      {id:"ai", name:"AI 行业", href:"ai.html"}]},
+      {id:"ai", name:"AI 行业", href:"ai.html"},
+      {id:"internet", name:"互联网", href:"internet.html"}]},
     {id:"consensus", name:"Consensus", sub:[
       {id:"revisions", name:"预期修正", href:"revisions.html"}]},
     {id:"flows", name:"资金面", sub:[
@@ -28,7 +29,8 @@
       {id:"verify", name:"信号验证", href:"verify.html"}]},
     {id:"calendar_top", name:"重要事件日历", sub:[
       {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
-      {id:"earnings", name:"业绩日历", href:"earnings.html"}]},
+      {id:"earnings", name:"业绩日历", href:"earnings.html"},
+      {id:"events", name:"公司事件", href:"events.html"}]},
     {id:"private", name:"Alpha派", href:"private.html"}
   ];
 

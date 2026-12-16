@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互联网 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px 22px}
+.cbox h4{margin:0 0 2px;font-size:13px;color:#444}
+tr.hit td{background:#faf3f3}
+@media (max-width:640px){.cgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <section class="sec">
+    <div class="sec-h"><h1>互联网</h1><span class="sub">游戏版号、iOS 游戏畅销榜、电商与本地生活、快递、通信与软件；免费公开数据，每个交易日自动更新</span><span class="right" id="dt"></span></div>
+    <p class="lead" id="summary">加载中…</p>
+    <div class="kpis" id="kpis"></div>
+    <div id="warn"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>行业数据</h2><span class="sub">国家统计局（含国家邮政局、工信部数据）；"累计"为年初至今</span></div>
+    <div id="ntbl"></div>
+  </section>
+  <section class="sec">
+    <div class="cgrid" id="ncharts"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>游戏版号 · 每月过审数量</h2><span class="sub">国家新闻出版署</span></div>
+      <div id="glg"></div>
+      <div class="chart" id="gchart"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>各公司过审</h2><span class="sub">按出版 / 运营单位归属；近 12 个月</span></div>
+      <div id="gco"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>最新一批版号</h2><span class="sub" id="glatest"></span><span class="right chips" id="gsw" style="margin:0"></span></div>
+    <div id="glist"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>iOS 中国游戏畅销榜 · 各公司</h2><span class="sub">前 100 名；得分 = Σ(101 − 名次)，代表流水强弱</span></div>
+      <div id="ico"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>畅销榜得分走势</h2><span class="sub" id="isub">每天记录一次，历史逐日累积</span></div>
+      <div id="ilg"></div>
+      <div class="chart" id="ichart"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>iOS 游戏畅销榜 · 前 100</h2><span class="sub" id="itsub"></span><span class="right chips" id="isw" style="margin:0"></span></div>
+    <div id="itop"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note">
+      · <b>版号</b>：国家新闻出版署每月公布的国产、进口网络游戏审批信息。公司归属按出版单位或运营单位名称匹配，关键词在 config.yaml 的 <code>internet.game_companies</code> 里改；未匹配的显示为空。<br>
+      · <b>iOS 畅销榜</b>：苹果官方 RSS 的中国区游戏类畅销榜（RSS 只给前 100 名），每次运行记录一次。只反映 iOS，安卓渠道（华为、应用宝等）和小游戏不在内；排名是相对位置，不是流水金额。<br>
+      · <b>统计局</b>：网上零售额只公布累计数；快递业务量、通讯器材零售为当月同比；软件业务收入为累计同比。统计局一般在次月中旬发布，数据库约晚 3 个工作日更新。
+    </div>
+  </section>
+</main>
+
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, RED=Z.C.RED, P=Z.PAL;
+  Z.header("internet");
+  Z.foot("数据来源：国家新闻出版署（游戏审批信息）、Apple iTunes RSS（中国区游戏畅销榜）、国家统计局。仅供个人跟踪参考，不构成投资建议。");
+  function pc(v,d){ return Z.span(Z.sgn(v,d===undefined?1:d),Z.cls(v)); }
+
+  Z.load("data/internet.json").then(function(D){
+    Z.setMeta({updated:D.generated_at}); document.getElementById("dt").textContent="更新 "+D.generated_at;
+    var G=D.games||{}, I=D.ios||{}, N=D.nbs||[];
+    function nb(k){ return N.filter(function(x){return x.key===k;})[0]; }
+
+    // 摘要
+    var txt=[];
+    if(G.latest){ var n=G.months.indexOf(G.latest), dom=G.domestic[n], imp=G.import[n];
+      var hits=(G.by_co||[]).filter(function(c){return c.n_latest>0;});
+      txt.push(G.latest.replace("-","年")+"月版号：国产 "+dom+" 款、进口 "+imp+" 款"+(hits.length?"，跟踪的公司中 "+hits.map(function(c){return c.name+" "+c.n_latest+" 款";}).join("、"):"")+"。"); }
+    if(I.co_now&&I.co_now.length){ var t=I.co_now.slice(0,3); txt.push("iOS 畅销榜前 100 得分最高："+t.map(function(c){ return c.co+"（"+c.n100+" 款）"; }).join("、")+"。"); }
+    var o=nb("online_goods_cum"), ex=nb("express_yoy");
+    if(o) txt.push("实物商品网上零售额累计同比 "+Z.sgn(o.v,1)+"%（"+o.month+"）"+(ex?"，快递业务量当月同比 "+Z.sgn(ex.v,1)+"%":"")+"。");
+    document.getElementById("summary").textContent=txt.join("");
+
+    var K=document.getElementById("kpis");
+    function kpi(k,v,s,c){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},k)); var vv=el("div",{cls:"v num "+(c||"")},v); d.appendChild(vv); d.appendChild(el("div",{cls:"s"},s)); K.appendChild(d); }
+    if(G.latest){ var i=G.months.indexOf(G.latest), avg=G.domestic.slice(Math.max(0,i-12),i).reduce(function(a,b){return a+b;},0)/Math.max(1,Math.min(12,i));
+      kpi("国产版号 · "+G.latest, String(G.domestic[i]), "前 12 个月平均 "+Z.f(avg,0)+" 款"); kpi("进口版号 · "+G.latest, String(G.import[i]||0), "全年累计见下图"); }
+    ["online_goods_cum","online_service","express_yoy","soft_cum"].forEach(function(k){ var x=nb(k); if(x) kpi(x.name.replace(/ (累计|当月)同比/,""), Z.sgn(x.v,1)+"%", (/累计/.test(x.name)?"累计同比 · ":"当月同比 · ")+x.month+"，上期 "+Z.sgn(x.prev,1)+"%", Z.cls(x.v)); });
+    (D.warnings||[]).forEach(function(w){ document.getElementById("warn").appendChild(el("div",{cls:"warn"},w)); });
+
+    // 统计局表格
+    Z.table(document.getElementById("ntbl"), [
+      {key:"name",label:"指标",left:true,fmt:function(r){return r.name;}},
+      {key:"v",label:"最新",cls:"num",fmt:function(r){ return r.unit==="%"?pc(r.v):(Z.isNum(r.v)?Number(r.v).toLocaleString()+" "+r.unit:"—"); }},
+      {key:"prev",label:"上期",cls:"num",fmt:function(r){ return r.unit==="%"?Z.sgn(r.prev,1):(Z.isNum(r.prev)?Number(r.prev).toLocaleString():"—"); }},
+      {key:"month",label:"月份",cls:"num",fmt:function(r){return r.month;}},
+      {key:"spark",label:"近 24 个月",fmt:function(r){ return Z.spark(r.spark,{w:120,h:20,type:r.unit==="%"?"bar":"line"}); }},
+      {key:"why",label:"对应",left:true,cls:"wrap",fmt:function(r){return r.why;}},
+      {key:"src",label:"来源",left:true,fmt:function(r){return r.src;}}
+    ], N, {limit:0});
+    var CG=document.getElementById("ncharts");
+    [["online_goods_cum","实物商品网上零售额 累计同比 %"],["online_service","网上服务零售额 累计同比 %"],["express_yoy","快递业务量 当月同比 %"],
+     ["telecom_eq_yoy","通讯器材零售 当月同比 %"],["soft_cum","软件业务收入 累计同比 %"],["mobile_data_yoy","移动互联网流量 当月同比 %"]].forEach(function(x,i){
+      var r=nb(x[0]); if(!r||!r.hist) return; var w=el("div",{cls:"cbox"}); w.appendChild(el("h4",null,x[1])); var c=el("div",{cls:"chart"}); w.appendChild(c); CG.appendChild(w);
+      Z.lines(c, [[x[1], r.hist, P[i%P.length]]], {h:170, refs:[0]}); });
+
+    // 版号
+    if(G.months&&G.months.length){
+      var gl=document.getElementById("glg"); gl.appendChild(Z.legend([["国产",RED],["进口",P[1]]]));
+      Z.lines(document.getElementById("gchart"), [["国产",{d:G.months,v:G.domestic},RED,false,"bar"],["进口",{d:G.months,v:G.import},P[1]]], {h:240});
+      var BY=(G.by_co||[]).filter(function(c){return c.n12>0;});
+      Z.table(document.getElementById("gco"), [
+        {key:"name",label:"公司",left:true,fmt:function(r){ var s=el("span"); s.appendChild(document.createTextNode(r.name)); if(r.code) s.appendChild(el("span",{cls:"code"},r.code)); return s; }},
+        {key:"n_latest",label:"最新一批",cls:"num",fmt:function(r){return r.n_latest||"—";},sort:function(r){return r.n_latest;}},
+        {key:"n12",label:"近 12 个月",cls:"num",fmt:function(r){return r.n12;},sort:function(r){return r.n12;}},
+        {key:"list",label:"游戏（最近在前）",left:true,cls:"wrap",fmt:function(r){return r.list.slice(0,10).join("、")+(r.list.length>10?" 等":"");}}
+      ], BY, {sortKey:"n12", sortDir:-1, limit:10});
+      document.getElementById("glatest").textContent=G.latest+"，共 "+(G.latest_list||[]).length+" 款";
+      var GK="跟踪公司", gsw=document.getElementById("gsw");
+      function drawG(){ var rs=(G.latest_list||[]).filter(function(g){return GK==="全部"||g.co;});
+        var box=document.getElementById("glist"); if(!rs.length){ box.innerHTML=""; box.appendChild(el("div",{cls:"placeholder"},"最新一批没有跟踪公司的游戏")); return; }
+        Z.table(box, [
+          {key:"name",label:"游戏",left:true,fmt:function(r){return r.name;}},
+          {key:"kind",label:"类别",left:true,fmt:function(r){return r.kind;}},
+          {key:"co",label:"归属",left:true,fmt:function(r){return r.co?el("span",{cls:"tag red"},r.co):"";}},
+          {key:"pub",label:"出版单位",left:true,cls:"wrap",fmt:function(r){return r.pub;}},
+          {key:"op",label:"运营单位",left:true,cls:"wrap",fmt:function(r){return r.op;}},
+          {key:"date",label:"批准时间",cls:"num",fmt:function(r){return r.date;}}
+        ], rs, {limit:15}); }
+      ["跟踪公司","全部"].forEach(function(k){ var b=el("button",{type:"button",cls:k===GK?"on":""},k); b.addEventListener("click",function(){ GK=k; Array.prototype.forEach.call(gsw.children,function(x){x.className="";}); b.className="on"; drawG(); }); gsw.appendChild(b); });
+      drawG();
+    }
+
+    // iOS
+    if(I.top){
+      Z.table(document.getElementById("ico"), [
+        {key:"co",label:"公司",left:true,fmt:function(r){return r.co;}},
+        {key:"n100",label:"前 100 款数",cls:"num",fmt:function(r){return r.n100;},sort:function(r){return r.n100;}},
+        {key:"pts",label:"得分",cls:"num",fmt:function(r){return r.pts;},sort:function(r){return r.pts;}},
+        {key:"d7",label:"较 7 天前",cls:"num",fmt:function(r){return Z.isNum(r.pts7)?pc(r.pts-r.pts7,0):"—";},sort:function(r){return Z.isNum(r.pts7)?r.pts-r.pts7:null;}},
+        {key:"d30",label:"较 30 天前",cls:"num",fmt:function(r){return Z.isNum(r.pts30)?pc(r.pts-r.pts30,0):"—";},sort:function(r){return Z.isNum(r.pts30)?r.pts-r.pts30:null;}}
+      ], I.co_now||[], {sortKey:"pts", sortDir:-1, limit:0});
+      var H=I.co_hist||{d:[],rows:[]};
+      if(H.d.length>1){ var its=H.rows.map(function(r,i){ return [r.co,{d:H.d,v:r.v},P[i%P.length]]; });
+        document.getElementById("ilg").appendChild(Z.legend(its.map(function(x){return [x[0],x[2]];}))); Z.lines(document.getElementById("ichart"), its, {h:240}); }
+      else document.getElementById("ichart").appendChild(el("div",{cls:"empty"},"从 "+I.date+" 开始逐日记录，过几天就有走势"));
+      document.getElementById("itsub").textContent=I.date+"；名次变化对比 7 天前"+(I.d7?"（"+I.d7+"）":"（暂无）")+"、30 天前"+(I.d30?"（"+I.d30+"）":"（暂无）");
+      var IK="全部", isw=document.getElementById("isw");
+      function chg(now,old){ if(!Z.isNum(old)) return Z.span("新",""); var d=old-now; return d===0?"—":Z.span((d>0?"↑":"↓")+Math.abs(d),d>0?"up":"dn"); }
+      function drawI(){ var rs=I.top.filter(function(x){return IK==="全部"||x.co;});
+        Z.table(document.getElementById("itop"), [
+          {key:"rank",label:"名次",cls:"num",fmt:function(r){return r.rank;},sort:function(r){return r.rank;}},
+          {key:"name",label:"游戏",left:true,fmt:function(r){return r.name;}},
+          {key:"co",label:"归属",left:true,fmt:function(r){return r.co?el("span",{cls:"tag red"},r.co):"";}},
+          {key:"artist",label:"开发者（App Store）",left:true,cls:"wrap",fmt:function(r){return r.artist;}},
+          {key:"r7",label:"较 7 天前",cls:"num",fmt:function(r){return I.d7?chg(r.rank,r.r7):"—";}},
+          {key:"r30",label:"较 30 天前",cls:"num",fmt:function(r){return I.d30?chg(r.rank,r.r30):"—";}}
+        ], rs, {sortKey:"rank", sortDir:1, limit:20}); }
+      ["全部","跟踪公司"].forEach(function(k){ var b=el("button",{type:"button",cls:k===IK?"on":""},k); b.addEventListener("click",function(){ IK=k; Array.prototype.forEach.call(isw.children,function(x){x.className="";}); b.className="on"; drawI(); }); isw.appendChild(b); });
+      drawI();
+    }
+  }).catch(function(e){ document.getElementById("summary").textContent="数据还没生成："+e.message; });
+})();
+</script>
+</body>
+</html>

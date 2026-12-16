@@ -198,3 +198,101 @@ earnings_calendar:
     - {code: "300413.SZ", name: "芒果超媒", sub: "传媒"}
     - {code: "002555.SZ", name: "三七互娱", sub: "游戏"}
     - {code: "002624.SZ", name: "完美世界", sub: "游戏"}
+
+# ---------- 6. 港股公司事件（events.html：回购、董事 / 大股东增减持、重要公告） ----------
+# 自选股里有 hk_code 的都跟踪。backfill_days：第一次运行往回取多少天公告；pdf_per_run：每次最多解析多少份回购报表 PDF
+hk_events:
+  backfill_days: 180
+  pdf_per_run: 200
+
+# ---------- 7. 半导体景气（ai.html）：台湾上市 / 上柜公司月营收 ----------
+# market：L = 上市（证交所），O = 上柜（柜买中心）。每月 10 日前公布上月营收
+tw_revenue:
+  - {code: "2330", name: "台积电", group: "晶圆代工 / 封测", market: "L"}
+  - {code: "2303", name: "联电", group: "晶圆代工 / 封测", market: "L"}
+  - {code: "3711", name: "日月光投控", group: "晶圆代工 / 封测", market: "L"}
+  - {code: "2454", name: "联发科", group: "IC 设计", market: "L"}
+  - {code: "3661", name: "世芯-KY", group: "IC 设计", market: "L"}
+  - {code: "3443", name: "创意", group: "IC 设计", market: "L"}
+  - {code: "5274", name: "信骅", group: "IC 设计", market: "O"}
+  - {code: "2379", name: "瑞昱", group: "IC 设计", market: "L"}
+  - {code: "3034", name: "联咏", group: "IC 设计", market: "L"}
+  - {code: "2408", name: "南亚科", group: "存储", market: "L"}
+  - {code: "2344", name: "华邦电", group: "存储", market: "L"}
+  - {code: "2317", name: "鸿海", group: "AI 服务器组装", market: "L"}
+  - {code: "2382", name: "广达", group: "AI 服务器组装", market: "L"}
+  - {code: "6669", name: "纬颖", group: "AI 服务器组装", market: "L"}
+  - {code: "3231", name: "纬创", group: "AI 服务器组装", market: "L"}
+  - {code: "2356", name: "英业达", group: "AI 服务器组装", market: "L"}
+  - {code: "2376", name: "技嘉", group: "AI 服务器组装", market: "L"}
+  - {code: "2345", name: "智邦", group: "网络 / 散热 / PCB / 电源", market: "L"}
+  - {code: "3017", name: "奇鋐", group: "网络 / 散热 / PCB / 电源", market: "L"}
+  - {code: "2368", name: "金像电", group: "网络 / 散热 / PCB / 电源", market: "L"}
+  - {code: "3037", name: "欣兴", group: "网络 / 散热 / PCB / 电源", market: "L"}
+  - {code: "2308", name: "台达电", group: "网络 / 散热 / PCB / 电源", market: "L"}
+  - {code: "3008", name: "大立光", group: "手机 / 消费电子", market: "L"}
+  - {code: "2357", name: "华硕", group: "手机 / 消费电子", market: "L"}
+
+# ---------- 8. 互联网景气（internet.html） ----------
+# game_companies：版号和 iOS 畅销榜按这些关键词归到公司（匹配出版单位 / 运营单位，或 App 的开发者 / 包名）
+internet:
+  game_companies:
+    - {name: "腾讯", code: "0700.HK", kw: ["腾讯", "Tencent", "com.tencent"]}
+    - {name: "网易", code: "9999.HK", kw: ["网易", "网之易", "雷火", "NetEase", "com.netease"]}
+    - {name: "心动", code: "2400.HK", kw: ["心动", "易玩", "XD ", "XD.", "com.xd."]}
+    - {name: "网龙", code: "0777.HK", kw: ["网龙", "天晴", "NetDragon", "com.nd."]}
+    - {name: "哔哩哔哩", code: "9626.HK", kw: ["哔哩哔哩", "幻电", "宽娱", "bilibili", "com.bilibili"]}
+    - {name: "快手", code: "1024.HK", kw: ["快手", "Kuaishou", "com.kuaishou"]}
+    - {name: "阿里", code: "9988.HK", kw: ["灵犀互娱", "阿里", "Lingxi", "Alibaba"]}
+    - {name: "三七互娱", code: "002555.SZ", kw: ["三七", "37 Games", "37GAMES", "com.37"]}
+    - {name: "完美世界", code: "002624.SZ", kw: ["完美世界", "Perfect World", "com.wanmei", "com.pwrd"]}
+    - {name: "吉比特", code: "603444.SH", kw: ["雷霆", "吉比特", "Leiting", "com.leiting", "G-bits"]}
+    - {name: "世纪华通", code: "002602.SZ", kw: ["盛趣", "Shengqu", "点点互动", "Century Games", "FunPlus"]}
+    - {name: "恺英网络", code: "002517.SZ", kw: ["恺英", "Kaiying"]}
+    - {name: "巨人网络", code: "002558.SZ", kw: ["巨人", "Giant Network", "com.ztgame"]}
+    - {name: "米哈游", code: "", kw: ["米哈游", "miHoYo", "COGNOSPHERE", "com.miHoYo"]}
+    - {name: "字节跳动", code: "", kw: ["字节跳动", "朝夕光年", "抖音", "ByteDance", "Moonton"]}
+    - {name: "莉莉丝", code: "", kw: ["莉莉丝", "Lilith"]}
+
+# ---------- 9. 宏观事件日历（并入 calendar.html） ----------
+# 美联储议息、BEA（GDP / PCE）、统计局发布日程每次自动抓官网；BLS 网站不对程序开放，CPI / 非农 / PPI 日期按 BLS 公布的年度日程手动维护
+macro_calendar:
+  bls:
+    - ["2027-01-08", "非农就业（12 月）"]
+    - ["2027-01-13", "美国 CPI（12 月）"]
+    - ["2027-01-14", "美国 PPI（12 月）"]
+    - ["2027-02-05", "非农就业（1 月）"]
+    - ["2027-02-11", "美国 CPI（1 月）"]
+    - ["2027-02-12", "美国 PPI（1 月）"]
+    - ["2027-03-05", "非农就业（2 月）"]
+    - ["2027-03-10", "美国 CPI（2 月）"]
+    - ["2027-03-12", "美国 PPI（2 月）"]
+    - ["2027-04-02", "非农就业（3 月）"]
+    - ["2027-04-13", "美国 CPI（3 月）"]
+    - ["2027-04-14", "美国 PPI（3 月）"]
+    - ["2027-05-07", "非农就业（4 月）"]
+    - ["2027-05-12", "美国 CPI（4 月）"]
+    - ["2027-05-13", "美国 PPI（4 月）"]
+    - ["2027-06-04", "非农就业（5 月）"]
+    - ["2027-06-10", "美国 CPI（5 月）"]
+    - ["2027-06-11", "美国 PPI（5 月）"]
+    - ["2027-07-02", "非农就业（6 月）"]
+    - ["2027-07-14", "美国 CPI（6 月）"]
+    - ["2027-07-15", "美国 PPI（6 月）"]
+    - ["2027-08-06", "非农就业（7 月）"]
+    - ["2027-08-10", "美国 PPI（7 月）"]
+    - ["2027-08-11", "美国 CPI（7 月）"]
+    - ["2027-09-03", "非农就业（8 月）"]
+    - ["2027-09-10", "美国 PPI（8 月）"]
+    - ["2027-09-14", "美国 CPI（8 月）"]
+    - ["2027-10-08", "非农就业（9 月）"]
+    - ["2027-10-14", "美国 CPI（9 月）"]
+    - ["2027-10-15", "美国 PPI（9 月）"]
+    - ["2027-11-05", "非农就业（10 月）"]
+    - ["2027-11-10", "美国 CPI（10 月）"]
+    - ["2027-11-12", "美国 PPI（10 月）"]
+    - ["2027-12-03", "非农就业（11 月）"]
+    - ["2027-12-10", "美国 CPI（11 月）"]
+    - ["2027-12-15", "美国 PPI（11 月）"]
+  # 其他手动事件（政策会议等），格式同上：["日期", "标题"]
+  manual: []

@@ -16,7 +16,7 @@
 <body>
 <main class="zz-main">
   <section class="sec">
-    <div class="sec-h"><h1>AI 行业</h1><span class="sub">算力链与应用的股价表现、大厂资本开支、AI 压力信号；每个交易日自动更新</span><span class="right" id="dt"></span></div>
+    <div class="sec-h"><h1>AI 行业</h1><span class="sub">算力链与应用的股价表现、半导体景气、AI 模型热度、大厂资本开支、AI 压力信号；每个交易日自动更新</span><span class="right" id="dt"></span></div>
     <p class="lead" id="summary">加载中…</p>
     <div class="kpis" id="kpis"></div>
   </section>
@@ -42,6 +42,63 @@
     <div class="sec-h"><h2>个股明细</h2><span class="sub">点表头排序</span><span class="right chips" id="gsw" style="margin:0"></span></div>
     <div id="stbl"></div>
   </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>半导体景气 · 台湾月营收</h2><span class="sub" id="semisub">每月 10 日前公布上月营收；同比按 3 个月合计看趋势，单月受出货节奏影响较大</span><span class="right" id="semidt"></span></div>
+    <p class="lead" id="semisum"></p>
+    <div class="kpis" id="semikpi"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>各环节营收同比</h2><span class="sub">近 3 个月合计同比，%</span></div>
+      <div id="sglg"></div>
+      <div class="chart" id="sgchart"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>台积电月营收</h2><span class="sub">亿元新台币；线 = 单月同比 %（右轴见悬停）</span></div>
+      <div class="chart" id="tsmc"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>台湾供应链公司</h2><span class="sub">营收单位亿元新台币；点表头排序</span><span class="right chips" id="tgsw" style="margin:0"></span></div>
+    <div id="ttbl"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>中国电子产品产量与出口</h2><span class="sub">国家统计局，月度</span></div>
+      <div id="nbtbl"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>集成电路产量</h2><span class="sub">亿块（柱）与同比 %</span></div>
+      <div class="chart" id="icchart"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-h"><h2>AI 模型热度</h2><span class="sub">OpenRouter（全球开发者调用的模型路由平台）调用量；Hugging Face 开源模型下载量</span><span class="right" id="heatdt"></span></div>
+    <p class="lead" id="heatsum"></p>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>OpenRouter · 各厂商请求份额</h2><span class="sub" id="orsub">最近一个完整周</span></div>
+      <div id="orbars"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>OpenRouter · 本月调用量前 10 模型</h2><span class="sub">近 30 天 token 量，较前 30 天变化</span></div>
+      <div id="ortop"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>中国厂商份额走势</h2><span class="sub">OpenRouter 周度请求份额合计 %；每周记录，历史逐周累积</span></div>
+      <div id="orlg"></div>
+      <div class="chart" id="orchart"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>Hugging Face · 近 30 天下载量</h2><span class="sub">各机构下载量最高 50 个模型合计，百万次</span></div>
+      <div id="hftbl"></div>
+    </section>
+  </div>
 
   <div class="grid2">
     <section class="sec">
@@ -72,10 +129,84 @@
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, RED=Z.C.RED, P=Z.PAL;
-  Z.header("ai"); Z.foot("数据来源：Yahoo Finance（行情、季度现金流）、FRED（信用利差）。名单在 config.yaml 的 ai_industry 里修改。仅供个人跟踪参考，不构成投资建议。");
+  Z.header("ai"); Z.foot("数据来源：Yahoo Finance（行情、季度现金流）、FRED（信用利差）、台湾证交所 / 柜买中心 OpenAPI 与 FinMind（月营收）、国家统计局、OpenRouter、Hugging Face。名单在 config.yaml 的 ai_industry 里修改。仅供个人跟踪参考，不构成投资建议。");
   var ST={red:"红灯",yellow:"黄灯",green:"绿灯"};
   function pc(v,d){ return Z.span(Z.sgn(v,d===undefined?1:d),Z.cls(v)); }
   function sparkPct(v){ v=v||[]; var b=v[0]; return Z.spark(v.map(function(x){return Z.isNum(x)&&b?(x/b-1)*100:null;}),{w:110,h:20}); }
+
+  // ===== 半导体景气 =====
+  Z.load("data/semi.json").then(function(M){
+    document.getElementById("semidt").textContent="更新 "+M.generated_at;
+    var C=M.companies||[], GR=M.groups||[];
+    var g=GR.slice().sort(function(a,b){return (b.yoy3||0)-(a.yoy3||0);});
+    var tsmc=C.filter(function(c){return c.code==="2330";})[0];
+    var txt=(M.latest_ym?M.latest_ym+" 月营收已公布。":"");
+    if(tsmc) txt+="台积电单月营收 "+Z.f(tsmc.rev,0)+" 亿新台币，同比 "+Z.sgn(tsmc.yoy,1)+"%，近 3 个月同比 "+Z.sgn(tsmc.yoy3,1)+"%。";
+    if(g.length) txt+="各环节近 3 个月同比最高："+g[0].name+"（"+Z.sgn(g[0].yoy3,1)+"%），最低："+g[g.length-1].name+"（"+Z.sgn(g[g.length-1].yoy3,1)+"%）。";
+    var ic=(M.nbs||[]).filter(function(x){return x.key==="ic_yoy";})[0]; if(ic) txt+="中国集成电路产量同比 "+Z.sgn(ic.v,1)+"%（"+ic.month+"）。";
+    document.getElementById("semisum").textContent=txt;
+    var K=document.getElementById("semikpi");
+    GR.forEach(function(x){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},x.name+"（"+x.n+" 家）")); var v=el("div",{cls:"v num "+Z.cls(x.yoy3)},Z.sgn(x.yoy3,1)+"%"); v.appendChild(el("small",null," 3 个月同比")); d.appendChild(v);
+      d.appendChild(el("div",{cls:"s"},x.ym+" 单月同比 "+Z.sgn(x.yoy,1)+"%")); K.appendChild(d); });
+    var its=GR.map(function(x,i){ return [x.name, x.yoy3_hist, P[i%P.length]]; });
+    document.getElementById("sglg").appendChild(Z.legend(its.map(function(x){return [x[0],x[2]];})));
+    Z.lines(document.getElementById("sgchart"), its, {h:240, refs:[0]});
+    if(tsmc) Z.lines(document.getElementById("tsmc"), [["月营收（亿新台币）", {d:tsmc.hist.d.slice(-36), v:tsmc.hist.v.slice(-36)}, RED, false, "bar"]], {h:240});
+    var TG="全部", tsw=document.getElementById("tgsw"), tcols=[
+      {key:"name",label:"公司",left:true,fmt:function(r){ var s=el("span"); s.appendChild(document.createTextNode(r.name)); s.appendChild(el("span",{cls:"code"},r.code)); return s; }},
+      {key:"group",label:"环节",left:true,fmt:function(r){return r.group;}},
+      {key:"ym",label:"月份",cls:"num",fmt:function(r){ return r.stale?Z.span(r.ym+" *","na"):r.ym; }},
+      {key:"rev",label:"单月营收",cls:"num",fmt:function(r){return Z.f(r.rev,0);},sort:function(r){return r.rev;}},
+      {key:"mom",label:"环比",cls:"num",fmt:function(r){return pc(r.mom);},sort:function(r){return r.mom;}},
+      {key:"yoy",label:"同比",cls:"num",fmt:function(r){return pc(r.yoy);},sort:function(r){return r.yoy;}},
+      {key:"yoy3",label:"3 个月同比",cls:"num",fmt:function(r){return pc(r.yoy3);},sort:function(r){return r.yoy3;}},
+      {key:"ytd_yoy",label:"年初至今同比",cls:"num",fmt:function(r){return pc(r.ytd_yoy);},sort:function(r){return r.ytd_yoy;}},
+      {key:"spark",label:"近 24 个月同比",fmt:function(r){return Z.spark(r.spark,{w:120,h:20,type:"bar"});}}
+    ];
+    function drawT(){ Z.table(document.getElementById("ttbl"), tcols, C.filter(function(c){return TG==="全部"||c.group===TG;}), {sortKey:"yoy3", sortDir:-1, limit:TG==="全部"?12:0}); }
+    ["全部"].concat(GR.map(function(x){return x.name;})).forEach(function(k){ var b=el("button",{type:"button",cls:k===TG?"on":""},k); b.addEventListener("click",function(){ TG=k; Array.prototype.forEach.call(tsw.children,function(x){x.className="";}); b.className="on"; drawT(); }); tsw.appendChild(b); });
+    drawT();
+    Z.table(document.getElementById("nbtbl"), [
+      {key:"name",label:"指标",left:true,fmt:function(r){return r.name;}},
+      {key:"v",label:"最新",cls:"num",fmt:function(r){return pc(r.v);}},
+      {key:"prev",label:"上期",cls:"num",fmt:function(r){return Z.sgn(r.prev,1);}},
+      {key:"month",label:"月份",cls:"num",fmt:function(r){return r.month;}},
+      {key:"spark",label:"近 24 个月",fmt:function(r){return Z.spark(r.spark,{w:110,h:20,type:"bar"});}}
+    ], M.nbs||[], {limit:0});
+    var icy=(M.nbs||[]).filter(function(x){return x.key==="ic_yoy";})[0];
+    if(M.ic) Z.lines(document.getElementById("icchart"), [["集成电路产量（亿块）", M.ic, P[1], false, "bar"]].concat(icy?[["同比 %", icy.hist, RED]]:[]), {h:240});
+  }).catch(function(e){ document.getElementById("semisum").textContent="半导体景气数据还没生成："+e.message; });
+
+  // ===== AI 模型热度 =====
+  Z.load("data/ai_heat.json").then(function(H){
+    document.getElementById("heatdt").textContent="更新 "+H.generated_at;
+    var O=H.or||{}, F=H.hf||{}, txt="";
+    if(O.authors&&O.authors.length){ var cn=O.authors.filter(function(a){return a.cn;});
+      txt+="OpenRouter "+(O.week||"")+" 当周，中国厂商合计占请求量 "+Z.f(O.cn_share,1)+"%"+(cn.length?"（"+cn.map(function(a){return a.cn+" "+Z.f(a.share,1)+"%";}).join("、")+"）":"")+"。"; }
+    if(O.models&&O.models.length){ var m=O.models[0]; txt+="本月调用量第一："+m.name+"（"+m.tokens+" token）。"; }
+    if(F.rows) txt+="Hugging Face 近 30 天下载量中，中国机构占 "+Z.f(F.cn_share,1)+"%（统计的 "+F.rows.length+" 家机构内）。";
+    document.getElementById("heatsum").textContent=txt||"暂无数据";
+    if(O.week) document.getElementById("orsub").textContent=O.week+" 开始的一周；加粗为中国厂商";
+    Z.bars(document.getElementById("orbars"), (O.authors||[]).map(function(a){ return {name:a.name, value:a.share, bold:!!a.cn}; }), function(v){return Z.f(v,1)+"%";});
+    Z.table(document.getElementById("ortop"), [
+      {key:"rank",label:"#",cls:"num",fmt:function(r){return r.rank;}},
+      {key:"name",label:"模型",left:true,fmt:function(r){ var s=el("span"); s.appendChild(document.createTextNode(r.name)); if(r.cn) s.appendChild(el("span",{cls:"tag red",style:"margin-left:6px"},r.cn)); return s; }},
+      {key:"author",label:"厂商",left:true,fmt:function(r){return r.author;}},
+      {key:"tokens",label:"Token",cls:"num",fmt:function(r){return r.tokens;}},
+      {key:"chg",label:"变化",cls:"num",fmt:function(r){ var v=parseFloat(r.chg); return isNaN(v)?r.chg:Z.span(r.chg,Z.cls(v)); }}
+    ], O.models||[], {limit:0});
+    var OH=H.or_hist;
+    if(OH&&OH.weeks&&OH.weeks.length>1){ var its=[["中国厂商合计",{d:OH.weeks,v:OH.cn},RED]].concat(OH.authors.slice(0,5).map(function(a,i){return [a.name,{d:OH.weeks,v:a.v},P[(i+1)%P.length],true];}));
+      document.getElementById("orlg").appendChild(Z.legend(its.map(function(x){return [x[0],x[2]];}))); Z.lines(document.getElementById("orchart"), its, {h:220}); }
+    else document.getElementById("orchart").appendChild(el("div",{cls:"empty"},"从 "+(O.week||"本周")+" 开始逐周记录，几周后就有走势"));
+    Z.table(document.getElementById("hftbl"), [
+      {key:"name",label:"机构",left:true,fmt:function(r){return r.name;}},
+      {key:"region",label:"地区",left:true,fmt:function(r){return r.region==="中国"?el("span",{cls:"tag red"},"中国"):r.region;}},
+      {key:"dl30_m",label:"下载（百万）",cls:"num",fmt:function(r){return Z.f(r.dl30_m,1);},sort:function(r){return r.dl30_m;}},
+      {key:"share",label:"占比",cls:"num",fmt:function(r){return Z.f(r.share,1)+"%";},sort:function(r){return r.share;}},
+      {key:"top",label:"下载最多的模型",left:true,cls:"wrap",fmt:function(r){return r.top;}}
+    ], F.rows||[], {sortKey:"dl30_m", sortDir:-1, limit:10});
+  }).catch(function(e){ document.getElementById("heatsum").textContent="AI 模型热度数据还没生成："+e.message; });
 
   Z.load("data/ai_industry.json").then(function(A){
     Z.setMeta({updated:A.generated_at}); document.getElementById("dt").textContent="更新 "+A.generated_at;

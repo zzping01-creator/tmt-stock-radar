@@ -27,6 +27,8 @@ GitHub Actions（.github/workflows/daily.yml）
   │    ├─ market_ext.py       全市场拥挤度（A 股申万一级 / 港股通全体 / 标普500）、A 股 ETF 与国家队
   │    └─ alphapai_intel.py   Alpha派研报 / 点评 / 会议热度、评级与目标价变化、纪要、AI 简报
   │    └─ earnings_cal.py     科技公司业绩日历（Alpha派 公告与业绩会 + iFinD A 股披露日 + 规则推算）
+  ├─ scripts/industry.py      半导体景气 → semi.json；互联网 → internet.json；AI 模型热度 → ai_heat.json；宏观事件日历 → macro_events.json（免费公开数据）
+  ├─ scripts/events_hk.py     港股公司事件（回购、董事 / 大股东权益披露、重要公告）→ hk_events.json
   ├─ scripts/macro.py         宏观（恐慌与风险、中美宏观、跨资产）→ macro.json；行业 · AI → ai_industry.json（只用免费公开数据，不调用 Alpha派）
   ├─ scripts/shortmargin.py   港股卖空（港交所日报 + 证监会淡仓）→ hk_short.json；A股融资融券（东方财富）→ margin.json
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
@@ -44,7 +46,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 3. 页面与数据
 
-导航顺序（用户指定）：首页、自选股、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / 港股卖空 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历）、Alpha派。
+导航顺序（用户指定）：首页、自选股、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业 / 互联网）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / 港股卖空 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历 / 公司事件）、Alpha派。
 
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
@@ -59,12 +61,14 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | etf.html | etf.json、etf_cn.json | 港美用 Yahoo；A 股 ETF 份额、国家队、融资余额用 iFinD |
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
 | verify.html | verify.json | 历史回算 IC |
-| calendar.html | calendar.json、earnings_dates.json | Alpha派业绩日；规则推算解禁、季检等 |
+| calendar.html | calendar.json、earnings_dates.json、macro_events.json | Alpha派业绩日；规则推算解禁、季检等。宏观事件页面端合并：美联储议息（官网）、BEA（GDP / PCE / 贸易，官网 ICS）、统计局年度发布日程（官网，requests 握手失败所以用 curl_cffi；下一年日程 12 月底才公布，公布前按上一年同月推算并标"推算"）、LPR 每月 20 日推算。**BLS 网站拒绝程序访问，CPI / 非农 / PPI 日期手动维护在 config.yaml `macro_calendar.bls`，每年 10 月左右 BLS 公布下一年日程后要补一次** |
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
+| internet.html 互联网 | internet.json | 2026-12-16 加。游戏版号：新闻出版署（国产每月一页；进口每年一页、按批准时间归月），缓存 mkt/nppa.json；公司归属按出版 / 运营单位关键词，名单在 config.yaml `internet.game_companies`。iOS 中国游戏畅销榜：苹果 iTunes RSS（只给前 100），每天一份存 mkt/ios_grossing.csv，走势逐日积累。统计局：网上零售（只有累计）、服务零售、快递量与收入、通讯器材零售、移动流量、电信收入、5G 用户、软件业务收入 |
+| events.html 公司事件 | hk_events.json | 2026-12-16 加，只覆盖自选股中的港股。公告：披露易 titleSearchServlet 按股票查（stockId 来自 activestock_sehk_c.json），缓存 mkt/hk_ann.json。回购：解析"翌日披露报表"PDF 的购回报告，缓存 mkt/hk_buyback.csv，每次最多解析 `hk_events.pdf_per_run` 份；美元 / 人民币回购按固定汇率折港元。权益披露：di.hkex.com.hk NSAllFormList，缓存 mkt/hk_di.json；投行、资管等"机构"申报默认隐藏。申报人和公告标题都过 `MASK`（与 CCASS 同一规则） |
 | risk.html 恐慌与风险 | macro.json | 恐慌温度（中美各自指标三年分位的平均）、风险闸门（规则写在页面上）。VIX/VXN/MOVE/VXFXI/美元/人民币用 Yahoo；50ETF QVIX 用 akshare；信用利差用 FRED（API），取不到时用 IEF÷HYG 代理 |
 | macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、社融、中美国债收益率仍是东方财富（akshare），两融用 data/margin.json（东方财富全市场合计）。表格有“来源”列 |
-| ai.html AI 行业 | ai_industry.json、ai_capex_hist.json | Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
+| ai.html AI 行业 | ai_industry.json、ai_capex_hist.json、semi.json、ai_heat.json | **半导体景气**（2026-12-16 加）：台湾月营收用证交所 / 柜买中心 OpenAPI（只给最新月），历史用 FinMind 免费接口回补，缓存 mkt/tw_revenue.csv，名单在 config.yaml `tw_revenue`；MOPS 官网对 GitHub 超时。统计局集成电路、手机、电脑、光电子、基站、机器人产量和电子行业增加值 / 出口交货值。**AI 模型热度**：OpenRouter 排行页（解析页面里的无障碍文字表：本月前 10 模型、周度厂商份额，份额历史逐周积累在 mkt/openrouter_share.csv；不是官方接口，页面改版会失效）；Hugging Face API 各机构前 50 模型 30 天下载量（mkt/hf_downloads.csv 逐日）。行情部分：Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
 
 **已知限制**：
 - 东方财富 push2 接口对 GitHub IP 不通。
@@ -119,4 +123,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] 宏观：之后可考虑把恐慌温度放到首页
 - [ ] 中国宏观：PMI、CPI、PPI 也可改走统计局官网（PPI 路径“工业生产者出厂价格分类指数”直接调用会报错，要再找）；iFinD EDB 开通后可把信贷、社融换成 iFinD
 - [ ] AI 行业：GPU 租金、CDS 等没有免费源，暂未接入；中国大厂资本开支等 Alpha派 正式启用后再补
+- [ ] 每年 10–11 月：把 BLS 下一年 CPI / 非农 / PPI 日期补进 config.yaml `macro_calendar.bls`
+- [ ] 公司事件：美股中概（只在美国上市的）还没有覆盖（SEC 对 GitHub 返回 403）
+- [ ] 互联网：iOS 畅销榜、OpenRouter 份额的走势要逐日 / 逐周积累，刚上线时只有一个点
 - [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）

@@ -97,6 +97,24 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/shortmargin.py
 
+      # 行业景气（半导体、互联网、AI 模型热度）+ 宏观事件日历：免费公开数据，不调用 Alpha派
+      - name: Build industry & macro calendar
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/industry.py
+
+      # 港股公司事件：回购（翌日披露报表）、董事 / 大股东权益披露、重要公告（港交所披露易）
+      - name: Build HK company events
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/events_hk.py
+
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
       - name: Build holdings
         if: steps.mode.outputs.full == '1'
