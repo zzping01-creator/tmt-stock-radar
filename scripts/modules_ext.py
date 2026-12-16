@@ -596,7 +596,14 @@ def build_verify(cfg):
                 continue
             hk = str(s.get("hk_code") or "")
             fl = U.flow_raw(hk, sb, short_data, hist, {}, asof=d) if hk else {}
-            raw = {**traw, **{k: v for k, v in fl.items() if not k.endswith("_series")}, "_sector": s.get("sector")}
+            cc = s.get("consensus_code")
+            cp = prices.get(cc) if cc else None
+            if cc and cp is None:
+                cp = prices[cc] = load_prices(cc)
+            cph = cp[cp.index <= d] if cp is not None else None
+            raw = {**traw, **{k: v for k, v in fl.items() if not k.endswith("_series")}, "_sector": s.get("sector"),
+                   "_adv_hkd": U.adv_hkd(hist, s["code"], cph, cc),
+                   "_mcap_hkd": U.mcap_hkd({}, sb, hk, float(hist["close"].iloc[-1])) if hk else None}
             raws[s["code"]], is_hk[s["code"]] = raw, bool(hk)
             c0 = float(hist["close"].iloc[-1])
             fut_ret[s["code"]] = (float(fut["close"].iloc[4] / c0 - 1) * 100, float(fut["close"].iloc[19] / c0 - 1) * 100)

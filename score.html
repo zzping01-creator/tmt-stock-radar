@@ -328,6 +328,8 @@
     stat("覆盖家数", s.n_analysts? String(Math.round(s.n_analysts)):"—");
     stat("下次业绩", s.next_earnings||"—");
     stat("利润口径", s.eps_basis||"经调整");
+    if(s.mcap_hkd_b!==null&&s.mcap_hkd_b!==undefined) stat("市值", f1(s.mcap_hkd_b,0)+" 亿港元");
+    if(s.adv_hkd_m!==null&&s.adv_hkd_m!==undefined) stat("日均成交额(20日)", f1(s.adv_hkd_m,0)+" 百万港元");
     stat("拥挤度", s.crowd===null||s.crowd===undefined?"—":Math.round(s.crowd)+"（综合分 "+(s.crowd_adj>=0?"+":"")+f1(s.crowd_adj)+"）");
     if(s.events&&s.events.length) stat("事件", s.events.map(function(e){return e.title;}).join("；"));
     stat("基准", s.benchmark);
@@ -472,7 +474,7 @@
     t.appendChild(tb);
     var w=el("div",{cls:"tblwrap"}); w.appendChild(t); m.appendChild(w);
     var W=d.weights||{};
-    m.appendChild(el("div",{cls:"note"},"每个因子先换算成股票池内的排名百分位（0–100），层得分 = 可用因子按层内权重加权平均。综合分 = 预期 "+Math.round((W.fundamental||0)*100)+"% + 市场确认 "+Math.round((W.technical||0)*100)+"% + 资金面 "+Math.round((W.flow||0)*100)+"%。某层整层没有数据按 50 分计；可用因子不到该层权重一半时，层分向 50 收缩。覆盖券商少于 "+(d.signal.min_analysts||5)+" 家时，一致预期类因子全部不计分。再按拥挤度调整：拥挤度 100 扣 "+(d.signal.crowd_adj||10)+" 分，0 加 "+(d.signal.crowd_bonus||5)+" 分。业绩发布前 "+(d.signal.earnings_days||7)+" 天内（确定或预约日期）不给积极信号。权重依据「信号验证」的历史 IC，滞后、重复的技术指标只展示不计分。参数在 config.yaml 里调整。"));
+    m.appendChild(el("div",{cls:"note"},"每个因子先换算成股票池内的排名百分位（0–100），层得分 = 可用因子按层内权重加权平均。综合分 = 预期 "+Math.round((W.fundamental||0)*100)+"% + 市场确认 "+Math.round((W.technical||0)*100)+"% + 资金面 "+Math.round((W.flow||0)*100)+"%。某层整层没有数据按 50 分计；可用因子不到该层权重一半时，层分向 50 收缩。覆盖券商少于 "+(d.signal.min_analysts||5)+" 家时，一致预期类因子全部不计分。日均成交额（港股 + ADR）低于 "+((d.signal.liquidity_min_hkd||3e7)/1e6)+" 百万港元的，综合分按成交额比例向 50 收缩（最低 0.3 倍）；市值低于 "+((d.signal.small_cap_hkd||5e9)/1e8)+" 亿港元的，市场确认层和拥挤度调整打 "+((d.signal.small_cap_k||0.6)*10)+" 折。再按拥挤度调整：拥挤度 100 扣 "+(d.signal.crowd_adj||10)+" 分，0 加 "+(d.signal.crowd_bonus||5)+" 分。业绩发布前 "+(d.signal.earnings_days||7)+" 天内（确定或预约日期）不给积极信号。权重依据「信号验证」的历史 IC，滞后、重复的技术指标只展示不计分。参数在 config.yaml 里调整。"));
   }
 
   var rt=null;

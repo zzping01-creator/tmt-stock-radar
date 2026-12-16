@@ -339,6 +339,8 @@ def get_consensus(code):
     out["fin_ccy"] = info.get("financialCurrency") or info.get("currency")
     sp = num(info.get("shortPercentOfFloat"))
     out["short_float"] = sp * 100 if sp is not None else None
+    out["market_cap"] = num(info.get("marketCap"))
+    out["mcap_ccy"] = info.get("currency")
     out["shares_short"] = num(info.get("sharesShort"))
     out["shares_short_prior"] = num(info.get("sharesShortPriorMonth"))
     ed = None
@@ -797,6 +799,34 @@ def fundamental_raw(cons, price, pe_5y, name=""):
     return out
 
 
+USD_HKD = 7.8
+
+
+def adv_hkd(px, code, cpx=None, cons_code=None, n=20):
+    """近 n 日日均成交额（港元）。两地上市的把 ADR 成交额（美元 × 7.8）也加上。"""
+    def one(p, c):
+        if p is None or len(p) < 5:
+            return 0.0
+        v = (p["close"] * p["volume"]).iloc[-n:].mean()
+        return float(v) * (1.0 if str(c).endswith(".HK") else USD_HKD)
+    tot = one(px, code)
+    if cons_code and cons_code != code:
+        tot += one(cpx, cons_code)
+    return tot
+
+
+def mcap_hkd(cons, sb_all, hk_code, price):
+    """市值（港元）。优先 Yahoo 市值；没有时港股用港股通持股反推总股本 × 股价。"""
+    m, ccy = cons.get("market_cap"), cons.get("mcap_ccy")
+    if m:
+        return float(m) * (USD_HKD if ccy == "USD" else (1.0 if ccy in (None, "HKD") else 1.08))
+    if hk_code and sb_all is not None and len(sb_all):
+        h = sb_all[(sb_all["hk_code"] == hk_code) & sb_all["shares"].notna() & (sb_all["pct"] > 0)].sort_values("date")
+        if len(h):
+            return float(price) * float(h["shares"].iloc[-1]) / (float(h["pct"].iloc[-1]) / 100)
+    return None
+
+
 def load_short_data():
     """港交所每日卖空（shortmargin.py 维护，含成交股数）和证监会淡仓周报。读不到返回空表。"""
     out = {}
@@ -970,6 +1000,12 @@ def score_cross(raws, is_hk, cfg):
                 sc = 50 + (sc - 50) * cover / mc  # 可用因子太少，向中性收缩
             layers[lk] = {"name": lname, "score": None if sc is None else round(sc, 1),
                           "n": len(av), "cover": round(cover, 2), "factors": fs}
+        # 小市值：价格类因子打折（成交稀少时一点异动就会把百分位推到两端）
+        mcap = raws[c].get("_mcap_hkd")
+        small = mcap is not None and mcap < sig.get("small_cap_hkd", 5e9)
+        k_sc = sig.get("small_cap_k", 0.6) if small else 1.0
+        if small and layers["technical"]["score"] is not None:
+            layers["technical"]["score"] = round(50 + (layers["technical"]["score"] - 50) * k_sc, 1)
         if all(layers[k]["score"] is None for k in SCORE_LAYERS):
             base = None
         else:
@@ -982,13 +1018,23 @@ def score_cross(raws, is_hk, cfg):
             adj = (50 - crowd) / 50 * sig.get("crowd_adj", 10)
         else:
             adj = (50 - crowd) / 50 * sig.get("crowd_bonus", 5)
-        comp = None if base is None else round(float(np.clip(base + adj, 0, 100)), 1)
+        adj *= k_sc
+        comp = None if base is None else float(np.clip(base + adj, 0, 100))
+        # 低流动性：综合分整体向 50 收缩
+        adv = raws[c].get("_adv_hkd")
+        liq_min = sig.get("liquidity_min_hkd", 3e7)
+        k_liq = 1.0
+        if adv is not None and adv < liq_min:
+            k_liq = max(sig.get("liquidity_floor", 0.3), adv / liq_min)
+        if comp is not None:
+            comp = round(50 + (comp - 50) * k_liq, 1)
         t, f = layers["technical"]["score"], layers["flow"]["score"]
         if t is None and f is None:
             y = None
         else:
             t, f = (50 if t is None else t), (50 if f is None else f)
             y = (t * wts["technical"] + f * wts["flow"]) / (wts["technical"] + wts["flow"])
+            y = 50 + (y - 50) * k_liq
         if comp is None:
             signal = "数据不足"
         elif comp >= sig["positive"]:
@@ -998,6 +1044,7 @@ def score_cross(raws, is_hk, cfg):
         else:
             signal = "中性"
         out[c] = {"score": comp, "signal": signal, "layers": layers, "crowd": crowd, "crowd_adj": round(adj, 1),
+                  "small_cap": small, "liq_k": round(k_liq, 2), "adv_hkd": adv, "mcap_hkd": mcap,
                   "x": 50.0 if layers["fundamental"]["score"] is None else layers["fundamental"]["score"], "y": None if y is None else round(y, 1)}
     return out
 
@@ -1210,7 +1257,9 @@ def main():
             cache = {}
         if cache.get("date") != today_s or os.environ.get("FORCE_CONSENSUS") == "1":
             cache = {"date": today_s, "items": {}}
-        need = [s["cons_code"] for s in stocks if s["cons_code"] not in cache["items"]]
+        # 缓存里没有市值字段的（2026-12-16 之前的缓存）也重新抓一次
+        need = [s["cons_code"] for s in stocks
+                if s["cons_code"] not in cache["items"] or "market_cap" not in cache["items"][s["cons_code"]]]
 
         def _get(code):
             try:
@@ -1221,7 +1270,12 @@ def main():
         with ThreadPoolExecutor(max_workers=4) as ex:
             for code, c, err in ex.map(_get, need):
                 if err is None and c:
-                    cache["items"][code] = c
+                    prev = cache["items"].get(code)
+                    if prev is not None and c.get("eps_fy1") is None and prev.get("eps_fy1") is not None:
+                        # 这次一致预期没取到（多为限流），保留已有的，只补市值
+                        prev["market_cap"], prev["mcap_ccy"] = c.get("market_cap"), c.get("mcap_ccy")
+                    else:
+                        cache["items"][code] = c
                 elif err is not None:
                     warn(f"{code} 一致预期抓取失败：{err}")
         try:
@@ -1317,7 +1371,9 @@ def main():
             traw = technical_raw(px, bench)
             fraw = fundamental_raw(cons, cons_price, s.get("pe_5y_avg"), s["name"])
             flraw = flow_raw(s["hk_code"], sb_all, short_data, px, cons)
-            raw = {**traw, **fraw, **flraw, "_sector": s["sector"], "_n_analysts": cons.get("n_analysts")}
+            raw = {**traw, **fraw, **flraw, "_sector": s["sector"], "_n_analysts": cons.get("n_analysts"),
+                   "_adv_hkd": adv_hkd(px, s["code"], cpx, s["cons_code"]),
+                   "_mcap_hkd": mcap_hkd(cons, sb_all, s["hk_code"], price)}
             if s["code"] in crowd_mod:
                 raw["crowd_mod"] = crowd_mod[s["code"]]
         except Exception as e:  # noqa: BLE001
@@ -1360,6 +1416,10 @@ def main():
             gaps.append("Yahoo 无该股 EPS 一致预期，预期层只用到可得部分")
         if traw.get("ma_checks", 8) < 8:
             gaps.append("上市时间较短，均线和周线只用部分条件")
+        if r["liq_k"] < 1:
+            gaps.append(f"日均成交额约 {r['adv_hkd'] / 1e6:.0f} 百万港元，低于 {cfg['signal'].get('liquidity_min_hkd', 3e7) / 1e6:.0f} 百万，综合分已向 50 收缩（系数 {r['liq_k']:.2f}）")
+        if r["small_cap"]:
+            gaps.append(f"市值约 {r['mcap_hkd'] / 1e8:.0f} 亿港元，低于 {cfg['signal'].get('small_cap_hkd', 5e9) / 1e8:.0f} 亿，市场确认层和拥挤度调整打 {cfg['signal'].get('small_cap_k', 0.6) * 10:.0f} 折")
         if signal == "中性" and r["signal"] == "积极":
             gaps.append("业绩发布前，积极信号暂时改为中性")
 
@@ -1396,6 +1456,8 @@ def main():
                 "y": r["y"],
                 "crowd": r["crowd"],
                 "crowd_adj": r["crowd_adj"],
+                "adv_hkd_m": None if r["adv_hkd"] is None else round(r["adv_hkd"] / 1e6, 1),
+                "mcap_hkd_b": None if r["mcap_hkd"] is None else round(r["mcap_hkd"] / 1e8, 1),
                 "events": [{k: e[k] for k in ("date", "tag", "title")} for e in evs],
                 "layers": layers,
                 "reason": reason_text(layers, r["crowd"]),
