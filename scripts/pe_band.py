@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""PE band：自选股中的港股，近 5 年「未来 12 个月一致预期 PE」及均值 ±1σ / ±2σ → data/pe_band.json。
+"""PE band：自选股，近 5 年「下一年 PE」（26 年的周用 2027 财年 EPS；用户 2026-12-17 定，原为未来 12 个月）及均值 ±1σ / ±2σ → data/pe_band.json。
 
 - 一致预期 EPS：同花顺 iFinD ths_fore_eps_mean_consensus_hks，参数 [财年, 截止日]，截止日取历史月末，
   所以历史可以一次回补。每个月末存一份，缓存 data/mkt/pe_band_eps.csv，之后每次只补新月份和今天。
-- 未来 12 个月 EPS（NTM）= 按月份把当前财年和下一财年 EPS 加权（财年结束月取自 Yahoo lastFiscalYearEnd）。
-  缺一个财年且其权重不到一半时，用另一个代替。
+- 港股：每个月末快照取「下个月所在年份 + 1」财年的 iFinD 一致预期 EPS（财年标签 = 财年结束那一年）。
 - 股价：Yahoo 周线收盘（不复权分红，只按拆股调整）；EPS 是财报货币，按当周汇率换成股价货币。
 - EPS ≤ 0、PE > 300 或超过自身中位数 3 倍的点不画、不计入均值。
 - iFinD EPS 货币默认按 Yahoo financialCurrency；不一致的在 config.yaml stocks 里写 pe_ccy（如赤子城 CNY）。美股（只在美国上市的中概）iFinD 没有，暂不覆盖。
@@ -47,13 +46,12 @@ def cur_fy(d, fe):
 
 
 def ntm_weights(d, fe):
-    """返回 [(财年, 权重)]：从 d 的下个月起算 12 个月，当前财年剩余月数 / 12，其余给下一财年。
-    （快照取月末，用于之后一个月，所以当月不算。）"""
-    nx = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
-    a = cur_fy(nx, fe)
-    k = (a - nx.year) * 12 + (fe - nx.month) + 1
-    k = max(0, min(12, k))
-    return [(a, k / 12), (a + 1, 1 - k / 12)]
+    """返回 [(财年, 1.0)]：用「下一年」的财年 EPS（用户 2026-12-17 定：26 年用 27 年）。
+    月末快照用于之后一个月，所以按下个月所在年份 +1；当天快照按当年 +1。财年标签 = 财年结束那一年。"""
+    nx = d + timedelta(days=1)
+    if nx.day != 1:
+        nx = d
+    return [(nx.year + 1, 1.0)]
 
 
 def load_meta(codes):
@@ -131,35 +129,41 @@ def fetch_eps(codes, meta, today):
 
 
 def ntm_series(cache, code, fe):
-    """返回 {asof: ntm_eps}（财报货币）。"""
+    """返回 {asof: 下一年 EPS}（财报货币）。函数名沿用旧的 NTM。"""
     sub = cache[cache["code"] == code]
     eps = {(str(r.asof), int(r.fy)): r.eps for r in sub.itertuples() if pd.notna(r.eps)}
     out = {}
     for d in sorted({str(x) for x in sub["asof"]}):
-        w = ntm_weights(date.fromisoformat(d), fe)
-        (a, wa), (b, wb) = w
-        ea, eb = eps.get((d, a)), eps.get((d, b))
-        # 缺一个财年时，只有缺的那个权重不到一半才用另一个代替
-        if ea is None and eb is None:
-            continue
-        if ea is None:
-            if wa > 0.5:
-                continue
-            v = eb
-        elif eb is None:
-            if wb > 0.5:
-                continue
-            v = ea
-        else:
-            v = wa * ea + wb * eb
-        out[d] = v
+        fy = ntm_weights(date.fromisoformat(d), fe)[0][0]
+        v = eps.get((d, fy))
+        if v is not None:
+            out[d] = v
     return out
 
 
+def _qe_of(report, fe):
+    """财报发布日 → 对应的季度末（与财年结束月同余的月末，且至少早于发布日 20 天）。"""
+    d = report - timedelta(days=20)
+    y, m = d.year, d.month
+    if d.day < 28:  # 当月月末在 d 之后，从上个月开始找
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    while (m - fe) % 3 != 0:
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    nm = date(y + (m == 12), m % 12 + 1, 1)
+    return nm - timedelta(days=1)
+
+
 def us_band(stocks, start):
-    """美股（只在美国上市的中概）：iFinD 没有，用 Yahoo 每季实际 EPS（经调整，earnings_dates 的 Reported EPS）
-    滚动 4 个季度 = 过去 12 个月 EPS（TTM），周线 PE = 股价 / TTM EPS。是「历史 PE」，不是一致预期 PE。
+    """美股（只在美国上市的中概）：iFinD 没有。每周用「下一年」财年 EPS（26 年用 27 年）。
+    Yahoo 没有历史一致预期，所以已完整披露的财年用实际 EPS（earnings_dates 的 Reported EPS，经调整，四季相加），
+    还没披露完的两个财年用 Yahoo 当前一致预期（earnings_estimate 0y / +1y）。往年是事后实际值，与港股的时点预期不同。
     EPS 货币：Yahoo 中概常用人民币，用 info.trailingPE 反推的 TTM EPS 判断要不要按汇率换算。"""
+    import math
+
     import yfinance as yf
 
     out, fails = {}, 0
@@ -169,6 +173,7 @@ def us_band(stocks, start):
             t = yf.Ticker(c)
             info = t.info or {}
             ed = t.get_earnings_dates(limit=40)
+            est = t.earnings_estimate
             p = t.history(start=start, interval="1wk", auto_adjust=False)["Close"].dropna()
         except Exception:  # noqa: BLE001
             fails += 1
@@ -177,38 +182,57 @@ def us_band(stocks, start):
             fails += 1
             continue
         p.index = pd.to_datetime(p.index).tz_localize(None)
+        fe = 12
+        if info.get("lastFiscalYearEnd"):
+            fe = datetime.utcfromtimestamp(int(info["lastFiscalYearEnd"])).month
         r = ed["Reported EPS"].dropna()
         r.index = pd.to_datetime(r.index).tz_localize(None).normalize()
         r = r[~r.index.duplicated()].sort_index()
-        if len(r) < 8:
+        if len(r) < 4:
             fails += 1
             continue
-        ttm = r.rolling(4).sum().dropna()
+        q = {}
+        for d0, v in r.items():
+            qe = _qe_of(d0.date(), fe)
+            q[qe] = float(v)
+        by_fy = {}
+        for qe, v in q.items():
+            by_fy.setdefault(cur_fy(qe, fe), []).append(v)
+        actual = {fy: sum(v) for fy, v in by_fy.items() if len(v) == 4}
+        fy_eps = dict(actual)
+        last_full = max(actual) if actual else None
+        try:
+            if est is not None and not est.empty and last_full:
+                for lab, off in (("0y", 1), ("+1y", 2)):
+                    if lab in est.index and pd.notna(est.loc[lab, "avg"]):
+                        fy_eps.setdefault(last_full + off, float(est.loc[lab, "avg"]))
+        except Exception:  # noqa: BLE001
+            pass
+        if not fy_eps:
+            fails += 1
+            continue
         px_ccy = info.get("currency") or "USD"
         fin = info.get("financialCurrency") or px_ccy
-        fxs = None
-        mult = "1"
+        # 货币判断：最近四季实际 EPS 与 trailingPE 反推值比较
+        ttm = sum(v for _, v in sorted(q.items())[-4:]) if len(q) >= 4 else None
+        fxs, mult = None, "1"
         if fin != px_ccy:
             try:
                 fxs = yf.Ticker(f"{fin}{px_ccy}=X").history(start=start, interval="1wk")["Close"]
                 fxs.index = pd.to_datetime(fxs.index).tz_localize(None)
             except Exception:  # noqa: BLE001
                 fxs = None
-        e_w = ttm.reindex(p.index.union(ttm.index)).ffill().reindex(p.index)
-        # 判断 EPS 货币：用 Yahoo 的 trailingPE 反推出以股价货币计的 TTM EPS，与两种假设比
         tpe = info.get("trailingPE")
+        use_fx = False
         if fxs is not None and not fxs.empty:
-            fx_w = fxs.reindex(p.index.union(fxs.index)).ffill().reindex(p.index).bfill()
-            conv = e_w * fx_w
-            if tpe and float(tpe) > 0 and pd.notna(e_w.iloc[-1]) and e_w.iloc[-1] > 0:
+            use_fx = True
+            if tpe and float(tpe) > 0 and ttm and ttm > 0:
                 ref = float(p.iloc[-1]) / float(tpe)
-                import math
-                d1 = abs(math.log(ref / float(e_w.iloc[-1])))
-                d2 = abs(math.log(ref / float(conv.iloc[-1])))
-                if d2 < d1:
-                    e_w, mult = conv, "fx"
-            else:
-                e_w, mult = conv, "fx"
+                use_fx = abs(math.log(ref / (ttm * float(fxs.iloc[-1])))) < abs(math.log(ref / ttm))
+        e_w = pd.Series([fy_eps.get(d.year + 1) for d in p.index], index=p.index, dtype="float64")
+        if use_fx:
+            fx_w = fxs.reindex(p.index.union(fxs.index)).ffill().reindex(p.index).bfill()
+            e_w, mult = e_w * fx_w, "fx"
         pe = p / e_w
         pe[(e_w <= 0) | (pe > 300)] = float("nan")
         med = pe.dropna().median()
@@ -230,8 +254,9 @@ def us_band(stocks, start):
             "pctile": None if cur is None else round(float((valid < cur).mean() * 100), 0),
             "z": None if cur is None or not sd else round((cur - mu) / sd, 2),
             "n_weeks": int(len(valid)), "n_excl": n_excl, "start": valid.index[0].strftime("%Y-%m"),
-            "ccy": px_ccy, "basis": "ttm", "eps_fx": mult,
-            "yahoo_trailing_pe": round(float(tpe), 2) if tpe else None,
+            "ccy": px_ccy, "basis": "fy_next_actual", "eps_fx": mult, "fy_end": fe,
+            "fy_actual": sorted(actual), "fy_est": sorted(set(fy_eps) - set(actual)),
+            "yahoo_forward_pe": round(float(info["forwardPE"]), 2) if info.get("forwardPE") else None,
         }
     print(f"  美股 PE band：{len(out)}/{len(stocks)} 只，失败 {fails} 只")
     return out
@@ -289,6 +314,7 @@ def main():
         e = e.sort_index()
         # 每周用不晚于当周的最近一次快照；最后一个点用今天的快照
         e_w = e.reindex(p.index.union(e.index)).ffill().reindex(p.index)
+        e_w.iloc[-1] = e.iloc[-1]  # 最后一周用最新（今天）的快照
         k = (s.get("pe_ccy") or m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
         if k[0] != k[1]:
             f = fx.get(k)
@@ -317,7 +343,7 @@ def main():
             "pctile": None if cur is None else round(float((valid < cur).mean() * 100), 0),
             "z": None if cur is None or not sd else round((cur - mu) / sd, 2),
             "n_weeks": int(len(valid)), "n_excl": n_excl, "start": valid.index[0].strftime("%Y-%m"),
-            "fy_end": m["fy_end"], "ccy": m["px_ccy"], "basis": "ntm",
+            "fy_end": m["fy_end"], "ccy": m["px_ccy"], "basis": "fy_next",
         }
         ok += 1
     try:
