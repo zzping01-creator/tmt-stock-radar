@@ -19,7 +19,7 @@
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
       <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴综合分，纵轴拥挤度（越往上越不拥挤）；分界线为股票池中位数；点的颜色 = 预期分（红高、绿低、灰无覆盖）；黑圈 = 拥挤度 ≥70；悬停看数值和事件，点一个点看个股</span></div>
-      <div id="quad"></div>
+      <div id="quad"></div><div id="quadx" class="note" style="margin-top:6px"></div>
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
       <div class="sec">
@@ -74,7 +74,13 @@
     var w=L.weights||{technical:0.35,flow:0.2}, wt=w.technical||0.35, wf=w.flow||0.2;
     function med(a){ a=a.filter(Z.isNum).sort(function(p,q){return p-q;}); if(!a.length) return 50; var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
     // 2026-12-16 用户选定：横轴综合分 × 纵轴拥挤度（回测里唯一在不同门槛、前后半年都赚钱的组合）；预期层作颜色
-    var pts=L.stocks.map(function(s){ var fs=s.layers.fundamental.score, ev=(s.events||[]).map(function(e){return e.title;});
+    // 与回测口径一致：覆盖券商 <5 家或日均成交额 <3000 万港元的不画进象限，也不参与中位数，名单列在图下
+    var okQ=function(s){ return (s.n_analysts||0)>=5 && (s.adv_hkd_m||0)>=30; };
+    var outQ=L.stocks.filter(function(s){ return !okQ(s); });
+    var qx=document.getElementById("quadx"); qx.innerHTML="";
+    if(outQ.length){ qx.appendChild(document.createTextNode("未纳入象限（覆盖不足 5 家或日均成交额不足 3000 万港元）："));
+      outQ.forEach(function(s,i){ var a=el("a",{href:"score.html#"+encodeURIComponent(s.code)},s.name); a.title="覆盖 "+(s.n_analysts||0)+" 家 · 日均成交 "+Z.f(s.adv_hkd_m,1)+" 百万港元 · 综合分 "+Z.f(s.score,0); if(i) qx.appendChild(document.createTextNode("、")); qx.appendChild(a); }); }
+    var pts=L.stocks.filter(okQ).map(function(s){ var fs=s.layers.fundamental.score, ev=(s.events||[]).map(function(e){return e.title;});
       var fc=Z.isNum(fs)?Z.heatColor(fs,20,50,80):null;
       return {x:s.score, y:s.crowd, label:s.name, id:s.code, fill:fc?"rgb("+fc.join(",")+")":"#bbb", stroke:(Z.isNum(s.crowd)&&s.crowd>=70)?"#1a1a1a":null,
         note:s.signal+" · 预期分 "+(Z.isNum(fs)?Z.f(fs,0):"—（覆盖不足）")+" · 市场确认 "+Z.f(s.layers.technical.score,0)+" · 资金面 "+Z.f(s.layers.flow.score,0)+(ev.length?" · 事件："+ev.join("；"):"")}; });
