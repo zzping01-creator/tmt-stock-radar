@@ -6,7 +6,8 @@
 - 未来 12 个月 EPS（NTM）= 按月份把当前财年和下一财年 EPS 加权（财年结束月取自 Yahoo lastFiscalYearEnd）。
   缺一个财年且其权重不到一半时，用另一个代替。
 - 股价：Yahoo 周线收盘（不复权分红，只按拆股调整）；EPS 是财报货币，按当周汇率换成股价货币。
-- EPS ≤ 0 或 PE > 300 的点不画、不计入均值。美股（只在美国上市的中概）iFinD 没有，暂不覆盖。
+- EPS ≤ 0、PE > 300 或超过自身中位数 3 倍的点不画、不计入均值。
+- iFinD EPS 货币默认按 Yahoo financialCurrency；不一致的在 config.yaml stocks 里写 pe_ccy（如赤子城 CNY）。美股（只在美国上市的中概）iFinD 没有，暂不覆盖。
 日志只打印数量，不打印数值（仓库公开）。
 """
 import json
@@ -174,9 +175,9 @@ def main():
         px = px.to_frame(codes[0])
     px.index = pd.to_datetime(px.index).tz_localize(None)
     fx = {}
-    for c in codes:
-        m = meta[c]
-        k = (m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
+    for s in stocks:
+        c, m = s["code"], meta[s["code"]]
+        k = (s.get("pe_ccy") or m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
         if k[0] == k[1] or k in fx:
             continue
         try:
@@ -201,7 +202,7 @@ def main():
         e = e.sort_index()
         # 每周用不晚于当周的最近一次快照；最后一个点用今天的快照
         e_w = e.reindex(p.index.union(e.index)).ffill().reindex(p.index)
-        k = (m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
+        k = (s.get("pe_ccy") or m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
         if k[0] != k[1]:
             f = fx.get(k)
             if f is None or f.empty:
@@ -210,6 +211,11 @@ def main():
             e_w = e_w * fxw
         pe = p / e_w
         pe[(e_w <= 0) | (pe > 300)] = float("nan")
+        # EPS 接近 0（亏损转盈前后）时 PE 会冲到几十上百倍，把均值和 σ 撑爆：超过中位数 3 倍的点不画、不计入
+        med = pe.dropna().median()
+        n_excl = int((pe > 3 * med).sum()) if pd.notna(med) else 0
+        if pd.notna(med):
+            pe[pe > 3 * med] = float("nan")
         valid = pe.dropna()
         if len(valid) < 52:
             continue
@@ -223,7 +229,7 @@ def main():
             "mean": round(mu, 2), "sd": round(sd, 2), "cur": None if cur is None else round(cur, 2),
             "pctile": None if cur is None else round(float((valid < cur).mean() * 100), 0),
             "z": None if cur is None or not sd else round((cur - mu) / sd, 2),
-            "n_weeks": int(len(valid)), "start": valid.index[0].strftime("%Y-%m"),
+            "n_weeks": int(len(valid)), "n_excl": n_excl, "start": valid.index[0].strftime("%Y-%m"),
             "fy_end": m["fy_end"], "ccy": m["px_ccy"],
         }
         ok += 1

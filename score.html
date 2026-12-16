@@ -399,15 +399,16 @@
     c6.appendChild(el("h4",null,"PE band（未来12个月一致预期 PE，近"+((PEB&&PEB.years)||5)+"年）"));
     c7.appendChild(el("h4",null,"股价与 PE 倍数通道"));
     if(B){
-      var sub="当前 "+(B.cur===null?"—":f1(B.cur)+"x")+" · 均值 "+f1(B.mean)+"x · σ "+f1(B.sd)+"x"+(B.z===null?"":" · 偏离 "+(B.z>=0?"+":"")+f1(B.z,1)+"σ")+(B.pctile===null?"":" · 历史分位 "+Math.round(B.pctile)+"%")+" · 自 "+B.start;
+      var sub="当前 "+(B.cur===null?"—":f1(B.cur)+"x")+" · 均值 "+f1(B.mean)+"x · σ "+f1(B.sd)+"x"+(B.z===null?"":" · 偏离 "+(B.z>=0?"+":"")+f1(B.z,1)+"σ")+(B.pctile===null?"":" · 历史分位 "+Math.round(B.pctile)+"%")+" · 自 "+B.start+(B.n_excl?" · "+B.n_excl+" 周 EPS 接近 0 未计入":"");
       c6.appendChild(el("div",{cls:"pebs"},sub));
       c6.appendChild(legend([["PE",INK],["均值",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
       c6.appendChild(el("div",{"data-chart":"peb","data-i":i}));
       c7.appendChild(el("div",{cls:"pebs"},"各线 = 未来12个月 EPS × 对应倍数（均值、±1σ、±2σ），单位 "+(B.ccy||"")));
       c7.appendChild(legend([["收盘",INK],["均值倍数",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
       c7.appendChild(el("div",{"data-chart":"pxb","data-i":i}));
+      c6.appendChild(el("div",{cls:"pebs",style:"margin-top:4px;color:#888"},"EPS = 同花顺 iFinD 各月末一致预期，当前财年与下一财年按剩余月份加权；iFinD 多为报表口径，PE 一般比上方 Yahoo 经调整口径高一成左右。"));
     } else {
-      var why=!s.code.match(/\.HK$/)?"只在美国上市，iFinD 无一致预期历史，暂不覆盖":(PEB?"一致预期历史不足一年或预期为负":"数据加载中或未生成");
+      var why=!s.code.match(/\.HK$/)?"只在美国上市，iFinD 无一致预期历史，暂不覆盖":(PEB?"未来12个月一致预期 EPS 为负或历史不足一年，PE 没有意义":"数据加载中");
       c6.appendChild(el("div",{cls:"empty"},why)); c7.appendChild(el("div",{cls:"empty"},why));
     }
     ch3.appendChild(c6); ch3.appendChild(c7); c.appendChild(ch3);

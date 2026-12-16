@@ -13,6 +13,7 @@
 # hk_code        : 港股 5 位代码，抓港股通和沽空用；纯美股留空 ""
 # benchmark      : 相对强弱的基准：3033.HK（恒生科技 ETF）、2800.HK（盈富基金）、KWEB（中概互联网 ETF）
 # pe_5y_avg      : 5 年平均 PE（来自 Coverage Tracker 的 Historical Valuation），没有就写 null
+# pe_ccy         : 个股拆解 PE band 用，iFinD 一致预期 EPS 的货币与 Yahoo financialCurrency 不一致时才写（如 CNY）
 # eps_basis      : 一致预期 EPS 口径，adjusted（经调整，默认）或 gaap（报表口径）；只用于页面标注
 stocks:
   # ---- 互联网 ----
@@ -33,7 +34,7 @@ stocks:
   - {code: "PONY", name: "小马智行", sub: "机器人与自动驾驶", sector: "AI/科技", hk_code: "", benchmark: "KWEB", pe_5y_avg: null}
   - {code: "GCT", name: "大健云仓", sub: "电商", sector: "互联网", hk_code: "", benchmark: "KWEB", pe_5y_avg: 6.5}
   - {code: "9899.HK", name: "网易云音乐", sub: "音乐与文娱", sector: "互联网", hk_code: "09899", benchmark: "3033.HK", pe_5y_avg: 14.2}
-  - {code: "9911.HK", name: "赤子城科技", sub: "短视频与直播", sector: "互联网", hk_code: "09911", benchmark: "3033.HK", pe_5y_avg: 8.1}
+  - {code: "9911.HK", name: "赤子城科技", sub: "短视频与直播", sector: "互联网", hk_code: "09911", benchmark: "3033.HK", pe_5y_avg: 8.1, pe_ccy: "CNY"}
   - {code: "6618.HK", name: "京东健康", sub: "医疗健康", sector: "互联网", hk_code: "06618", benchmark: "3033.HK", pe_5y_avg: 32.0}
   - {code: "0241.HK", name: "阿里健康", sub: "医疗健康", sector: "互联网", hk_code: "00241", benchmark: "3033.HK", pe_5y_avg: 45.7}
   - {code: "1797.HK", name: "东方甄选", sub: "电商", sector: "互联网", hk_code: "01797", benchmark: "3033.HK", pe_5y_avg: 39.2}
