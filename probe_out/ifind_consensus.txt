@@ -1,115 +1,118 @@
 # iFinD 一致预期探测 2026-12-16
 == 1. 年度一致预期（已知指标名，参数 [年份, 截止日]）
-  ths_fore_eps_mean_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_median_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_median_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_max_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_max_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_min_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_min_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_sd_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_sd_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_eps_fore_org_num_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_eps_fore_org_num_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_median_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_median_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_mobi_median_consensus_stock [2026,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_mobi_median_consensus_stock [2027,2026-12-16]: 失败 -1303 Device exceed limit.
+  ths_fore_eps_mean_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_median_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_median_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_max_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_max_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_min_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_min_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_sd_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_sd_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_eps_fore_org_num_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_eps_fore_org_num_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_median_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_median_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mobi_median_consensus_stock [2026,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mobi_median_consensus_stock [2027,2026-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
 == 2. 参数格式（日期无横线 / 只给年份）
-  ths_fore_eps_mean_consensus_stock ['2027', '20261216']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2027']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2027', '']: 失败 -1303 Device exceed limit.
+  ths_fore_eps_mean_consensus_stock ['2027', '20261216']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock ['2027']: 0/6 有值
+  ths_fore_eps_mean_consensus_stock ['2027', '']: 0/6 有值
 == 3. 历史时点（30 / 90 / 365 天前）
-  ths_fore_eps_mean_consensus_stock [2027,2026-11-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock [2027,2026-11-16]: 失败 -1303 Device exceed limit.
-  ths_eps_fore_org_num_consensus_stock [2027,2026-11-16]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock [2027,2026-09-17]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock [2027,2026-09-17]: 失败 -1303 Device exceed limit.
-  ths_eps_fore_org_num_consensus_stock [2027,2026-09-17]: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock [2027,2025-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock [2027,2025-12-16]: 失败 -1303 Device exceed limit.
-  ths_eps_fore_org_num_consensus_stock [2027,2025-12-16]: 失败 -1303 Device exceed limit.
+  ths_fore_eps_mean_consensus_stock [2027,2026-11-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock [2027,2026-11-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_eps_fore_org_num_consensus_stock [2027,2026-11-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock [2027,2026-09-17]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock [2027,2026-09-17]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_eps_fore_org_num_consensus_stock [2027,2026-09-17]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock [2027,2025-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock [2027,2025-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_eps_fore_org_num_consensus_stock [2027,2025-12-16]: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  今天 vs 90 天前 EPS 均值：2 只变化、0 只相同（只看是否变化，判断历史是否真实回溯）
 == 4. 季度预测（猜参数）
-  ths_fore_eps_mean_consensus_stock ['2027-03-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['20270331', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2027Q1', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2027', '2026-12-16', '1']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_stock ['2026-12-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['2027-03-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['20270331', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['2027Q1', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['2027', '2026-12-16', '1']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_stock ['2026-12-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['2027-03-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['20270331', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['2027Q1', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['2027', '2026-12-16', '1']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 失败 -1303 Device exceed limit.
-  ths_fore_mob_income_mean_consensus_stock ['2026-12-31', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_mean_consensus_q_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_sq_eps_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_sq_fore_eps_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_np_mean_consensus_q_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_sq_fore_np_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
-  ths_fore_quarter_np_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -1303 Device exceed limit.
+  ths_fore_eps_mean_consensus_stock ['2027-03-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock ['20270331', '2026-12-16']: 0/6 有值
+  ths_fore_eps_mean_consensus_stock ['2027Q1', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock ['2027', '2026-12-16', '1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_stock ['2026-12-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock ['2027-03-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock ['20270331', '2026-12-16']: 0/6 有值
+  ths_fore_np_mean_consensus_stock ['2027Q1', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock ['2027', '2026-12-16', '1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_np_mean_consensus_stock ['2026-12-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock ['2027-03-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock ['20270331', '2026-12-16']: 0/6 有值
+  ths_fore_mob_income_mean_consensus_stock ['2027Q1', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock ['2027', '2026-12-16', '1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock ['2027', '2026-12-16', 'Q1']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_mob_income_mean_consensus_stock ['2026-12-31', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_eps_mean_consensus_q_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_sq_eps_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
+  ths_sq_fore_eps_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_np_mean_consensus_q_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
+  ths_sq_fore_np_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_quarter_np_mean_consensus_stock [2027-03-31,2026-12-16]: 失败 -4210 error happen with input parameters, please have a 
 == 5. 目标价、评级、上调下调家数（猜名字）
-  ths_target_price_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_target_price_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_target_price_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_target_price_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_tp_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_tp_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_target_price_avg_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_target_price_avg_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_tp_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_tp_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_target_price_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_target_price_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_rating_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_rating_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_rating_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_rating_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_rating_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_rating_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_comprehensive_rating_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_comprehensive_rating_consensus_stock ['2027', '2026-12-16']: 失败 EXC HTTPSConnectionPool(host='quantapi.51ifind.com', p
-  ths_rating_num_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_rating_num_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_buy_rating_num_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_buy_rating_num_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_up_num_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_up_num_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_eps_up_org_num_consensus_stock ['2026-12-16']: 失败 EXC HTTPSConnectionPool(host='quantapi.51ifind.com', p
-  ths_eps_up_org_num_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_down_num_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_eps_down_num_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_roe_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_roe_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_pe_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_pe_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_ebitda_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_ebitda_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_ebit_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_ebit_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_gross_profit_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_gross_profit_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_op_mean_consensus_stock ['2026-12-16']: 失败 -1303 Device exceed limit.
-  ths_fore_op_mean_consensus_stock ['2027', '2026-12-16']: 失败 -1303 Device exceed limit.
+  ths_target_price_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_target_price_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_target_price_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_target_price_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_tp_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_tp_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_target_price_avg_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_target_price_avg_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_tp_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_tp_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_target_price_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_target_price_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_rating_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_rating_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_comprehensive_rating_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_comprehensive_rating_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_num_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_rating_num_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_buy_rating_num_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_buy_rating_num_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_eps_up_num_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_eps_up_num_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_eps_up_org_num_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_eps_up_org_num_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_eps_down_num_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_eps_down_num_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_roe_mean_consensus_stock ['2026-12-16']: 0/6 有值
+  ths_fore_roe_mean_consensus_stock ['2027', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
+  ths_fore_pe_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_pe_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_ebitda_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_ebitda_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_ebit_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_ebit_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_gross_profit_mean_consensus_stock ['2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_gross_profit_mean_consensus_stock ['2027', '2026-12-16']: 失败 -4210 error happen with input parameters, please have a 
+  ths_fore_op_mean_consensus_stock ['2026-12-16']: 0/6 有值
+  ths_fore_op_mean_consensus_stock ['2027', '2026-12-16']: 2/6 有值（空：0700.HK,1024.HK,3690.HK,BABA.N）
 == 6. 自选股 + A 股科技覆盖（EPS 均值 / 家数 / 收入均值，下一财年）
-  港股自选（37 只）ths_fore_eps_mean_consensus_stock: 失败 -1303 Device exceed limit.；失败 -1303 Device exceed limit.
-  港股自选（37 只）ths_eps_fore_org_num_consensus_stock: 失败 -1303 Device exceed limit.；失败 -1303 Device exceed limit.
-  港股自选（37 只）ths_fore_mob_income_mean_consensus_stock: 失败 -1303 Device exceed limit.；失败 -1303 Device exceed limit.
-  A 股科技（21 只）ths_fore_eps_mean_consensus_stock: 失败 -1303 Device exceed limit.
-  A 股科技（21 只）ths_eps_fore_org_num_consensus_stock: 失败 -1303 Device exceed limit.
-  A 股科技（21 只）ths_fore_mob_income_mean_consensus_stock: 失败 -1303 Device exceed limit.
+  港股自选（37 只）ths_fore_eps_mean_consensus_stock: 0/30；0/7
+  港股自选（37 只）ths_eps_fore_org_num_consensus_stock: 0/30；0/7
+  港股自选（37 只）ths_fore_mob_income_mean_consensus_stock: 0/30；0/7
+  港股自选 覆盖不足 3 家：0700.HK,9988.HK,9999.HK,9618.HK,3690.HK,9888.HK,1024.HK,9961.HK,0780.HK,1698.HK,9626.HK,2076.HK,9899.HK,9911.HK,6618.HK,0241.HK,1797.HK,2618.HK,2400.HK,9901.HK,9991.HK,9898.HK,2390.HK,2518.HK,0136.HK,0772.HK,0777.HK,1896.HK,0762.HK,0941.HK
+  A 股科技（21 只）ths_fore_eps_mean_consensus_stock: 21/21
+  A 股科技（21 只）ths_eps_fore_org_num_consensus_stock: 21/21
+  A 股科技（21 只）ths_fore_mob_income_mean_consensus_stock: 21/21
+  A 股科技 覆盖不足 3 家：
 == 7. 问财列名（只看列名，找季度 / 目标价 / 评级指标）
-  腾讯控股 一致预期每股收益 2027 一致预期目标价 一致预期评级（hkstock）: 失败 -1303 Device exceed limit.
-  中际旭创 一致预期每股收益 2027 一致预期目标价 评级（stock）: 失败 -1303 Device exceed limit.
-  腾讯控股 季度一致预期 营业收入 净利润（hkstock）: 失败 -1303 Device exceed limit.
+  腾讯控股 一致预期每股收益 2027 一致预期目标价 一致预期评级（hkstock）: 列 ['股票代码', '股票简称', '研报标题链接[20261116-20261217]', '最新报告日期[20261116-20261217]', '最新研究机构原始评级[20261116-20261217]', '最新同花顺评级[20261116-20261217]', '上次同花顺评级[20261116-20261217]', '评级调整方向[20261116-20261217]', '上次研究机构原始评级[20261116-20261217]', '研报目标价[20261116-20261217]', '研究机构简称[20261116-20261217]', '研究机构名称[20261116-20261217]', '研究员姓名[20261116-20261217]', '研报[20261116-20261217]', '研报标题[20261116-20261217]', '研报seq[20261116-20261217]', '一致预期目标价(近6个月)[20271231]', '预告每股收益[20260930]']
+  中际旭创 一致预期每股收益 2027 一致预期目标价 评级（stock）: 列 ['股票代码', '股票简称', '研报标题链接[20261116-20261217]', '最新报告日期[20261116-20261217]', '最新研究机构原始评级[20261116-20261217]', '最新同花顺评级[20261116-20261217]', '上次同花顺评级[20261116-20261217]', '评级调整方向[20261116-20261217]', '上次研究机构原始评级[20261116-20261217]', '研报目标价[20261116-20261217]', '研究机构简称[20261116-20261217]', '研究机构名称[20261116-20261217]', '研究员姓名[20261116-20261217]', '研报[20261116-20261217]', '研报标题[20261116-20261217]', '研报seq[20261116-20261217]', '一致预期目标价(近6个月)[20271231]', '预告每股收益[20251231]']
+  腾讯控股 季度一致预期 营业收入 净利润（hkstock）: 列 ['股票代码', '股票简称', '营业收入[20260930]', '归属于母公司所有者的净利润[20260930]']
