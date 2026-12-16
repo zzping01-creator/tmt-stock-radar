@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html  lang="en" dir="ltr" prefix="content: http://purl.org/rss/1.0/modules/content/  dc: http://purl.org/dc/terms/  foaf: http://xmlns.com/foaf/0.1/  og: http://ogp.me/ns#  rdfs: http://www.w3.org/2000/01/rdf-schema#  schema: http://schema.org/  sioc: http://rdfs.org/sioc/ns#  sioct: http://rdfs.org/sioc/types#  skos: http://www.w3.org/2004/02/skos/core#  xsd: http://www.w3.org/2001/XMLSchema# ">
+  <head>
+    <meta charset="utf-8" />
+<link rel="canonical" href="https://www.bea.gov/news/schedule" />
+<meta name="google" content="YTUCDlBs59yC1yvqKFhclR-b_kx9bU_BTCQJzo8lwjk" />
+<meta name="Generator" content="Drupal 11 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="/themes/custom/beagov_theme/logo.ico" type="image/vnd.microsoft.icon" />
+
+    <title>Release Schedule | U.S. Bureau of Economic Analysis (BEA)</title>
+    <link rel="stylesheet" media="all" href="/sites/default/files/css/css_YA_fFrqphf0lGOhXOdrgX_E1Hl-i1sv57fwu7sdRAwA.css?delta=0&amp;language=en&amp;theme=beagov_theme&amp;include=eJxdi9EOgkAMBH-ocJ9ktrKeaI8aWhD-XmI0Mb5sMjNZJaqvp7yysQxIdAk1huhvuPiUf6qaK6yL3G2cqpx9Pv7z8oD1uGETbnmE-9d9UGKPZCuKoKwjn1He2zcfFuMLXIQ3Hw" />
+<link rel="stylesheet" media="all" href="/sites/default/files/css/css_7eQ37UuGTyEyyV8DHE6uL2lQBdvUvH-HkY4M1Y-CJwI.css?delta=1&amp;language=en&amp;theme=beagov_theme&amp;include=eJxdi9EOgkAMBH-ocJ9ktrKeaI8aWhD-XmI0Mb5sMjNZJaqvp7yysQxIdAk1huhvuPiUf6qaK6yL3G2cqpx9Pv7z8oD1uGETbnmE-9d9UGKPZCuKoKwjn1He2zcfFuMLXIQ3Hw" />
+<link rel="stylesheet" media="all" href="//fonts.googleapis.com/css?family=Lato:300,400,400i,700" />
+<link rel="stylesheet" media="all" href="/sites/default/files/css/css_gIFmn3Rj5KcNrGIZJHbcU5VTWvh5YBCVrnL1PYACiHw.css?delta=3&amp;language=en&amp;theme=beagov_theme&amp;include=eJxdi9EOgkAMBH-ocJ9ktrKeaI8aWhD-XmI0Mb5sMjNZJaqvp7yysQxIdAk1huhvuPiUf6qaK6yL3G2cqpx9Pv7z8oD1uGETbnmE-9d9UGKPZCuKoKwjn1He2zcfFuMLXIQ3Hw" />
+
+    <script src="https://use.fontawesome.com/releases/v6.4.2/js/all.js" defer crossorigin="anonymous"></script>
+<script src="https://use.fontawesome.com/releases/v6.4.2/js/v4-shims.js" defer crossorigin="anonymous"></script>
+
+
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-J4698JNNFT"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-J4698JNNFT');
+    </script>
+  </head>
+
+  <body class="path-news navbar-is-fixed-top has-glyphicons">
+    <a href="#main-content" class="visually-hidden focusable skip-link">
+      Skip to main content
+    </a>
+    
+      <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+              <header class="navbar navbar-default navbar-fixed-top" id="navbar" role="banner">
+ 
+...
+verride":false,"extNoreferrer":true,"extFollowNoOverride":false,"extClass":"ext","extLabel":"(link is external)","extImgClass":false,"extSubdomains":true,"extExclude":"\\.gov","extInclude":"","extCssExclude":"","extCssInclude":"","extCssExplicit":"","extAlert":true,"extAlertText":"This page provides links to non-BEA web sites that provide additional information about this topic. You will leave the BEA.gov domain, and BEA cannot attest to the accuracy of information on that non-BEA page. Providing links to a non-BEA Web site is not an endorsement of the other site or the information it contains by BEA or any of its employees. Also, be aware that the privacy protection provided on the BEA.gov domain may not be available at the external link. ","extHideIcons":false,"mailtoClass":"0","telClass":"0","mailtoLabel":"(link sends email)","telLabel":"(link is a phone number)","extUseFontAwesome":false,"extIconPlacement":"after","extPreventOrphan":false,"extPreventOrphanTextLike":true,"extFaLinkClasses":"fa fa-external-link","extFaMailtoClasses":"fa fa-envelope-o","extUseIcon":false,"extLinkIcon":"","extMailIcon":"","extTelIcon":"","extAdditionalLinkClasses":"","extAdditionalMailtoClasses":"","extAdditionalTelClasses":"","extFaTelClasses":"fa fa-phone","allowedDomains":[],"extExcludeNoreferrer":""}},"bootstrap":{"forms_has_error_value_toggle":1,"modal_animation":1,"modal_backdrop":"true","modal_focus_input":1,"modal_keyboard":1,"modal_select_text":1,"modal_show":1,"modal_size":"","popover_enabled":1,"popover_animation":1,"popover_auto_close":1,"popover_container":"body","popover_content":"","popover_delay":"0","popover_html":1,"popover_placement":"top","popover_selector":"","popover_title":"","popover_trigger":"click","tooltip_enabled":1,"tooltip_animation":1,"tooltip_container":"body","tooltip_delay":"0","tooltip_html":0,"tooltip_placement":"auto left","tooltip_selector":"","tooltip_trigger":"hover"},"views":{"ajax_path":"\/views\/ajax","ajaxViews":{"views_dom_id:614e004e60c936950f1fb6f901d3a1ba10fbba08f1c5d0e38fd6b1e8a368d4ed":{"view_name":"release_schedule","view_display_id":"page_1","view_args":"","view_path":"\/news\/schedule","view_base_path":"news\/schedule","view_dom_id":"614e004e60c936950f1fb6f901d3a1ba10fbba08f1c5d0e38fd6b1e8a368d4ed","pager_element":0}}},"ajax":[],"user":{"uid":0,"permissionsHash":"e15a67f4533aa518e97a0d229ce1dfef3b8bf9a0040a1220aa4c8eb29b9d3f2b"}}</script>
+<script src="/core/assets/vendor/jquery/jquery.min.js?v=4.0.0"></script>
+<script src="/sites/default/files/js/js_UGanxirJe66Wi3pKBdcNwC2U1HUMJgP9YrYcavynzvs.js?scope=footer&amp;delta=1&amp;language=en&amp;theme=beagov_theme&amp;include=eJx9jVEKwzAMQy-UJkcKDvVSb25sYi_tbr8yxsjXfoSkB1JBqDKyb7hjWsFhcSiMFsoMKksBXsxfTK2GIuLmHTT9XNaOmRr5BFVUBvapcRF20oCnX0OPtPanAsdvDDdpDgeaXJeTjzbqPxZtoz0MwsPSRyPc4XwD7glWYg"></script>
+
+
+    <script src="https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?agency=DOC&subagency=BEA"
+      id="_fed_an_ua_tag" async></script>
+  </body>
+</html>

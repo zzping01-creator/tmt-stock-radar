@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html class="news-hkex" lang="en">
+
+<head>
+<title>Share Repurchases Reports</title>
+
+<META http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+	<link href="/ncms/css/main.css" rel="stylesheet" />
+    <script type="text/javascript" src="/ncms/script/hkex_app.js"></script>
+    <script type="text/javascript" src="/ncms/script/hkex_settings.js"></script>
+	<script type="text/javascript" src="/ncms/script/hkex_widget.js"></script>
+<script type="text/javascript">
+      	  var pageDefaultTitle = "SHARE REPURCHASES REPORTS";
+      	  var pageDefaultSubTitle = "";
+      	  var pageDefaultBanner = "/ncms/media/HKEXnews/top_banner_bg.png";
+      	  var pageDefaultTabletBanner = "/ncms/media/HKEXnews/top_banner_bg_tablet.png";
+      	  var overrideBreadcrumb = [{
+      	  		title: "Exchange Reports",
+      	  		url: window.location.href
+      	  		}]
+      	  var overridePageTools = {};
+      	  overridePageTools.showlastupdate = 0;
+      	  overridePageTools.showprint = 0;
+		    </script>
+	<script type="text/javascript">
+	function CheckReportExists(year, month, day) {
+		var fmt = [
+			"./documents/SRRPT{0}{1}{2}.xls",
+			"./documents/{0}{1}{2}.pdf"
+		];
+		for (var i=0; i<fmt.length; i++) {
+			var url = fmt[i].replace("{0}", year).replace("{1}", month).replace("{2}", day);
+			if (CheckUrlExists(url)) {
+				return url;
+			}
+		}
+		return false;
+	}
+	function CheckUrlExists(url) {
+		var http = new XMLHttpRequest();
+		http.open('HEAD', url, false);
+		http.send();
+		return http.status == 200;
+	}
+	function validateDate(inputDate) {
+		if (!isDateFormat(inputDate)) {
+			alert('invalid date');
+			return false;
+		}
+		return true;
+	}
+	function isDateFormat(inputDate) {
+		var regex = /^(\d{4})\/(\d{2})\/(\d{2})$/;
+		var match = regex.exec(inputDate);
+		if (match && match.length > 0) {
+			var d = new Array(3);
+			d[0] = parseInt(match[1], 10);
+			d[1] = parseInt(match[2], 10);
+			d[2] = parseInt(match[3], 10);
+			var pDate = new Date(d[0], d[1] - 1, d[2]);
+			if (pDate.getFullYear() != d[0]) {
+				return false;
+			} else if (pDate.getMonth() != (d[1] - 1)) {
+				return false;
+			} else if (pDate.getDate() != d[2]) {
+				return false;
+			}
+			return true;
+		}
+		return false;
+	}
+	</script>
+	</HEAD>
+	<body>
+			<script type="text/javascript" src="/ncms/script/vendor.js"></script>
+			<!-- CMS Control Header START -->
+			<script type="text/javascript" src="/ncms/script/hkex_head.js"></script>
+			<!-- CMS Control Header END -->
+			<!-- CMS Control PageBanner START -->
+			<script type="text/javascript" src="/ncms/script/hkex_pagebanner.js"></script>
+			<!-- CMS Control PageBanner END -->
+
+			<div id="skip-to-content"></div>
+
+			<form method="POST" name="hyperlink">
+<input type='hidden' name='y' value='2026' /><input type='hidden' name='m' value='12' />
+			</form>
+			<div class="container content-container share-repurchases-reports content-container-reset">
+        		<main class="share-repurchases-reports-content">
+					<div class="tabs-wrapper">
+						<ul class="scroll_tabs scroll_tabs_container scroll_tabs-ap-phip scroll_tabs-transparent" role="tablist">
+<li class='tab_selected' data-clickable='true'><a href='#' title='MAIN BOARD'>MAIN BOARD</a></li><li data-clickable='true'><a href='gem/sbmain.asp' title='GEM'>GEM</a></li>
+						</ul>
+					</div>
+					<div class="gd-container">
+						<div class="gd-col-2 gd-col-8-md gd-col-4-sm left-side-panel">
+							<div class="combobox-group filter__dropdown-js srpr-year-dropdown" data-field-height="59" data-list-height="480">
+								<div class="combobox-body" id="dateYearPicker">
+									<div class="combobox-trigger-wrap">
+										<div class="combobox-input-wrap">
+<a class='combobox-field' data-select='true' data-value='2026' href='#'>2026</a>
+										<
+...
+class='report-date'>22</div></div></td><td class='cal-day cal-no-report cal-wed cal-future'><div class='report-context'><div class='report-date'>23</div></div></td><td class='cal-day cal-no-report cal-thu cal-future'><div class='report-context'><div class='report-date'>24</div></div></td><td class='cal-day cal-no-report cal-fri cal-future'><div class='report-context'><div class='report-date'>25</div></div></td><td class='cal-day cal-no-report cal-sat'>-</td></tr><tr><td class='cal-day cal-no-report cal-sun'>-</td><td class='cal-day cal-no-report cal-mon cal-future'><div class='report-context'><div class='report-date'>28</div></div></td><td class='cal-day cal-no-report cal-tue cal-future'><div class='report-context'><div class='report-date'>29</div></div></td><td class='cal-day cal-no-report cal-wed cal-future'><div class='report-context'><div class='report-date'>30</div></div></td><td class='cal-day cal-no-report cal-thu cal-future'><div class='report-context'><div class='report-date'>31</div></div></td><td class='cal-day cal-no-report cal-fri cal-future'>-</td><td class='cal-day cal-no-report cal-sat cal-future'>-</td></tr></tbody></table></div>
+								<div class="report-download-buttons"><a href="#" target="_blank" class="btn-blue download">Download Report</a></div>
+							</div>
+
+							<div class="remarks-note"><p>Note : Share repurchases reports archives provides image copy (in PDF format) of reports published during the period from 27 November 1991 to 31 March 2003.</p></div>
+
+						</div>
+					</div>	
+				</main>
+			</div>
+
+	<!-- CMS Control Footer START -->
+    <script type="text/javascript" src="/ncms/script/hkex_foot.js"></script>
+    <!-- CMS Control Footer END -->
+    <!-- NEWS Main Scripts START -->
+    <script type="text/javascript" src="/ncms/script/main.js"></script>
+	<script>
+    $(".mobile-date-picker input.input-searchDate").each(function() {
+        var dpOptions = $(this).data().options;
+        var o = {};
+        if ($(this).attr('data-min')) {
+            o.MIN = new Date($(this).attr('data-min'));
+        }
+        if ($(this).attr('data-max')) {
+            o.MAX = new Date($(this).attr('data-max'));
+        }
+        $(this).data().options = $.extend(dpOptions || {}, o);
+    });
+	$('#dateYearPicker .combobox-field').on('change', function() {
+		var yr = $(this).attr('data-value');
+		var currentYear = 2026;
+		var currentMonth = 12;
+		document.hyperlink.y.value = yr;
+		if (yr == currentYear) {
+			document.hyperlink.m.value = currentMonth;
+		} else {
+			document.hyperlink.m.value = 1;
+		}
+		document.hyperlink.submit();
+	});
+    $('.calendar-container').on("day-selected", function() {
+        $('.report-download-buttons a').addClass("btn-enabled");
+    }).on("noday-selected", function() {
+        $('.report-download-buttons a').removeClass("btn-enabled");
+    });
+	$('.report-download-buttons a').on('click', function(e) {
+		if (hkexApp.utils.isTablet()) {
+            if (!$(this).is(".btn-enabled")) {
+                $(this).attr("href", "#");
+				e.preventDefault();
+                return;
+            }
+			var href = $('.cal-selected a').attr("href");
+			if (href) {
+				$(this).attr("href", href);
+			} else {
+                $(this).attr("href", "#");
+				e.preventDefault();
+			}
+		} else if (!hkexApp.utils.isDesktop()) {
+			var val = $('#reportDate').val();
+			if (validateDate(val)) {
+				var d = val.split("/");
+				var url = CheckReportExists(d[0], d[1], d[2]);
+				if (url) {
+					if (url.indexOf("?") == -1) {
+						url += "?";
+					}
+					$(this).attr("href", url);
+				} else {
+					e.preventDefault();
+					alert('There is no report for this day.');
+				}
+			} else {
+				e.preventDefault();
+			}
+		}
+	});
+	</script>
+<script type="text/javascript" nonce="b0fa167b515878b17e662959ab5a79fd" src="/NQwEkR5TDNRFF44RkD8ztgdMZzg/kDc9XDDi/UjpEAzo/XwM/xGyseaih-AQ?v=cceb038d-1d06-c18b-e730-a44e9be7173e" defer></script></body>
+</html>

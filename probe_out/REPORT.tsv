@@ -1,0 +1,37 @@
+hkex_title_all	200	1616623	application/json;charset=utf-8	https://www1.hkexnews.hk/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK&stockId=-1&documentType=-1&fromDate=20261210&toDate=20261216&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=3000&lang=zh
+hkex_title_en	200	29028	application/json;charset=utf-8	https://www1.hkexnews.hk/search/titleSearchServlet.do?sortDir=0&sortByOptions=DateTime&category=0&market=SEHK&stockId=-1&documentType=-1&fromDate=20261210&toDate=20261216&title=&searchType=0&t1code=-2&t2Gcode=-2&t2code=-2&rowRange=50&lang=en
+hkex_stocklist	200	1114868	application/json	https://www1.hkexnews.hk/ncms/script/eds/activestock_sehk_c.json
+hkex_t1codes	200	1290	application/json	https://www1.hkexnews.hk/ncms/script/eds/tierone_c.json
+hkex_t2codes	200	30138	application/json	https://www1.hkexnews.hk/ncms/script/eds/tiertwo_c.json
+hkex_srrpt_20261215	404	2057	text/html	https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT20261215.xls
+hkex_srrpt_20261214	404	2057	text/html	https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT20261214.xls
+hkex_srrpt_20261213	404	2057	text/html	https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT20261213.xls
+hkex_srrpt_20261212	404	2057	text/html	https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT20261212.xls
+hkex_srrpt_20261211	404	2057	text/html	https://www.hkexnews.hk/reports/sharerepur/documents/SRRPT20261211.xls
+hkex_sharerepur_page	200	17728	text/html	https://www.hkexnews.hk/reports/sharerepur/sbn.asp
+hkex_sharerepur_page2	404	2435	text/html; charset=utf-8	https://www2.hkexnews.hk/Listed-Company-Publications/Share-Repurchase-Reports?sc_lang=zh-HK
+hkex_di_corp	200	13449	text/html; charset=utf-8	https://di.hkex.com.hk/di/NSSrchCorpList.aspx?sa1=cl&scsd=16/11/2026&sced=16/12/2026&sc=700&src=MAIN&lang=ZH
+hkex_di_corp_en	200	13091	text/html; charset=utf-8	https://di.hkex.com.hk/di/NSSrchCorpList.aspx?sa1=cl&scsd=16/11/2026&sced=16/12/2026&sc=3690&src=MAIN&lang=EN
+tw_twse_openapi	200	606769	application/json	https://openapi.twse.com.tw/v1/opendata/t187ap05_L
+tw_tpex_openapi	200	502811	application/json	https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O
+tw_mops_hist	ERR	ConnectTimeout HTTPSConnectionPool(host='mopsov.twse.com.tw', port=443): Max retries exceeded with url: /nas/t21/sii/t21sc03_115_11_0.h		https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_115_11_0.html
+tw_mops_hist2	ERR	ConnectTimeout HTTPSConnectionPool(host='mops.twse.com.tw', port=443): Max retries exceeded with url: /nas/t21/sii/t21sc03_115_11_0.htm		https://mops.twse.com.tw/nas/t21/sii/t21sc03_115_11_0.html
+tw_mops_hist_old	ERR	ConnectTimeout HTTPSConnectionPool(host='mopsov.twse.com.tw', port=443): Max retries exceeded with url: /nas/t21/sii/t21sc03_114_11_0.h		https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_114_11_0.html
+nppa_domestic	200	37563	text/html	https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/
+nppa_import	200	37426	text/html	https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/
+ios_grossing_cn	200	414554	text/javascript; charset=UTF-8	https://itunes.apple.com/cn/rss/topgrossingapplications/limit=200/genre=6014/json
+ios_grossing_cn_all	200	458748	text/javascript; charset=UTF-8	https://itunes.apple.com/cn/rss/topgrossingapplications/limit=100/json
+ios_free_cn_v2	200	29898	application/json; charset=utf-8	https://rss.marketingtools.apple.com/api/v2/cn/apps/top-free/50/apps.json
+spb_stats	200	30160	text/html	https://www.spb.gov.cn/gjyzj/c100276/common_list.shtml
+fed_fomc	200	167170	text/html	https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
+bls_ics	403	1325	text/html	https://www.bls.gov/schedule/news_release/bls.ics
+bls_2027	403	1325	text/html	https://www.bls.gov/schedule/2027/home.htm
+nbs_fbjh	ERR	SSLError HTTPSConnectionPool(host='www.stats.gov.cn', port=443): Max retries exceeded with url: /sj/fbjh/ (Caused by SSLError(SSL		https://www.stats.gov.cn/sj/fbjh/
+nbs_xxgk_fbrc	ERR	SSLError HTTPSConnectionPool(host='www.stats.gov.cn', port=443): Max retries exceeded with url: /xxgk/fbrc/ (Caused by SSLError(S		https://www.stats.gov.cn/xxgk/fbrc/
+bea_sched	200	65868	text/html; charset=utf-8	https://www.bea.gov/news/schedule
+openrouter_rank	200	886660	text/html; charset=utf-8	https://openrouter.ai/rankings
+openrouter_models	200	944992	application/json	https://openrouter.ai/api/v1/models
+hf_deepseek	200	4968	application/json; charset=utf-8	https://huggingface.co/api/models?author=deepseek-ai&sort=downloads&direction=-1&limit=10
+hf_qwen	200	619	application/json; charset=utf-8	https://huggingface.co/api/models?author=Qwen&sort=downloads&direction=-1&limit=5&expand[]=downloads&expand[]=downloadsAllTime&expand[]=likes
+hf_trending	200	10432	application/json; charset=utf-8	https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=20
+nbs_tree	ERR	Timeout Failed to perform, curl: (28) Connection timed out after 10001 milliseconds. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.

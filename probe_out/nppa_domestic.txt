@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html style="" lang="zh"><head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="">
+    <meta name="description" content="">
+    <title>å½å®¶æ°é»åºçç½²</title>
+    <link rel="stylesheet" href="../../../../images/common.css">
+    <link rel="stylesheet" href="../../../../images/style.css">
+<script id="_trs_ta_js" src="//ta.trs.cn/c/js/ta.js?mpid=6098" async="async" defer="defer"></script>
+<script>
+    var _hmt = _hmt || [];
+    (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?538de0f31b4f290a9d5c6245f79e2dbe";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+    })();
+</script>
+    <script src="../../../../images/hm.js"></script>
+    <script src="../../../../images/jquery-1.12.4.min.js" type="text/javascript" charset="utf-8"></script>
+    <script src="../../../../images/utils.js"></script>
+    <!--[if lt IE 9]>
+    <script src="../js/ie/html5shiv.js"></script>
+    <script src="../../../../images/respond.min.js"></script>
+    <![endif]-->
+    <script language="javascript">
+        var createPageHTML = function() {
+            var _nCurrIndex = 0;    // æå¨é¡µä»0å¼å§
+
+  if (location.href) {
+    var start = location.href.lastIndexOf('/');
+    var htm = location.href.substr(start + 1);
+    if (htm && htm.indexOf('\.htm')) _nCurrIndex = Number(htm.match(/\d+/g)) || 0;
+  }
+            var _pageCount = 13;  // å±å¤å°é¡µ
+            var _sPageName = 'index';
+            var _sPageExt = 'html';
+            var _prevPage = Number(_nCurrIndex) - 1;  // ä¸ä¸é¡µ
+            var _nextPage = Number(_nCurrIndex) + 1;  // ä¸ä¸é¡µ
+
+
+
+            if (_pageCount == null || _pageCount <= 1) {
+                return; //å¦ææ»é¡µæ°å°äº1é¡µåä¸è¾åºåé¡µé¡¹
+            }
+            // è·³è½¬é¡µé¢
+            document.write("<input type='text' id='togoPage' class='page_int' value='" + (_nCurrIndex + 1) + "' /> ");
+            document.write("<input class='page_btn' type='button' value='GO' onClick=javacript:toPage() />");
+            document.write("<a class='sPage_a sPage_prev' >å±" + _pageCount +"é¡µ</a>");
+            document.write("<a class='sPage_a sPage_prev' >ç¬¬" + _nextPage +"é¡µ</a>");
+
+
+
+            if (_pageCount > 1 && _nCurrIndex == 0) {
+                         document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >é¦é¡µ</a>&nbsp;");
+                         document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >ä¸ä¸é¡µ</a>");
+                 }
+            // è®¾ç½®ä¸ä¸é¡µä»£ç 
+            if (_pageCount > 1 && _nCurrIndex != 0) {
+                document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >é¦é¡µ</a>&nbsp;");
+                if (_nCurrIndex > 1) {
+                    document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "_" + _prevPage + "." + _sPageExt + "' >ä¸ä¸é¡µ</a>");
+                }
+                else if (_nCurrIndex > 0) {
+                    document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >ä¸ä¸é¡µ</a>&nbsp;");
+                }
+            }
+            // è®¾ç½®ä¸ä¸é¡µä»£ç 
+            if (_pageCount > 1 && _nCurrIndex != (_pageCount - 1))
+                document.write("<a class='sPage_a sPage_next' href='" + _sPageName + "_" + _nextPage + "." + _sPageExt +
+                    "' >ä¸ä¸é¡µ</a>&nbsp;<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >æåä¸é¡µ</a>&nbsp;");
+            else
+                                document.write("<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >ä¸ä¸é¡µ</a>&nbsp;<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >æåä¸é¡µ</a>&nbsp;");
+        }
+        function toPage() {
+            var _currentPage = 0;    // æå¨é¡µä»0å¼å§
+            var _pageCount = 13;  // å±å¤å°é¡µ
+            var _sPageName = 'index';
+            var _sPageExt = 'html';
+            var _togoPage = document.getElementById("togoPage").value;
+            if (isNaN(_togoPage)) {
+                alert("è¯·è¾å¥æ°å­");
+                return false;
+            }
+            var str = _sPageName + "_" + (_togoPage - 1) + "." + _sPageExt;
+            var url = location.href.substring(0, location.href.lastIndexOf("/") + 1);
+            if (_togoPage <= 1 || _togoPage == null)
+                location.href = url + _sPageName + "." + _sPageExt;
+            else if (_togoPage > _pageCount)
+                alert("æ¬é¢éæå¤" + _pageCount + "é¡µ");
+            else
+                location.href = url + str;
+        }
+    </script>
+
+</head>
+<body aos-easing="ease-out-back" aos-duration="1000" aos-delay="0" class="bodyIn" style="margin-bottom: 26px !important;">
+<div class="topLine"></div>
+<div class="container">
+    <!---head--->
+    <div class="top">
+    <a href="../../../../" class="logo">
+        <img src="../../../../images/logo.png" height="97" />
+    </a>
+</div>
+<div class="topTools clearfix">
+    <div class="TopToolsRx">
+        <div class="topSer_x1">
+            <form id="form_{StyleID}" method="get" action="/publishing/search.shtml" target="_blank">
+                <div class="topSerIntx">
+                    <input placeholder="ç«åæç´¢è¾å¥" id="word" name="word" type="text" onKeyDown='KeyDown10(event)' />
+                </div>
+                <!--<button type="submit" onclick="if ($('#word').val()) {document.getElementById('form_{StyleID}').submit()} else {alert('è¯·è¾å¥æ¨è¦æç´¢çåå®¹');};return false;"></button>-->
+                <button type="button"  id="searchButton" onclick="doSearch10();"></button>
+
+                <div class="topSelx">
+                    <input name="type" id="type" type="hidden" value="title" />
+                    <input name="" type="text" value="ç±»å«" readonly="readonly" />
+                    <ul class="topSels" style="display: none;">
+                        <li>æ é¢</li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+        <a class="topWx">
+            <div class="wxTimgx">
+                <img src="../../../../images/579be273e156b725.jpg" width="196" height="196" />
+            </div>
+        </a>
+    </div>
+</div>
+<div class="nNav">
+    <ul>
+        <li>
+            <a class="nNav_a nNav_a1" id="272" href="../../../../"><i></i>é¦ é¡µ</a>
+        </li>
+        <li>
+            <a class="nNav_a" id="278" href="../../../../xxfb/">
+                ä¿¡æ¯åå¸
+            </a>
+            <div class="subMenu dsNone">
+                
+                    <dl>
+                        <dt>&nbsp;â¢&nbsp;
+                            <a href="../../../../xxfb/tt/">
+                                å¤´æ¡
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;â¢&nbsp;
+                            <a href="../../../../xxfb/ywxx/">
+                                è¦é»ä¿¡æ¯
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;â¢&nbsp;
+                            <a href="../../../../xxfb/tpxw/">
+                                å¾çæ°é»
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;â¢&nbsp;
+                          
+...
+  
+            <option value="http://www.gwytb.gov.cn/">å½å¡é¢å°æ¹¾äºå¡åå¬å®¤</option>
+        
+            
+            <option value="http://www.cac.gov.cn/">å½å®¶äºèç½ä¿¡æ¯åå¬å®¤</option>
+        
+            
+            <option value="http://www.scio.gov.cn/index.htm">å½å¡é¢æ°é»åå¬å®¤</option>
+        
+            
+            <option value="http://www.news.cn/xinhuashe/">æ°åéè®¯ç¤¾</option>
+        
+            
+            <option value="https://www.cas.cn/">ä¸­å½ç§å­¦é¢</option>
+        
+            
+            <option value="http://www.cass.cn/">ä¸­å½ç¤¾ä¼ç§å­¦é¢</option>
+        
+            
+            <option value="https://www.cae.cn/">ä¸­å½å·¥ç¨é¢</option>
+        
+            
+            <option value="https://www.drc.gov.cn/default.aspx">å½å¡é¢åå±ç ç©¶ä¸­å¿</option>
+        
+            
+            <option value="#">ä¸­å¤®å¹¿æ­çµè§æ»å°</option>
+        
+            
+            <option value="https://www.cma.gov.cn/">ä¸­å½æ°è±¡å±</option>
+        
+            
+            <option value="https://www.ccps.gov.cn/">å½å®¶è¡æ¿å­¦é¢</option>
+        
+            
+            <option value="http://www.lswz.gov.cn/">å½å®¶ç²®é£åç©èµå¨å¤å±</option>
+        
+            
+            <option value="http://www.nea.gov.cn/">å½å®¶è½æºå±</option>
+        
+            
+            <option value="https://www.nda.gov.cn/">å½å®¶æ°æ®å±</option>
+        
+            
+            <option value="http://www.sastind.gov.cn/">å½å®¶å½é²ç§æå·¥ä¸å±</option>
+        
+            
+            <option value="http://www.tobacco.gov.cn/gjyc/index.shtml">å½å®¶çèä¸åå±</option>
+        
+            
+            <option value="https://www.nia.gov.cn/">å½å®¶ç§»æ°ç®¡çå±</option>
+        
+            
+            <option value="http://www.forestry.gov.cn/">å½å®¶æä¸åèåå±</option>
+        
+            
+            <option value="https://www.nra.gov.cn/">å½å®¶éè·¯å±</option>
+        
+            
+            <option value="http://www.caac.gov.cn/index.html">ä¸­å½æ°ç¨èªç©ºå±</option>
+        
+            
+            <option value="https://www.spb.gov.cn/">å½å®¶é®æ¿å±</option>
+        
+            
+            <option value="http://www.ncha.gov.cn/">å½å®¶æç©å±</option>
+        
+            
+            <option value="http://www.natcm.gov.cn/">å½å®¶ä¸­å»è¯ç®¡çå±</option>
+        
+            
+            <option value="https://www.ndcpa.gov.cn/">å½å®¶ç¾çé¢é²æ§å¶å±</option>
+        
+            
+            <option value="https://www.chinamine-safety.gov.cn/">å½å®¶ç¿å±±å®å¨çå¯å±</option>
+        
+            
+            <option value="https://www.119.gov.cn/">å½å®¶æ¶é²ææ´å±</option>
+        
+            
+            <option value="http://www.safe.gov.cn/">å½å®¶å¤æ±ç®¡çå±</option>
+        
+            
+            <option value="https://www.nmpa.gov.cn/">å½å®¶è¯åçç£ç®¡çå±</option>
+        
+    </select>
+    <select name="sel" onchange="javascript:window.open(this.options[this.selectedIndex].value);this.selectedIndex=0">
+        <option value="" selected="selected">æ°é»åºçç´å±åä½ç½ç«</option>
+        
+            
+            <option value="http://www.pph166.com/">äººæ°åºçç¤¾</option>
+        
+            
+            <option value="https://www.chinapublish.cn/">ä¸­å½æ°é»åºçç ç©¶é¢</option>
+        
+            
+            <option value="https://www.chinaxwcb.com/">ä¸­å½æ°é»åºçä¼ åªéå¢æéå¬å¸</option>
+        
+            
+            <option value="http://www.ccopyright.com.cn/">ä¸­å½çæä¿æ¤ä¸­å¿ï¼ä¸­åçæä»£çä¸­å¿ï¼</option>
+        
+            
+            <option value="https://www.cnapc.cn/">ä¸­å½çæ¬å¾ä¹¦é¦ï¼ä¸­å¤®å®£ä¼ é¨åºçç©æ°æ®ä¸­å¿ï¼</option>
+        
+            
+            <option value="http://www.pqsi.org.cn/">ä¸­å¤®å®£ä¼ é¨åºçäº§åè´¨éçç£æ£æµä¸­å¿ï¼ä¸­å¤®å®£ä¼ é¨åºçç©è¯å®¡...</option>
+        
+            
+            <option value="https://www.npf.org.cn/web/index.html">å½å®¶åºçåºéè§åç®¡çåå¬å®¤</option>
+        
+    </select>
+    <select name="sel" onchange="javascript:window.open(this.options[this.selectedIndex].value);this.selectedIndex=0">
+        <option value="" selected="selected">çå±ç½ç«</option>
+        
+            
+            <option value="http://www.bjxwcbj.gov.cn/">åäº¬</option>
+        
+            
+            <option value="http://cbj.sh.gov.cn/">ä¸æµ·</option>
+        
+            
+            <option value="http://gx.wenming.cn/xwcb/">å¹¿è¥¿</option>
+        
+            
+            <option value="https://www.ynxc.gov.cn/">äºå</option>
+        
+    </select>
+</div>
+<div class="footer">
+    <div class="foot1">
+        <script type="text/javascript">
+            document.write(unescape("%3Cspan id='_ideConac' %3E%3C/span%3E%3Cscript src='https://dcs.conac.cn/js/33/000/0000/60933367/CA330000000609333670006.js' type='text/javascript'%3E%3C/script%3E"));
+        </script>
+    </div>
+    <div class="foot2">
+        å½å®¶æ°é»åºçç½² ä¸»åãä¸­å®£é¨æºå³æå¡ä¸­å¿ï¼ä¿¡æ¯ä¸­å¿ï¼ æ¿å<br>
+        å°åï¼åäº¬å¸è¥¿ååºå®£æ­¦é¨å¤å¤§è¡40å·ã<br>
+        <p style="background:none;">
+            <a href="https://beian.miit.gov.cn/" target="_blank">äº¬ICPå¤19010669å·-3</a>ã
+            <img style="padding-top:0px; width: 14px;" src="../../../../images/batb.png" />
+            <a class="banquan" href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11040102700176" target="_blank">äº¬å¬ç½å®å¤11040102700176å·
+            </a>
+        </p>
+    </div>
+</div>
+<script>
+    var _hmt = _hmt || [];
+    (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?538de0f31b4f290a9d5c6245f79e2dbe";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+    })();
+</script>
+<script type="text/javascript" src="../../../../images/x_2026_exit-hint.js"></script>
+        <!---foot END--->
+    </div>
+</div>
+
+<script language="javascript">
+    $(".m3page_ft1").click(function(){
+        $(".m3pageEdit").removeClass("small").addClass("big");
+    })
+    $(".m3page_ft2").click(function(){
+        $(".m3pageEdit").removeClass("small big");
+    })
+    $(".m3page_ft3").click(function(){
+        $(".m3pageEdit").removeClass("big").addClass("small");
+    })
+    $(document).ready(function() {
+        nav_style("lm_231");
+
+    });
+</script>
+<script src="../../../../images/app.js"></script>
+<script src="../../../../images/common.js"></script>
+<script language="javascript">
+    var _chnlUrl = 'https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/';
+    var _getId = 272;
+    if (_chnlUrl != null && _chnlUrl.length > 0) {
+        if (_chnlUrl.indexOf('xxfb') >= 0) {
+            _getId = 278;
+        }
+        if (_chnlUrl.indexOf('bsfw') >= 0) {
+            _getId = 296;
+        }
+        if (_chnlUrl.indexOf('xxgk') >= 0) {
+            _getId = 283;
+        }
+    }
+    for (var i=0; i<$(".nNav_a").size(); i++) {
+        if(parseInt($(".nNav_a").eq(i).attr("id")) == _getId){
+            $(".nNav_a").eq(i).addClass("on");
+        }
+    }
+</script>
+<script language="javascript">
+    function doSearch() {
+        var _param1 = $("#mc").val();    //
+        var _param2 = $("#cbdw").val();
+        var _param3 = $("#yydw").val();    //
+        var _param4 = $("#wh").val();    //
+        var _param5 = $("#description").val();    //
+        if(_param1==''&&_param2==''&&_param3==''&&_param4==''&&_param5==''){
+            alert("è¯·è¾å¥æ¨è¦æç´¢çåå®¹");
+            return;
+        }
+        var _searchWord = '';
+        _searchWord+="?mc="+_param1+"&cbdw="+_param2+"&yydw="+_param3+"&wh="+_param4+"&description="+_param5;
+        window.location.href= "/bsfw/jggs/cxjg/index.html" + _searchWord;
+        document.searchForm.submit();
+    }
+</script>
+
+</body>
+</html>
