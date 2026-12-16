@@ -19,10 +19,12 @@ jobs:
       - name: 行业景气与宏观日历
         env:
           PYTHONUNBUFFERED: "1"
-        run: python scripts/industry.py
+          DEBUG_DIR: data/_debug
+        run: python scripts/industry.py internet semi
       - name: 港股公司事件
         env:
           PYTHONUNBUFFERED: "1"
+          DEBUG_DIR: data/_debug
         run: python scripts/events_hk.py
       - name: 保存结果到分支
         if: always()

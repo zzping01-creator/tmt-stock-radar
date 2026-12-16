@@ -11,6 +11,7 @@
 """
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -35,6 +36,9 @@ HKEX = "https://www1.hkexnews.hk"
 DI = "https://di.hkex.com.hk/di/"
 WARN = []
 TODAY = datetime.now(HKT).date()
+DEBUG = Path(os.environ["DEBUG_DIR"]) if os.environ.get("DEBUG_DIR") else None
+if DEBUG:
+    DEBUG.mkdir(parents=True, exist_ok=True)
 
 
 def warn(m):
@@ -135,6 +139,7 @@ def parse_buyback(pdf_bytes):
 
 
 def parse_buyback_text(txt):
+    """返回 (rows, issued, mandate_pct)；有"購回報告"但没解析出行时 rows=None（下次重试）。"""
     rows = []
     i = txt.find("購回報告")
     seg = txt[i:i + 6000] if i >= 0 else ""
@@ -149,6 +154,10 @@ def parse_buyback_text(txt):
         if mt and ma and md:
             rows.append({"date": f"{md.group(1)}-{int(md.group(2)):02d}-{int(md.group(3)):02d}", "shares": num(mt.group(1)),
                          "high": None, "low": None, "amount": num(ma.group(1)), "ccy": ma.group(2)})
+    if not rows and i >= 0 and re.search(r"合共購回股份總數\s*[1-9]", seg):
+        if DEBUG:
+            (DEBUG / f"bb_{abs(hash(seg)) % 10**8}.txt").write_text(seg, encoding="utf-8")
+        rows = None
     ms = re.search(r"截至本日已發行股份數目（不包括庫存股份）\s*([\d,]+)\s*股", txt)
     mp = re.search(r"佔購回授權的決議獲通過當日的已發行股份（不包括庫存股份）數目的百分比\s*([\d.]+)\s*%", txt)
     return rows, (num(ms.group(1)) if ms else None), (num(mp.group(1)) if mp else None)
@@ -276,7 +285,10 @@ def main():
         except Exception:  # noqa: BLE001
             fails += 1
             continue
-        if not rows:  # 记一条空行，避免反复下载
+        if rows is None:  # 有回购但格式没解析出来：不记录，下次重试
+            fails += 1
+            continue
+        if not rows:  # 只有注销等其他变动：记一条空行，避免反复下载
             new_rows.append({"hk": hk, "news_id": a["id"], "date": a["dt"][:10], "shares": 0, "high": None, "low": None,
                              "amount": 0, "ccy": "", "issued": issued, "mandate_pct": mpct})
         for x in rows:

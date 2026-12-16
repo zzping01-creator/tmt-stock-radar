@@ -31,6 +31,10 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
       "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"}
 TODAY = datetime.now(HKT).date()
 WARN = []
+import os  # noqa: E402
+DEBUG = Path(os.environ["DEBUG_DIR"]) if os.environ.get("DEBUG_DIR") else None
+if DEBUG:
+    DEBUG.mkdir(parents=True, exist_ok=True)
 
 
 def warn(m):
@@ -220,6 +224,8 @@ def build_semi(cfg):
         df.to_csv(p, index=False)
     print(f"  台湾月营收：{df['code'].nunique() if len(df) else 0} 家，FinMind 回补 {n_fm} 家，最新月份 {df['ym'].max() if len(df) else '-'}", flush=True)
 
+    df["rev"] = pd.to_numeric(df["rev"], errors="coerce")
+    df = df.dropna(subset=["rev"])
     comp, groups = [], {}
     latest_ym = df["ym"].max() if len(df) else None
     for x in lst:
@@ -428,6 +434,8 @@ def nppa_month_links(kind, pages=3):
         r = get(u)
         if not r:
             break
+        if DEBUG:
+            (DEBUG / f"nppa_{kind}_{pg}.html").write_text(r.text, encoding="utf-8")
         for a, t in re.findall(r'href="([^"]+\.html?)"[^>]*>([^<]{4,60})', r.text):
             m = re.search(r"(\d{4})年(\d{1,2})月", t)
             if m and "审批" in t:
