@@ -1,26 +1,33 @@
-name: 数据源探测（一次性）
+name: 新模块试跑（分支）
 on:
   push:
     branches: [claude/project-thread-kg3q1m]
-    paths: ["scripts/probe_sources.py", ".github/workflows/probe-sources.yml"]
+    paths: ["scripts/events_hk.py", "scripts/industry.py", ".github/workflows/probe-sources.yml"]
 permissions:
   contents: write
 jobs:
-  probe:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests akshare pandas pypdf curl_cffi
-      - run: python scripts/probe_sources.py
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 行业景气与宏观日历
         env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/industry.py
+      - name: 港股公司事件
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/events_hk.py
       - name: 保存结果到分支
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f probe_out
-          git commit -q -m "probe: 结果" && git push origin HEAD:${{ github.ref_name }}
+          git add data
+          git commit -q -m "试跑: 新模块数据" && git push origin HEAD:${{ github.ref_name }}
