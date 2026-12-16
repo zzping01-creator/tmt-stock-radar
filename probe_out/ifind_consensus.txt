@@ -1,0 +1,18 @@
+# iFinD 一致预期探测（第六轮：consensus_ifind.fetch 与 Yahoo 对比，只打印汇总统计） 2026-12-16
+  调用 24 次；港股 22/23，A 股 21/21
+  eps_fy1: 港股 22，A 股 21
+  eps_fy1_7d: 港股 22，A 股 21
+  eps_fy1_30d: 港股 22，A 股 21
+  eps_fy1_90d: 港股 22，A 股 21
+  eps_fy0: 港股 22，A 股 21
+  eps_fy0_30d: 港股 22，A 股 21
+  eps_fy0_90d: 港股 22，A 股 21
+  np_fy1: 港股 22，A 股 21
+  rev_fy1: 港股 22，A 股 21
+  rev_fy0: 港股 22，A 股 21
+  rev_growth_fy1: 港股 22，A 股 21
+  n_analysts: 港股 22，A 股 21
+  EPS FY1 iFinD/Yahoo：18 只，中位数 0.88，±10% 以内 8 只，在 1.05–1.15（像港元口径）1 只
+  覆盖家数 iFinD−Yahoo：中位数 +1，iFinD 多 11 只，少 10 只
+  30 天修正方向一致：16/22
+  收入增速差（百分点）中位数 -0.4，绝对差 >5pp 的 5 只
