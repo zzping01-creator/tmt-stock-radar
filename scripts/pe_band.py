@@ -200,12 +200,14 @@ def us_band(stocks, start):
             by_fy.setdefault(cur_fy(qe, fe), []).append(v)
         actual = {fy: sum(v) for fy, v in by_fy.items() if len(v) == 4}
         fy_eps = dict(actual)
-        last_full = max(actual) if actual else None
+        # Yahoo 的 0y = 最近已披露季度之后、尚未披露完的财年（按最近一季推，不受中间缺季影响）
+        qe_last = max(q)
+        fy0 = cur_fy(qe_last, fe) + (1 if qe_last.month == fe else 0)
         try:
-            if est is not None and not est.empty and last_full:
-                for lab, off in (("0y", 1), ("+1y", 2)):
+            if est is not None and not est.empty:
+                for lab, off in (("0y", 0), ("+1y", 1)):
                     if lab in est.index and pd.notna(est.loc[lab, "avg"]):
-                        fy_eps.setdefault(last_full + off, float(est.loc[lab, "avg"]))
+                        fy_eps[fy0 + off] = float(est.loc[lab, "avg"])
         except Exception:  # noqa: BLE001
             pass
         if not fy_eps:
