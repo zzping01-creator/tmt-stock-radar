@@ -305,7 +305,7 @@
     var rx=rng(xs,opt.xMin,opt.xMax), ry=rng(ys,opt.yMin,opt.yMax);
     if(isNum(opt.xMin)&&opt.xClamp) rx[0]=opt.xMin; if(isNum(opt.xMax)&&opt.xClamp) rx[1]=opt.xMax;
     if(isNum(opt.yMin)&&opt.yClamp) ry[0]=opt.yMin; if(isNum(opt.yMax)&&opt.yClamp) ry[1]=opt.yMax;
-    function X(v){ return pl+(v-rx[0])/(rx[1]-rx[0])*(W-pl-pr); } function Y(v){ return pt+(1-(v-ry[0])/(ry[1]-ry[0]))*(H-pt-pb); }
+    function X(v){ return pl+(v-rx[0])/(rx[1]-rx[0])*(W-pl-pr); } function Y(v){ var t=(v-ry[0])/(ry[1]-ry[0]); return pt+(opt.yInvert?t:1-t)*(H-pt-pb); }
     var NS="http://www.w3.org/2000/svg", svg=document.createElementNS(NS,"svg");
     svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("width","100%"); svg.setAttribute("height",H); svg.style.display="block";
     function add(tag,a,txt){ var n=document.createElementNS(NS,tag); for(var k in a) n.setAttribute(k,a[k]); if(txt!==undefined) n.textContent=txt; svg.appendChild(n); return n; }
@@ -328,7 +328,7 @@
     ticks(ry,ym).forEach(function(v){ add("text",{x:pl-4,y:Y(v)+3,"text-anchor":"end","font-size":10,fill:G2},opt.yFmt?opt.yFmt(v):f(v,0)); });
     add("text",{x:(pl+W-pr)/2,y:H-4,"text-anchor":"middle","font-size":11,fill:G2},(opt.xLabel||"")+" →");
     var yl=add("text",{x:12,y:(pt+H-pb)/2,"text-anchor":"middle","font-size":11,fill:G2,transform:"rotate(-90 12 "+((pt+H-pb)/2)+")"},(opt.yLabel||"")+" →");
-    function qcol(p){ if(opt.colorBy==="group"&&opt.groups) return opt.groups[p.group]||G2; var r=p.x>=xm, u=p.y>=ym; return r&&u?QT[0]:(!r&&u?QT[1]:(!r&&!u?QT[2]:QT[3])); }
+    function qcol(p){ if(p.fill) return p.fill; if(opt.colorBy==="group"&&opt.groups) return opt.groups[p.group]||G2; var r=p.x>=xm, u=opt.yInvert?p.y<=ym:p.y>=ym; return r&&u?QT[0]:(!r&&u?QT[1]:(!r&&!u?QT[2]:QT[3])); }
     // 先画点（全部可悬停），再按"离中心越远越优先"放标签：依次尝试 右 / 左 / 上 / 下，避开其他标签和点
     var dx=(rx[1]-rx[0])||1, dy=(ry[1]-ry[0])||1;
     var order=pts.map(function(p,i){ return {i:i,d:Math.abs(p.x-xm)/dx+Math.abs(p.y-ym)/dy}; }).sort(function(a,b){return b.d-a.d;});
@@ -336,9 +336,9 @@
     var P=pts.map(function(p){ return {cx:X(p.x), cy:Y(p.y), r:p.size||5}; });
     pts.forEach(function(p,i){
       var cx=P[i].cx, cy=P[i].cy, r=P[i].r, col=qcol(p);
-      var c=add("circle",{cx:cx,cy:cy,r:p.stroke?r+0.5:r,fill:col,"fill-opacity":0.85,stroke:p.stroke||"#fff","stroke-width":p.stroke?2:1});
+      var c=add("circle",{cx:cx,cy:cy,r:p.stroke?r+0.5:r,fill:col,"fill-opacity":0.85,stroke:p.stroke||(p.fill?"#8a8a8a":"#fff"),"stroke-width":p.stroke?2:(p.fill?0.8:1)});
       c.style.cursor="pointer";
-      var html="<b>"+esc(p.label)+"</b><br>"+esc(opt.xLabel||"x")+"："+(opt.xFmt?opt.xFmt(p.x):f(p.x,1))+"<br>"+esc(opt.yLabel||"y")+"："+(opt.yFmt?opt.yFmt(p.y):f(p.y,1))+(p.note?"<br>"+esc(p.note):"");
+      var html="<b>"+esc(p.label)+"</b><br>"+esc(opt.xName||opt.xLabel||"x")+"："+(opt.xFmt?opt.xFmt(p.x):f(p.x,1))+"<br>"+esc(opt.yName||opt.yLabel||"y")+"："+(opt.yFmt?opt.yFmt(p.y):f(p.y,1))+(p.note?"<br>"+esc(p.note):"");
       c.addEventListener("mousemove",function(e){ showTip(e,html); }); c.addEventListener("mouseleave",hideTip);
       c.addEventListener("click",function(e){ showTip(e,html); if(opt.onClick) opt.onClick(p); });
     });

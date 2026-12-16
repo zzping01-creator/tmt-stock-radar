@@ -18,7 +18,7 @@
 
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
-      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴预期分（一致预期修正、增速、估值），纵轴市场确认 + 资金面；分界线为股票池中位数；黑圈 = 交易拥挤；悬停看数值和事件，点一个点看个股</span></div>
+      <div class="sec-h"><h2>自选股象限</h2><span class="sub">横轴综合分，纵轴拥挤度（越往上越不拥挤）；分界线为股票池中位数；点的颜色 = 预期分（红高、绿低、灰无覆盖）；悬停看数值和事件，点一个点看个股</span></div>
       <div id="quad"></div>
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
@@ -73,18 +73,18 @@
     var L=a[0], CR=a[1], sub={}; (CR.stocks||[]).forEach(function(s){ sub[s.code]=s.sub; });
     var w=L.weights||{technical:0.35,flow:0.2}, wt=w.technical||0.35, wf=w.flow||0.2;
     function med(a){ a=a.filter(Z.isNum).sort(function(p,q){return p-q;}); if(!a.length) return 50; var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
-    var pts=L.stocks.map(function(s){ var t=s.layers.technical.score, f=s.layers.flow.score;
-      var ty=Z.isNum(s.y)?s.y:((Z.isNum(t)&&Z.isNum(f))?(t*wt+f*wf)/(wt+wf):(Z.isNum(t)?t:f));
-      var hot=Z.isNum(s.crowd)&&s.crowd>=70, ev=(s.events||[]).map(function(e){return e.tag;});
-      return {x:Z.isNum(s.x)?s.x:s.layers.fundamental.score, y:ty, label:s.name, id:s.code, stroke:hot?"#1a1a1a":null,
-        note:"综合分 "+Z.f(s.score,1)+" · "+s.signal+(Z.isNum(s.crowd)?" · 拥挤度 "+Z.f(s.crowd,0)+(hot?"（拥挤）":""):"")+(ev.length?" · 事件："+(s.events||[]).map(function(e){return e.title;}).join("；"):"")}; });
+    // 2026-12-16 用户选定：横轴综合分 × 纵轴拥挤度（回测里唯一在不同门槛、前后半年都赚钱的组合）；预期层作颜色
+    var pts=L.stocks.map(function(s){ var fs=s.layers.fundamental.score, ev=(s.events||[]).map(function(e){return e.title;});
+      var fc=Z.isNum(fs)?Z.heatColor(fs,20,50,80):null;
+      return {x:s.score, y:s.crowd, label:s.name, id:s.code, fill:fc?"rgb("+fc.join(",")+")":"#bbb",
+        note:s.signal+" · 预期分 "+(Z.isNum(fs)?Z.f(fs,0):"—（覆盖不足）")+" · 市场确认 "+Z.f(s.layers.technical.score,0)+" · 资金面 "+Z.f(s.layers.flow.score,0)+(ev.length?" · 事件："+ev.join("；"):"")}; });
     var xm=med(pts.map(function(p){return p.x;})), ym=med(pts.map(function(p){return p.y;}));
     // 坐标范围按实际分数收紧到整 10，避免 0–100 固定范围时左侧大片空白；中位数分界线始终在图内
     function span(k,m){ var v=pts.map(function(p){return p[k];}).filter(Z.isNum); if(!v.length) return [0,100];
       return [Math.max(0,Math.floor((Math.min.apply(null,v.concat([m]))-4)/10)*10), Math.min(100,Math.ceil((Math.max.apply(null,v.concat([m]))+4)/10)*10)]; }
     var sx=span("x",xm), sy=span("y",ym);
-    Z.quadrant(document.getElementById("quad"), pts, {xLabel:"预期分", yLabel:"市场确认 + 资金面", xMid:xm, yMid:ym, xMin:sx[0], xMax:sx[1], yMin:sy[0], yMax:sy[1], xClamp:true, yClamp:true,
-      quads:["共振 · 重点关注","交易性机会","回避","预期向好 · 等市场确认"], h:470, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
+    Z.quadrant(document.getElementById("quad"), pts, {xLabel:"综合分", yLabel:"不拥挤", xName:"综合分", yName:"拥挤度", yInvert:true, xMid:xm, yMid:ym, xMin:sx[0], xMax:sx[1], yMin:sy[0], yMax:sy[1], xClamp:true, yClamp:true,
+      quads:["高分不拥挤 · 重点关注","低分不拥挤","低分且拥挤 · 回避","高分但拥挤 · 小心追高"], h:470, onClick:function(p){ location.href="score.html#"+encodeURIComponent(p.id); }});
     function drawTiles(){
       var sw=document.getElementById("hmsw"); sw.innerHTML="";
       [["chg_1d","1 日"],["chg_20d","20 日"]].forEach(function(x){ var b=el("button",{cls:x[0]===HMK?"on":""},x[1]); b.addEventListener("click",function(){ HMK=x[0]; drawTiles(); }); sw.appendChild(b); });
