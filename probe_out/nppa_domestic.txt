@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html style="" lang="zh"><head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="">
+    <meta name="description" content="">
+    <title>国家新闻出版署</title>
+    <link rel="stylesheet" href="../../../../images/common.css">
+    <link rel="stylesheet" href="../../../../images/style.css">
+<script id="_trs_ta_js" src="//ta.trs.cn/c/js/ta.js?mpid=6098" async="async" defer="defer"></script>
+<script>
+    var _hmt = _hmt || [];
+    (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?538de0f31b4f290a9d5c6245f79e2dbe";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+    })();
+</script>
+    <script src="../../../../images/hm.js"></script>
+    <script src="../../../../images/jquery-1.12.4.min.js" type="text/javascript" charset="utf-8"></script>
+    <script src="../../../../images/utils.js"></script>
+    <!--[if lt IE 9]>
+    <script src="../js/ie/html5shiv.js"></script>
+    <script src="../../../../images/respond.min.js"></script>
+    <![endif]-->
+    <script language="javascript">
+        var createPageHTML = function() {
+            var _nCurrIndex = 0;    // 所在页从0开始
+
+  if (location.href) {
+    var start = location.href.lastIndexOf('/');
+    var htm = location.href.substr(start + 1);
+    if (htm && htm.indexOf('\.htm')) _nCurrIndex = Number(htm.match(/\d+/g)) || 0;
+  }
+            var _pageCount = 13;  // 共多少页
+            var _sPageName = 'index';
+            var _sPageExt = 'html';
+            var _prevPage = Number(_nCurrIndex) - 1;  // 上一页
+            var _nextPage = Number(_nCurrIndex) + 1;  // 下一页
+
+
+
+            if (_pageCount == null || _pageCount <= 1) {
+                return; //如果总页数小于1页则不输出分页项
+            }
+            // 跳转页面
+            document.write("<input type='text' id='togoPage' class='page_int' value='" + (_nCurrIndex + 1) + "' /> ");
+            document.write("<input class='page_btn' type='button' value='GO' onClick=javacript:toPage() />");
+            document.write("<a class='sPage_a sPage_prev' >共" + _pageCount +"页</a>");
+            document.write("<a class='sPage_a sPage_prev' >第" + _nextPage +"页</a>");
+
+
+
+            if (_pageCount > 1 && _nCurrIndex == 0) {
+                         document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >首页</a>&nbsp;");
+                         document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >上一页</a>");
+                 }
+            // 设置上一页代码
+            if (_pageCount > 1 && _nCurrIndex != 0) {
+                document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >首页</a>&nbsp;");
+                if (_nCurrIndex > 1) {
+                    document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "_" + _prevPage + "." + _sPageExt + "' >上一页</a>");
+                }
+                else if (_nCurrIndex > 0) {
+                    document.write("<a class='sPage_a sPage_prev' href='" + _sPageName + "." + _sPageExt + "' >上一页</a>&nbsp;");
+                }
+            }
+            // 设置下一页代码
+            if (_pageCount > 1 && _nCurrIndex != (_pageCount - 1))
+                document.write("<a class='sPage_a sPage_next' href='" + _sPageName + "_" + _nextPage + "." + _sPageExt +
+                    "' >下一页</a>&nbsp;<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >最后一页</a>&nbsp;");
+            else
+                                document.write("<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >下一页</a>&nbsp;<a class='sPage_a sPage_next' href='" + _sPageName + "_" + (_pageCount - 1) +
+                    "." + _sPageExt + "' >最后一页</a>&nbsp;");
+        }
+        function toPage() {
+            var _currentPage = 0;    // 所在页从0开始
+            var _pageCount = 13;  // 共多少页
+            var _sPageName = 'index';
+            var _sPageExt = 'html';
+            var _togoPage = document.getElementById("togoPage").value;
+            if (isNaN(_togoPage)) {
+                alert("请输入数字");
+                return false;
+            }
+            var str = _sPageName + "_" + (_togoPage - 1) + "." + _sPageExt;
+            var url = location.href.substring(0, location.href.lastIndexOf("/") + 1);
+            if (_togoPage <= 1 || _togoPage == null)
+                location.href = url + _sPageName + "." + _sPageExt;
+            else if (_togoPage > _pageCount)
+                alert("本频道最多" + _pageCount + "页");
+            else
+                location.href = url + str;
+        }
+    </script>
+
+</head>
+<body aos-easing="ease-out-back" aos-duration="1000" aos-delay="0" class="bodyIn" style="margin-bottom: 26px !important;">
+<div class="topLine"></div>
+<div class="container">
+    <!---head--->
+    <div class="top">
+    <a href="../../../../" class="logo">
+        <img src="../../../../images/logo.png" height="97" />
+    </a>
+</div>
+<div class="topTools clearfix">
+    <div class="TopToolsRx">
+        <div class="topSer_x1">
+            <form id="form_{StyleID}" method="get" action="/publishing/search.shtml" target="_blank">
+                <div class="topSerIntx">
+                    <input placeholder="站内搜索输入" id="word" name="word" type="text" onKeyDown='KeyDown10(event)' />
+                </div>
+                <!--<button type="submit" onclick="if ($('#word').val()) {document.getElementById('form_{StyleID}').submit()} else {alert('请输入您要搜索的内容');};return false;"></button>-->
+                <button type="button"  id="searchButton" onclick="doSearch10();"></button>
+
+                <div class="topSelx">
+                    <input name="type" id="type" type="hidden" value="title" />
+                    <input name="" type="text" value="类别" readonly="readonly" />
+                    <ul class="topSels" style="display: none;">
+                        <li>标题</li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+        <a class="topWx">
+            <div class="wxTimgx">
+                <img src="../../../../images/579be273e156b725.jpg" width="196" height="196" />
+            </div>
+        </a>
+    </div>
+</div>
+<div class="nNav">
+    <ul>
+        <li>
+            <a class="nNav_a nNav_a1" id="272" href="../../../../"><i></i>首 页</a>
+        </li>
+        <li>
+            <a class="nNav_a" id="278" href="../../../../xxfb/">
+                信息发布
+            </a>
+            <div class="subMenu dsNone">
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/tt/">
+                                头条
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/ywxx/">
+                                要闻信息
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/tpxw/">
+                                图片新闻
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/spxw/">
+                                视频新闻
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/tzgs/">
+                                通知公示
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/ywdt/">
+                                业务动态
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxfb/dfgz/">
+                                地方工作
+                            </a>
+                        </dt>
+                    </dl>
+                
+            </div>
+        </li>
+        <li>
+            <a class="nNav_a" id="296" href="../../../">
+                办事服务
+            </a>
+            <div class="subMenu dsNone">
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../">
+                                结果公示
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../xksx/">
+                                许可事项
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../cyjghcpcx/">
+                                从业机构和产品查询
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../ywpt/">
+                                业务平台
+                            </a>
+                        </dt>
+                    </dl>
+                
+            </div>
+        </li>
+
+        <li>
+            <a class="nNav_a" id="283" href="../../../../xxgk/">
+                信息公开
+            </a>
+            <div class="subMenu dsNone">
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxgk/zfxxgkzn/">
+                                政府信息公开指南
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxgk/zfxxgkzd/">
+                                政府信息公开制度
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxgk/fdzdgknr/">
+                                法定主动公开内容
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxgk/zfxxgknb/">
+                                政府信息公开年报
+                            </a>
+                        </dt>
+                    </dl>
+                
+                    <dl>
+                        <dt>&nbsp;•&nbsp;
+                            <a href="../../../../xxgk/zcjd/">
+                                政策解读
+                            </a>
+                        </dt>
+                    </dl>
+                
+            </div>
+        </li>
+    </ul>
+</div>
+
+<script type="text/javascript">
+    function KeyDown10(event) {
+        var e = event ? event :(window.event ? window.event : null);
+        if (e.keyCode == 13) {
+            doSearch10();
+        }
+
+    }
+	 function doSearch10() {
+            var _param1 = $("#word").val();    // 编码
+            if (_param1 == null || _param1 == "") {
+                alert("请输入搜索条件");
+				return;
+            }
+            var _searchWord = '';
+            _searchWord+="?word="+_param1;
+            window.location = "/search/index.html" + _searchWord;
+        }
+</script>
+
+    <!---head END--->
+    <div class="hmMain">
+        <div class="m2pos">
+            <a href="../../../../" target="_blank" title="首页" class="CurrChnlCls">首页</a>&nbsp;&gt;&nbsp;<a href="../../../" target="_blank" title="办事服务" class="CurrChnlCls">办事服务</a>&nbsp;&gt;&nbsp;<a href="../../" target="_blank" title="结果公示" class="CurrChnlCls">结果公示</a>&nbsp;&gt;&nbsp;<a href="../" target="_blank" title="游戏审批结果" class="CurrChnlCls">游戏审批结果</a>&nbsp;&gt;&nbsp;<a href="./" target="_blank" title="国产网络游戏审批信息" class="CurrChnlCls">国产网络游戏审批信息</a>
+        </div>
+        <div class="m2nCon clearfix">
+            <div class="m2menu">
+                <div class="m2tnm">
+                    <a href="../">
+                        游戏审批结果
+                    </a>
+                </div>
+                <ul>
+                    
+                        <li>
+                            <a id="lm_229" class="m2menu_a" href="../jkwlyxspxx/">
+                                进口网络游戏审批信息
+                            </a>
+                        </li>
+                    
+                        <li>
+                            <a id="lm_230" class="m2menu_a" href="../jkdzyxspxx/">
+                                进口电子游戏审批信息
+                            </a>
+                        </li>
+                    
+                        <li>
+                            <a id="lm_231" class="m2menu_a" href="./">
+                                国产网络游戏审批信息
+                            </a>
+                        </li>
+                    
+                        <li>
+                            <a id="lm_232" class="m2menu_a" href="../yxspbgxx/">
+                                游戏审批变更信息
+                            </a>
+                        </li>
+                    
+                        <li>
+                            <a id="lm_233" class="m2menu_a" href="../yxspcxxx/">
+                                游戏审批撤销信息
+                            </a>
+                        </li>
+                    
+                </ul>
+            </div>
+            <div class="m2nRcon">
+                <div class="m2nRt">
+                    国产网络游戏审批信息
+                </div>
+                <ul class="m2nrul">
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202611/t20261130_1018154.html" target="_blank"  >
+                                    2026年11月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-11-30]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202610/t20261029_1015044.html" target="_blank"  >
+                                    2026年10月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-10-29]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202609/t20260930_1011281.html" target="_blank"  >
+                                    2026年9月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-09-30]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202608/t20260831_1005702.html" target="_blank"  >
+                                    2026年8月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-08-31]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202607/t20260723_1000636.html" target="_blank"  >
+                                    2026年7月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-07-23]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202606/t20260630_996870.html" target="_blank"  >
+                                    2026年6月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-06-30]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202605/t20260526_991461.html" target="_blank"  >
+                                    2026年5月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-05-26]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202604/t20260429_987943.html" target="_blank"  >
+                                    2026年4月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-04-29]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202603/t20260325_968903.html" target="_blank"  >
+                                    2026年3月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-03-24]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202602/t20260227_955414.html" target="_blank"  >
+                                    2026年2月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-02-26]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202601/t20260126_947903.html" target="_blank"  >
+                                    2026年1月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2026-01-26]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202512/t20251225_943783.html" target="_blank"  >
+                                    2025年12月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2025-12-25]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202511/t20251127_940634.html" target="_blank"  >
+                                    2025年11月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2025-11-27]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202510/t20251022_936311.html" target="_blank"  >
+                                    2025年10月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2025-10-22]</span>
+                        </li>
+                    
+                        <li>
+                            <div class="ellipsis">
+                                <a href="./202509/t20250924_932924.html" target="_blank"  >
+                                    2025年9月份国产网络游戏审批信息
+                                </a>
+                            </div>
+                            <span>[2025-09-24]</span>
+                        </li>
+                    
+                </ul>
+                <div class="sPage">
+                    <script language="javascript">
+                        createPageHTML();
+                    </script>
+                </div>
+
+            </div>
+        </div>
+        <!---foot--->
+        <ul class="hmFrul clearfix">
+    
+        <li>
+            <a target="_blank" href="http://www.scio.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020211124578823735814.jpg" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="http://www.ncac.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020211124578384782117.jpg" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="http://www.chinafilm.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020211124578017871174.jpg" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="http://www.shdf.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020250106327928332381.png" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="http://www.wenming.cn">
+                <img src="../../../../yqlj/tplj/202111/W020211124577110095378.jpg" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="http://press.nppa.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020211124576635428129.jpg" />
+            </a>
+        </li>
+    
+        <li>
+            <a target="_blank" href="https://www.nationalreading.gov.cn">
+                <img src="../../../../yqlj/tplj/202111/W020220917755006235238.jpg" />
+            </a>
+        </li>
+    
+</ul>
+<div class="hmBomSelBox clearfix"> <strong>网站链接</strong>
+    <select name="sel" onchange="javascript:window.open(this.options[this.selectedIndex].value);this.selectedIndex=0">
+        <option value="" selected="selected">政府网站</option>
+        
+            
+            <option value="http://www.gov.cn/">中国政府网</option>
+        
+            
+            <option value="https://www.fmprc.gov.cn/web/">外交部</option>
+        
+            
+            <option value="http://www.mod.gov.cn/">国防部</option>
+        
+            
+            <option value="https://www.ndrc.gov.cn/">国家发展和改革委员会</option>
+        
+            
+            <option value="http://www.moe.gov.cn/">教育部</option>
+        
+            
+            <option value="https://www.most.gov.cn/index.html">科学技术部</option>
+        
+            
+            <option value="https://www.miit.gov.cn/">工业和信息化部</option>
+        
+            
+            <option value="https://www.neac.gov.cn/">国家民族事务委员会</option>
+        
+            
+            <option value="https://www.mps.gov.cn/">公安部</option>
+        
+            
+            <option value="#">国家安全部</option>
+        
+            
+            <option value="https://www.mca.gov.cn/">民政部</option>
+        
+            
+            <option value="http://www.moj.gov.cn/">司法部</option>
+        
+            
+            <option value="http://www.mof.gov.cn/index.htm">财政部</option>
+        
+            
+            <option value="http://www.mohrss.gov.cn/">人力资源和社会保障部</option>
+        
+            
+            <option value="https://www.mnr.gov.cn/">自然资源部</option>
+        
+            
+            <option value="https://www.mee.gov.cn/">生态环境部</option>
+        
+            
+            <option value="https://www.mohurd.gov.cn/">住房和城乡建设部</option>
+        
+            
+            <option value="https://www.mot.gov.cn/">交通运输部</option>
+        
+            
+            <option value="http://www.mwr.gov.cn/">水利部</option>
+        
+            
+            <option value="http://www.moa.gov.cn/">农业农村部</option>
+        
+            
+            <option value="http://www.mofcom.gov.cn/">商务部</option>
+        
+            
+            <option value="https://www.mct.gov.cn/">文化和旅游部</option>
+        
+            
+            <option value="http://www.nhc.gov.cn/">国家卫生健康委员会</option>
+        
+            
+            <option value="http://www.mva.gov.cn/">退役军人事务部</option>
+        
+            
+            <option value="https://www.mem.gov.cn/">应急管理部</option>
+        
+            
+            <option value="http://www.pbc.gov.cn/">中国人民银行</option>
+        
+            
+            <option value="https://www.audit.gov.cn/">审计署</option>
+        
+            
+            <option value="http://www.moe.gov.cn/jyb_sy/China_Language/">国家语言文字工作委员会</option>
+        
+            
+            <option value="http://www.cnsa.gov.cn/">国家航天局</option>
+        
+            
+            <option value="http://www.caea.gov.cn/">国家原子能机构</option>
+        
+            
+            <option value="#">国家外国专家局</option>
+        
+            
+            <option value="#">国家海洋局</option>
+        
+            
+            <option value="https://nnsa.mee.gov.cn/">国家核安全局</option>
+        
+            
+            <option value="#">国家乡村振兴局</option>
+        
+            
+            <option value="http://www.sasac.gov.cn/">国务院国有资产监督管理委员会</option>
+        
+            
+            <option value="http://www.customs.gov.cn/">海关总署</option>
+        
+            
+            <option value="http://www.chinatax.gov.cn/">国家税务总局</option>
+        
+            
+            <option value="https://www.samr.gov.cn/">国家市场监督管理总局</option>
+        
+            
+            <option value="https://www.nfra.gov.cn/">国家金融监督管理总局</option>
+        
+            
+            <option value="http://www.csrc.gov.cn/">中国证券监督管理委员会</option>
+        
+            
+            <option value="http://www.nrta.gov.cn/">国家广播电视总局</option>
+        
+            
+            <option value="https://www.sport.gov.cn/">国家体育总局</option>
+        
+            
+            <option value="https://www.gjxfj.gov.cn/gjxfj/index.htm">国家信访局</option>
+        
+            
+            <option value="http://www.stats.gov.cn/">国家统计局</option>
+        
+            
+            <option value="https://www.cnipa.gov.cn/">国家知识产权局</option>
+        
+            
+            <option value="http://www.cidca.gov.cn/">国家国际发展合作署</option>
+        
+            
+            <option value="http://www.nhsa.gov.cn/">国家医疗保障局</option>
+        
+            
+            <option value="http://www.counsellor.gov.cn/">国务院参事室</option>
+        
+            
+            <option value="http://www.ggj.gov.cn/">国家机关事务管理局</option>
+        
+            
+            <option value="#">国家反垄断局</option>
+        
+            
+            <option value="http://www.cnca.gov.cn/">国家认证认可监督管理委员会</option>
+        
+            
+            <option value="http://www.sac.gov.cn/">国家标准化管理委员会</option>
+        
+            
+            <option value="https://www.nppa.gov.cn/">国家新闻出版署</option>
+        
+            
+            <option value="https://www.ncac.gov.cn/">国家版权局</option>
+        
+            
+            <option value="https://www.sara.gov.cn/">国家宗教事务局</option>
+        
+            
+            <option value="https://www.gov.cn/guoqing/2018-06/22/content_5300522.htm">国务院研究室</option>
+        
+            
+            <option value="https://www.gqb.gov.cn/">国务院侨务办公室</option>
+        
+            
+            <option value="https://www.hmo.gov.cn/">国务院港澳事务办公室</option>
+        
+            
+            <option value="http://www.gwytb.gov.cn/">国务院台湾事务办公室</option>
+        
+            
+            <option value="http://www.cac.gov.cn/">国家互联网信息办公室</option>
+        
+            
+            <option value="http://www.scio.gov.cn/index.htm">国务院新闻办公室</option>
+        
+            
+            <option value="http://www.news.cn/xinhuashe/">新华通讯社</option>
+        
+            
+            <option value="https://www.cas.cn/">中国科学院</option>
+        
+            
+            <option value="http://www.cass.cn/">中国社会科学院</option>
+        
+            
+            <option value="https://www.cae.cn/">中国工程院</option>
+        
+            
+            <option value="https://www.drc.gov.cn/default.aspx">国务院发展研究中心</option>
+        
+            
+            <option value="#">中央广播电视总台</option>
+        
+            
+            <option value="https://www.cma.gov.cn/">中国气象局</option>
+        
+            
+            <option value="https://www.ccps.gov.cn/">国家行政学院</option>
+        
+            
+            <option value="http://www.lswz.gov.cn/">国家粮食和物资储备局</option>
+        
+            
+            <option value="http://www.nea.gov.cn/">国家能源局</option>
+        
+            
+            <option value="https://www.nda.gov.cn/">国家数据局</option>
+        
+            
+            <option value="http://www.sastind.gov.cn/">国家国防科技工业局</option>
+        
+            
+            <option value="http://www.tobacco.gov.cn/gjyc/index.shtml">国家烟草专卖局</option>
+        
+            
+            <option value="https://www.nia.gov.cn/">国家移民管理局</option>
+        
+            
+            <option value="http://www.forestry.gov.cn/">国家林业和草原局</option>
+        
+            
+            <option value="https://www.nra.gov.cn/">国家铁路局</option>
+        
+            
+            <option value="http://www.caac.gov.cn/index.html">中国民用航空局</option>
+        
+            
+            <option value="https://www.spb.gov.cn/">国家邮政局</option>
+        
+            
+            <option value="http://www.ncha.gov.cn/">国家文物局</option>
+        
+            
+            <option value="http://www.natcm.gov.cn/">国家中医药管理局</option>
+        
+            
+            <option value="https://www.ndcpa.gov.cn/">国家疾病预防控制局</option>
+        
+            
+            <option value="https://www.chinamine-safety.gov.cn/">国家矿山安全监察局</option>
+        
+            
+            <option value="https://www.119.gov.cn/">国家消防救援局</option>
+        
+            
+            <option value="http://www.safe.gov.cn/">国家外汇管理局</option>
+        
+            
+            <option value="https://www.nmpa.gov.cn/">国家药品监督管理局</option>
+        
+    </select>
+    <select name="sel" onchange="javascript:window.open(this.options[this.selectedIndex].value);this.selectedIndex=0">
+        <option value="" selected="selected">新闻出版直属单位网站</option>
+        
+            
+            <option value="http://www.pph166.com/">人民出版社</option>
+        
+            
+            <option value="https://www.chinapublish.cn/">中国新闻出版研究院</option>
+        
+            
+            <option value="https://www.chinaxwcb.com/">中国新闻出版传媒集团有限公司</option>
+        
+            
+            <option value="http://www.ccopyright.com.cn/">中国版权保护中心（中华版权代理中心）</option>
+        
+            
+            <option value="https://www.cnapc.cn/">中国版本图书馆（中央宣传部出版物数据中心）</option>
+        
+            
+            <option value="http://www.pqsi.org.cn/">中央宣传部出版产品质量监督检测中心（中央宣传部出版物评审...</option>
+        
+            
+            <option value="https://www.npf.org.cn/web/index.html">国家出版基金规划管理办公室</option>
+        
+    </select>
+    <select name="sel" onchange="javascript:window.open(this.options[this.selectedIndex].value);this.selectedIndex=0">
+        <option value="" selected="selected">省局网站</option>
+        
+            
+            <option value="http://www.bjxwcbj.gov.cn/">北京</option>
+        
+            
+            <option value="http://cbj.sh.gov.cn/">上海</option>
+        
+            
+            <option value="http://gx.wenming.cn/xwcb/">广西</option>
+        
+            
+            <option value="https://www.ynxc.gov.cn/">云南</option>
+        
+    </select>
+</div>
+<div class="footer">
+    <div class="foot1">
+        <script type="text/javascript">
+            document.write(unescape("%3Cspan id='_ideConac' %3E%3C/span%3E%3Cscript src='https://dcs.conac.cn/js/33/000/0000/60933367/CA330000000609333670006.js' type='text/javascript'%3E%3C/script%3E"));
+        </script>
+    </div>
+    <div class="foot2">
+        国家新闻出版署 主办　中宣部机关服务中心（信息中心） 承办<br>
+        地址：北京市西城区宣武门外大街40号　<br>
+        <p style="background:none;">
+            <a href="https://beian.miit.gov.cn/" target="_blank">京ICP备19010669号-3</a>　
+            <img style="padding-top:0px; width: 14px;" src="../../../../images/batb.png" />
+            <a class="banquan" href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11040102700176" target="_blank">京公网安备11040102700176号
+            </a>
+        </p>
+    </div>
+</div>
+<script>
+    var _hmt = _hmt || [];
+    (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?538de0f31b4f290a9d5c6245f79e2dbe";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+    })();
+</script>
+<script type="text/javascript" src="../../../../images/x_2026_exit-hint.js"></script>
+        <!---foot END--->
+    </div>
+</div>
+
+<script language="javascript">
+    $(".m3page_ft1").click(function(){
+        $(".m3pageEdit").removeClass("small").addClass("big");
+    })
+    $(".m3page_ft2").click(function(){
+        $(".m3pageEdit").removeClass("small big");
+    })
+    $(".m3page_ft3").click(function(){
+        $(".m3pageEdit").removeClass("big").addClass("small");
+    })
+    $(document).ready(function() {
+        nav_style("lm_231");
+
+    });
+</script>
+<script src="../../../../images/app.js"></script>
+<script src="../../../../images/common.js"></script>
+<script language="javascript">
+    var _chnlUrl = 'https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/';
+    var _getId = 272;
+    if (_chnlUrl != null && _chnlUrl.length > 0) {
+        if (_chnlUrl.indexOf('xxfb') >= 0) {
+            _getId = 278;
+        }
+        if (_chnlUrl.indexOf('bsfw') >= 0) {
+            _getId = 296;
+        }
+        if (_chnlUrl.indexOf('xxgk') >= 0) {
+            _getId = 283;
+        }
+    }
+    for (var i=0; i<$(".nNav_a").size(); i++) {
+        if(parseInt($(".nNav_a").eq(i).attr("id")) == _getId){
+            $(".nNav_a").eq(i).addClass("on");
+        }
+    }
+</script>
+<script language="javascript">
+    function doSearch() {
+        var _param1 = $("#mc").val();    //
+        var _param2 = $("#cbdw").val();
+        var _param3 = $("#yydw").val();    //
+        var _param4 = $("#wh").val();    //
+        var _param5 = $("#description").val();    //
+        if(_param1==''&&_param2==''&&_param3==''&&_param4==''&&_param5==''){
+            alert("请输入您要搜索的内容");
+            return;
+        }
+        var _searchWord = '';
+        _searchWord+="?mc="+_param1+"&cbdw="+_param2+"&yydw="+_param3+"&wh="+_param4+"&description="+_param5;
+        window.location.href= "/bsfw/jggs/cxjg/index.html" + _searchWord;
+        document.searchForm.submit();
+    }
+</script>
+
+</body>
+</html>

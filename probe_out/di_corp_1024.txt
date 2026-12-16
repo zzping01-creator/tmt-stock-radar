@@ -1,0 +1,277 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html class="news-hkex">
+	<HEAD>
+		<title>Hong Kong Exchanges and Clearing Limited</title>
+    		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">    
+	        <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    		<link href="/ncms/css/main.css" rel="stylesheet" />
+    		<script type="text/javascript" src="/ncms/script/hkex_app.js"></script>
+    		<script type="text/javascript" src="/ncms/script/hkex_settings.js"></script>
+    		<script type="text/javascript" src="/ncms/script/hkex_widget.js"></script>
+    		<script type="text/javascript" src="/ncms/script/vendor.js"></script>
+		<LINK href="../css/hkex_css.css" type="text/css" rel="stylesheet">
+	<script type="text/javascript">
+	
+	// JS variables, please set before hkex_pagebanner.js
+	var pageDefaultTitle = "按上市法團搜尋 - 現有上市證券"; 
+	// TO override page title 
+        var pageDefaultBanner = "/ncms/media/HKEXnews/top_banner_bg.png"; // TO override page banner for desktop
+        var pageDefaultTabletBanner = "/ncms/media/HKEXnews/top_banner_bg_tablet.png"; // TO override page banner for tablet
+        // TO override breadcrumb
+	
+	var overrideBreadcrumb = [{
+            title: "披露權益(由2017年7月3日起透過線上權益披露系統提交存檔的通知)",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures/Disclosure-of-Interests/Search-facilities---DI-from-3-July-2017?sc_lang=zh-HK"
+        },
+	{            
+            title: "披露權益",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures/Disclosure-of-Interests?sc_lang=zh-HK"
+        },
+	{            
+            title: "股權披露",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures?sc_lang=zh-HK"
+        }]; 
+		
+        var overridePageTools = {};
+        overridePageTools.showlastupdate = 0; // 1 for ture, 0 for false
+        overridePageTools.lastupdate = "This is last updated date";
+        overridePageTools.showprint = 0; // 1 for ture, 0 for false
+        overridePageTools.printfriend = "Print FRIENDLY";        
+	</script>
+        <!-- Clickjacking Fix-->
+    <style id="antiClickjack">
+        body {
+            display: none !important;
+        }
+    </style>   
+    <script type="text/javascript" language="javascript" src="../js/hkex_clickjack.js"></script>
+
+    <style type="text/css">
+    <!--
+    /* unvisited link */
+    a.HdrURL:link {
+	    text-decoration: none;
+	    color: #004A89;
+    }
+    /* visited link */
+    a.HdrURL:visited {
+	    text-decoration: none;
+	    color: #004A89;
+    }  
+    /* mouse over link */
+    a.HdrURL:hover {
+	    text-decoration: underline;
+	    color: #004A89;
+    }   
+    /* selected link */ 
+    a.HdrURL:active {
+	    text-decoration: none;
+	    color: #004A89;
+    }
+
+    .important_content {
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        font-size: 12px;
+        color: #CC0000;
+        word-break: normal;
+    }
+    .important_link {
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        font-size: 12px;
+        word-break: normal;
+    }
+    -->
+    </style>		
+			
+	<!-- PCCW Revamped 20040313 -->
+	
+	<!-- -->
+
+	</HEAD>
+	<body>
+	<a name="TOP"></a>
+	
+
+    <!-- CMS Control Header START -->
+    <script type="text/javascript" src="/ncms/script/hkex_head_c.js"></script>
+    <!-- CMS Control Header END -->
+
+    <!-- CMS Control PageBanner START -->
+    <script type="text/javascript" src="/ncms/script/hkex_pagebanner_c.js"></script>
+    <!-- CMS Control PageBanner END -->
+	
+
+    <div id="skip-to-content"></div>
+
+    <div class="content-container content-container-reset">
+        <main class="di-page-content">
+            <div class="container section-panel">
+
+	<!-- PCCW Revamped 20040313 -->
+	
+		
+
+		<table width="100%" border="0" cellspacing="3" cellpadding="5" bgcolor="#FFFFFF" height="100%">
+		  <tr>
+			<td valign="top">
+	
+	<!-- -->
+
+		
+		<form method="post" action="./NSSrchCorpList.aspx?sa1=cl&amp;scsd=17%2f09%2f2026&amp;sced=16%2f12%2f2026&amp;sc=1024&amp;src=MAIN&amp;lang=ZH" id="NSSrchCorpList">
+<div class="aspNetHidden">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="FVJjvfHXQMJ8eyk86W6kl+FqF5VnvAnRcljYh7dEHHspO9e4PX4VxvI4W00pQSy3ky2jx8pzGKc6WTDwCXJLQwNC60zHc2tJkQVtlw9J5Bo=" />
+</div>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="55F49751" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="VYq1yBjfJnLrl7q00KcBFJCCjHdiD/zEznYpS4e3nEeA5m/vHyCAm7X6ewievrrIah1NUZ4hd02eq+x2sYeY9AQLJPEqGKrsW9plUqt9cUrRM45jdkS7H26YJOwV4TWmIOls3t+n0AbGKjVsmzRRNA==" />
+</div>
+			<TABLE cellSpacing="0" cellPadding="0" width="100%" border="0">
+				<TR>
+					<TD class="title" colSpan="3"><span id="lblTitle"><IMG src='images/titleZh.gif'></span></TD>
+				</TR>
+				<TR>
+					<TD colSpan="3"><IMG id="IMG1" alt="" src="images/titLine.jpg" align="left"></TD>
+				</TR>
+				<TR>
+					<TD width="5">&nbsp;</TD>
+					<TD colspan="2">
+						<TABLE id="Table4" cellSpacing="0" cellPadding="0" width="100%" border="0">
+							<TR>
+								<TD class="section" width="50%"><font face="Arial, Helvetica, sans-serif" color="#CC0000"> <b><span id="lblSearch">按上市法團搜尋 - 現有上市證券</span> <BR> <span id="lblJuly">(由2017年7月3日起透過線上權益披露系統提交存檔的通知)</span></TD>
+								<!-- printfriendly -->
+								<!-- <TD class="section" align="right" width="50%">&nbsp;<a href="javascript:void(0);" onclick="javascript:window.open('notes/NSSrchCorpList_C.htm', '')"><IMG alt="" border="0" src="images\explannoteZH.gif"></a><a href="javascript:void(0);" onclick="javascript:window.print()"><IMG alt="" border="0" src="images\butPrintZH.gif"></a></TD> -->
+								<TD class="section" align="right" width="50%">&nbsp;<a href="javascript:void(0);" onclick="javascript:window.open('notes/NSSrchCorpList_C.htm', '')"><IMG alt="" border="0" src="images\explannoteZH.gif"></a><a href="javascript:void(0);" onclick="javascript:window.open((window.location.href).substring(0,(window.location.href).lastIndexOf('.aspx'))+'print'+(window.location.href).substring((window.location.href).lastIndexOf('.aspx')+0,(window.location.href).length))"><IMG alt="" border="0" src="images\butPrintpfZH.gif"></a></TD>
+							</TR>
+						</TABLE>
+					</TD>
+				</TR>
+				<TR>
+					<TD width="5">&nbsp;</TD>
+					<TD width="100%" colspan="2">
+						<TABLE id="Table5" cellSpacing="1" cellPadding="2" width="100%" border="0">
+							<TR>
+								<TD class="txt" colSpan="3">&nbsp;</TD>
+							</TR>
+							<TR>
+								<TD class="boldtxt" colSpan="2"><span id="lblLCorp">所搜尋之上市法團:</span></TD>
+							</TR>
+							<TR>
+								<TD class="boldtxt" width="30%"><span id="lblCriteria">股份代號:</span></TD>
+								<TD class="boldtxt" width="70%"><span id="lblSCCriteria">01024</span></TD>
+							</TR>
+							<TR>
+								<TD class="boldtxt" width="30%"><span id="lblDate">日期（日／月／年):</span></TD>
+								<TD class="boldtxt" width="70%"><span id="lblSCStartDate">17/09/2026</span>-
+									<span id="lblSCEndDate">16/12/2026</span></TD>
+							</TR>
+							<TR>
+								<TD class="txt" colSpan="3">&nbsp;</TD>
+							</TR>
+						</TABLE>
+					</TD>
+				</TR>
+				<TR>
+					<TD width="5">&nbsp;</TD>
+					<TD width="100%" colspan="2">
+						<TABLE id="Table5" cellSpacing="1" cellPadding="2" width="100%" border="0">
+							<TR>
+								<TD class="txt" colSpan="2"> </TD>
+							</TR>
+							<TR>
+								<TD class="txt" colSpan="2">
+								<!---->
+								
+								<div id="panRMB">
+	
+                                
+								備註: 
+<table>
+    <tr valign="top">
+        <td><span class="important_content">1.</span></td>
+        <td>
+            <span class="important_content">就輸入的搜尋時段，以下搜尋結果僅包括由2017年7月3日起透過線上權益披露系統提交存檔的通知。為完整起見，你可</span><a class="HdrURL" href="../filing/di/NSSrchCorpList.aspx?sa1=cl&scsd=17/09/2026&sced=16/12/2026&sc=1024&src=MAIN&lang=ZH&g_lang=zh-HK" style="vertical-align: top;"  target="_blank" ><span class="important_link">按此</span></a><span class="important_content">查看由2003年4月1日至2017年10月2日期間透過線上權益披露系統以外方式提交存檔的通知。</span>
+        </td>
+    </tr>
+    <tr valign="top">
+        <td>2.</td>
+        <td>以下報告已包括就人民幣及/或美元計價股份而具報的權益。</td>
+    </tr>
+</table>
+								
+</div>
+								<!-- -->
+								</TD>
+							</TR>
+							<TR>
+								<TD class="txt" colSpan="2"> </TD>
+							</TR>
+
+						</TABLE>
+					</TD>
+				</TR>
+
+				<TR>
+					<TD width="5">&nbsp;</TD>
+					<TD vAlign="top" width="100%" align="middle">
+						<table cellspacing="0" rules="all" border="1" id="grdPaging" style="width:100%;border-collapse:collapse;">
+	<tr class="boldtxtw" valign="top" style="background-color:#999999;">
+		<td>股份代號*</td><td>上市法團的名稱</td><td>報告類別</td>
+	</tr><tr>
+		<td class="tbCell" align="left" valign="top" style="width:15%;">01024<br>(81024)</td><td class="tbCell" align="left" valign="top" style="width:20%;">快手科技 – W</td><td class="tbCell" align="left" valign="top" style="width:60%;"><a href="NSAllSSList.aspx?sa2=as&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">大股東完整名單</a><br><a href="NSConstdSSList.aspx?sa2=cs&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">大股東綜合名單</a><br><a href="NSNoticeSSList.aspx?sa2=ns&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">由大股東所提交的披露權益通知一覽表</a><br><a href="NSAllDirList.aspx?sa2=ad&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">董事完整名單</a><br><a href="NSNotice3AList.aspx?sa2=nd&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">董事所提交的披露權益通知一覽表</a><br><a href="NSAllFormList.aspx?sa2=an&sid=322631&corpn=%e5%bf%ab%e6%89%8b%e7%a7%91%e6%8a%80+%e2%80%93+W&sd=17/09/2026&ed=16/12/2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=1024&src=MAIN&lang=ZH&">所有披露權益通知</a></td>
+	</tr>
+</table>
+						<TABLE cellSpacing="0" cellPadding="2" width="100%" border="0">
+							<TR>
+								<TD class="boldtxt" vAlign="top" bgColor="#cccccc" colSpan="3"><span id="lblPageIndex">頁 <a style="font-size:15px;font-weight:bold" href="/di/NSSrchCorpList.aspx?sa1=cl&amp;scsd=17%2f09%2f2026&amp;sced=16%2f12%2f2026&amp;sc=1024&amp;src=MAIN&amp;lang=ZH&amp;pg=1"><1></a> </span></TD>
+							</TR>
+							<TR>
+								<TD class="boldtxt" vAlign="top" bgColor="#cccccc" colSpan="2"><span id="lblRecRange">顯示第 1 - 1 個紀錄</span></TD>
+								<TD class="boldtxt" vAlign="top" align="right" bgColor="#cccccc"><span id="lblTotalRec">共有 </span><span id="lblRecCount">1</span><span id="lblRecTrail"> 個紀錄</span></TD>
+							</TR>
+							<TR>
+							    <td colspan="2" align="left" class="txt"><span id="lblRMBText">* 括號內所顯示的股份代號為人民幣及/或美元計價股份的交易櫃檯</span></td>
+								<TD colspan="1" align="right" class="txt"><a href="#TOP">返回頁頂</a></TD>
+							</TR>
+						</TABLE>
+						<TABLE id="Table2" cellSpacing="0" cellPadding="0" width="100%" border="0">
+							<TR>								
+								<TD width="100%"><input type="submit" name="cmdNewSearch" value="重新搜尋" id="cmdNewSearch" /></TD>
+							</TR>
+                       <input type="hidden" name="hfIsSearchListedCorp" id="hfIsSearchListedCorp" value="1" />
+						</TABLE>
+					</TD>
+				</TR>
+				<TR>
+					<TD></TD>
+				</TR>
+			</TABLE>
+		</form>
+
+	<!-- PCCW Revamped 20040313 -->
+	
+					</TD>
+				</TR>
+		</TABLE>
+	</div>
+        </main>
+    </div>
+
+    <!-- CMS Control Footer START -->
+    <script type="text/javascript" src="/ncms/script/hkex_foot_c.js"></script>
+    <!-- CMS Control Footer END -->
+    <!-- NEWS Main Scripts START -->
+    <script type="text/javascript" src="/ncms/script/main.js"></script>
+    <!-- NEWS Main Scripts END -->
+	
+	<!-- -->
+
+	<script type="text/javascript" nonce="444a2fa6eb39179f20321998bb84d34b" src="/HDzetMzOcQ2iKe2tiRac/QJ9hh81z9ubu/dBJ3bS14Ag/WQ05/PD5Xcjh9AQ?v=3c492b85-1b86-0ea6-5589-e7a9de3e17cd" defer></script></body>
+</HTML>
+

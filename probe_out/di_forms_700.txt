@@ -1,0 +1,218 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html class="news-hkex">
+	<HEAD>
+		<title>Hong Kong Exchanges and Clearing Limited</title>
+    		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">    
+	        <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    		<link href="/ncms/css/main.css" rel="stylesheet" />
+    		<script type="text/javascript" src="/ncms/script/hkex_app.js"></script>
+    		<script type="text/javascript" src="/ncms/script/hkex_settings.js"></script>
+    		<script type="text/javascript" src="/ncms/script/hkex_widget.js"></script>
+    		<script type="text/javascript" src="/ncms/script/vendor.js"></script>
+		<LINK href="../css/hkex_css.css" type="text/css" rel="stylesheet">
+		<script language="javascript" src="/Js/util.js"></script>
+	<script type="text/javascript">	
+	
+	// JS variables, please set before hkex_pagebanner.js
+	var pageDefaultTitle = "按上市法團搜尋 - 現有上市證券"; 
+	// TO override page title 
+        var pageDefaultBanner = "/ncms/media/HKEXnews/top_banner_bg.png"; // TO override page banner for desktop
+        var pageDefaultTabletBanner = "/ncms/media/HKEXnews/top_banner_bg_tablet.png"; // TO override page banner for tablet
+        // TO override breadcrumb
+	
+	var overrideBreadcrumb = [{
+            title: "披露權益(由2017年7月3日起透過線上權益披露系統提交存檔的通知)",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures/Disclosure-of-Interests/Search-facilities---DI-from-3-July-2017?sc_lang=zh-HK"
+        },
+	{            
+            title: "披露權益",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures/Disclosure-of-Interests?sc_lang=zh-HK"
+        },
+	{            
+            title: "股權披露",
+            url: "https://www2.hkexnews.hk/Shareholding-Disclosures?sc_lang=zh-HK"
+        }]; 
+		
+        var overridePageTools = {};
+        overridePageTools.showlastupdate = 0; // 1 for ture, 0 for false
+        overridePageTools.lastupdate = "This is last updated date";
+        overridePageTools.showprint = 0; // 1 for ture, 0 for false
+        overridePageTools.printfriend = "Print FRIENDLY";        
+	</script>
+        <!-- Clickjacking Fix-->
+    <style id="antiClickjack">
+        body {
+            display: none !important;
+        }
+    </style>    
+    <script type="text/javascript" language="javascript" src="../js/hkex_clickjack.js"></script>
+
+
+	<!-- PCCW Revamped 20040313 -->
+	
+	<!-- -->
+
+	</HEAD>
+	<body>
+	<a name="TOP"></a>
+	
+		
+    <!-- CMS Control Header START -->
+    <script type="text/javascript" src="/ncms/script/hkex_head_c.js"></script>
+    <!-- CMS Control Header END -->
+
+    <!-- CMS Control PageBanner START -->
+    <script type="text/javascript" src="/ncms/script/hkex_pagebanner_c.js"></script>
+    <!-- CMS Control PageBanner END -->
+	
+
+    <div id="skip-to-content"></div>
+
+    <div class="content-container content-container-reset">
+        <main class="di-page-content">
+            <div class="container section-panel">
+
+	<!-- PCCW Revamped 20040313 -->
+	
+		
+
+		<table width="100%" border="0" cellspacing="3" cellpadding="5" bgcolor="#FFFFFF" height="100%">
+		  <tr>
+			<td valign="top">
+	
+	<!-- -->
+
+		
+		<form method="post" action="./NSAllFormList.aspx?sa2=an&amp;sid=6893&amp;corpn=%e9%a8%b0%e8%a8%8a%e6%8e%a7%e8%82%a1%e6%9c%89%e9%99%90%e5%85%ac%e5%8f%b8&amp;sd=17%2f09%2f2026&amp;ed=16%2f12%2f2026&amp;cid=0&amp;sa1=cl&amp;scsd=17%2f09%2f2026&amp;sced=16%2f12%2f2026&amp;sc=700&amp;src=MAIN&amp;lang=ZH&amp;" id="NSAllForm">
+<div class="aspNetHidden">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="t8EJhNZEzXcAks9JT/vJpkNpJqj8rwC2QrvSX0gTjDf/tWQCTdShb7JFN+WO9KX1XiZXPi0FfviCnRKi6ELaJaNAyTSxLGB3E8xToFNVmag=" />
+</div>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="02C88BA4" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="zFyzyEFBJ5BFd9AzultIWT30kJ3zoaizxsydTFsWoKAWMP+p8wC4/Hozjq/cgIJQMJgQqRqEaPmNj0M7DYpqcoa4ex04se2GB7O1T/WoYg12RABKqCzCMUyFGILXXPSP41RnzX+2kBAfGSyIUB/Wgw==" />
+</div>
+			<TABLE id="Table1" cellSpacing="0" cellPadding="0" width="100%" border="0">
+				<TR>
+					<TD class="title" colSpan="3">
+						<span id="lblTitle"><IMG src='images/titleZh.gif'></span></TD>
+				</TR>
+				<TR>
+					<TD><IMG id="IMG1" alt="" src="images/titLine.jpg" align="left"></TD>
+				</TR>
+				<TR>
+					<TD class="section" colSpan="3">
+						<font face="Arial, Helvetica, sans-serif" color="#CC0000"> <b><span id="lblSearch">在指明期間內所有披露權益通知 - 現有上市證券</span></TD>
+				</TR>
+				<TR>
+					<!-- printfriendly -->
+					<!-- <TD class="section" align="right" colSpan="3"><a href="javascript:void(0);" onclick="javascript:window.open('notes/NSAllFormList_C.htm', '')"><IMG alt="" border="0" src="images/explannoteZH.gif"></a>&nbsp;<a href="javascript:void(0);" onclick="javascript:window.print()"><IMG alt="" border="0" src="images/butPrintZH.gif"></a></TD> -->					
+					<TD class="section" align="right" colSpan="3"><a href="javascript:void(0);" onclick="javascript:window.open('notes/NSAllFormList_C.htm', '')"><IMG alt="" border="0" src="images/explannoteZH.gif"></a>&nbsp;<a href="javascript:void(0);" onclick="javascript:window.open((window.location.href).substring(0,(window.location.href).lastIndexOf('.aspx'))+'print'+(window.location.href).substring((window.location.href).lastIndexOf('.aspx')+0,(window.location.href).length))"><IMG alt="" border="0" src="images/butPrintpfZH.gif"></a></TD>
+				</TR>
+				<TR>
+					<td style="width:5px;"></td>
+					<TD vAlign="top" width="100%" colspan="2">
+						<TABLE id="Table2" cellSpacing="0" cellPadding="0" width="100%" border="0">
+							<TR>								
+								<TD class="boldtxt" width="20%">
+									<span id="lblStockCode">股份代號:</span></TD>
+								<TD class="boldtxt" width="80%"><span id="lblSCStockCode">00700</span></TD>
+							</TR>
+							<TR>								
+								<TD class="boldtxt" width="20%">
+									<span id="lblName">上市法團名稱:</span></TD>
+								<TD class="boldtxt" width="80%"><span id="lblSCCorpName">騰訊控股有限公司</span></TD>
+							</TR>
+							<TR>								
+								<TD class="boldtxt" width="20%">
+									<span id="lblDate">日期 (日／月／年): </span></TD>
+								<TD class="boldtxt" width="80%"><span id="lblSCStartDate">17/09/2026</span>
+									-
+									<span id="lblSCEndDate">16/12/2026</span></TD>
+							</TR>
+						</TABLE>
+						<TABLE id="Table4" cellSpacing="0" cellPadding="0" width="100%" border="0">
+							<TR>								
+								<TD width="100%" align="middle">
+									<TABLE id="Table3" width="100%" align="center" cellSpacing="1" cellPadding="1" border="0">
+										<TR>
+											<TD colSpan="9">&nbsp;</TD>
+										</TR>
+										<TR>
+											<TD colSpan="9" class="txt">
+												<span id="lblDesc">如欲觀看披露權益通知之內容, 請於「有關事件的日期」欄按下有關連結。</span></TD>
+										</TR>
+										<TR>
+											<TD colSpan="9" class="txt">
+												<span id="lblNote">＊註解：（Ｌ） - 好倉, （Ｓ） - 淡倉, （Ｐ）- 可供借出的股份 </span></TD>
+										</TR>
+									</TABLE>
+                                                <br />
+									<table cellspacing="0" cellpadding="0" align="Center" rules="all" border="1" id="grdPaging" style="width:100%;border-collapse:collapse;">
+	<tr class="boldtxtw" valign="top" style="background-color:#999999;">
+		<td>表格序號</td><td>大股東/董事/最高行政人員名稱</td><td>作出披露的原因 </td><td>買入／賣出或涉及的股份數目</td><td>每股的平均價</td><td>持有權益的股份數目（請參閱上述＊註解）</td><td>佔已發行的有投票權股份百分比（％）</td><td>有關事件的日期 (日／月／年)</td><td>相關法團股份權益</td><td>債權證權益</td>
+	</tr><tr>
+		<td class="tbCell" align="left" valign="top" style="width:13%;"><a href="NSForm3A.aspx?fn=DA20261022E00485&sa2=an&sid=6893&corpn=%e9%a8%b0%e8%a8%8a%e6%8e%a7%e8%82%a1%e6%9c%89%e9%99%90%e5%85%ac%e5%8f%b8&sd=17%2f09%2f2026&ed=16%2f12%2f2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=700&src=MAIN&lang=ZH&">DA20261022E00485</a></td><td class="tbCell" align="left" valign="top" style="width:15%;">楊紹信</td><td class="tbCell" align="left" valign="top" style="width:6%;"><a href="javascript:openWin('NSStdCode_C.htm?ft=DA#1201', 'ExplanatoryNotes', 600, 400);void(0);">1201</a>(L)<br></td><td class="tbCell" align="right" valign="top" style="width:11%;">5,000(L)<br></td><td class="tbCell" align="right" valign="top" style="width:11%;">HKD 425.2400</td><td class="tbCell" align="right" valign="top" style="width:11%;">58,494(L)<br>0(S)<br></td><td class="tbCell" align="right" valign="top" style="width:6%;">0.00(L)<br>0.00(S)<br></td><td class="tbCell" align="left" valign="top" style="width:8%;"><a href="NSForm3A.aspx?fn=DA20261022E00485&sa2=an&sid=6893&corpn=%e9%a8%b0%e8%a8%8a%e6%8e%a7%e8%82%a1%e6%9c%89%e9%99%90%e5%85%ac%e5%8f%b8&sd=17%2f09%2f2026&ed=16%2f12%2f2026&cid=0&sa1=cl&scsd=17%2f09%2f2026&sced=16%2f12%2f2026&sc=700&src=MAIN&lang=ZH&">16/10/2026</a></td><td class="tbCell" align="left" valign="top" style="width:7%;">&nbsp;</td><td class="tbCell" align="left" valign="top" style="width:7%;">&nbsp;</td>
+	</tr>
+</table>
+									<TABLE cellSpacing="0" cellPadding="0" width="100%" border="0">
+										<TR class="tbCell" bgcolor="#cccccc">
+											<TD align="left" bgcolor="#cccccc" class="boldtxt">
+												<span id="lblPageIndex">頁 <a style="font-size:15px;font-weight:bold" href="/di/NSAllFormList.aspx?sa2=an&amp;sid=6893&amp;corpn=%e9%a8%b0%e8%a8%8a%e6%8e%a7%e8%82%a1%e6%9c%89%e9%99%90%e5%85%ac%e5%8f%b8&amp;sd=17%2f09%2f2026&amp;ed=16%2f12%2f2026&amp;cid=0&amp;sa1=cl&amp;scsd=17%2f09%2f2026&amp;sced=16%2f12%2f2026&amp;sc=700&amp;src=MAIN&amp;lang=ZH&amp;&amp;pg=1"><1></a> </span>&nbsp;</TD>
+											<TD align="right">&nbsp;</TD>
+											<TD width="20">&nbsp;</TD>
+										</TR>
+										<TR class="tbCell" bgColor="#cccccc">
+											<TD align="left" class="boldtxt">
+												<span id="lblRecRange">顯示第 1 - 1 個紀錄</span>&nbsp;</TD>
+											<TD align="right" class="boldtxt"><span id="lblTotalRec">共有 </span><span id="lblRecCount">1</span><span id="lblRecTrail"> 個紀錄</span></TD>
+											<TD width="20">&nbsp;</TD>
+										</TR>
+										<TR>
+											<TD colspan="3" align="right" class="txt"><a href="#TOP">返回頁頂</a></TD>
+										</TR>
+									</TABLE>
+								</TD>
+							</TR>
+							<TR>
+								<TD>&nbsp;</TD>
+							</TR>
+							<TR>								
+								<TD>&nbsp;
+									<input type="submit" name="cmdBack" value="上頁" id="cmdBack" />
+									<input type="submit" name="cmdNewSearch" value="重新搜尋" id="cmdNewSearch" />
+								</TD>
+							</TR>
+						</TABLE>
+					</TD>
+				</TR>
+				<TR>
+					<TD colspan="3"></TD>
+				</TR>
+			</TABLE>
+		</form>
+
+	<!-- PCCW Revamped 20040313 -->
+	
+					</TD>
+				</TR>
+		</TABLE>
+	</div>
+        </main>
+    </div>
+
+    <!-- CMS Control Footer START -->
+    <script type="text/javascript" src="/ncms/script/hkex_foot_c.js"></script>
+    <!-- CMS Control Footer END -->
+    <!-- NEWS Main Scripts START -->
+    <script type="text/javascript" src="/ncms/script/main.js"></script>
+    <!-- NEWS Main Scripts END -->
+	
+	<!-- -->
+
+	<script type="text/javascript" nonce="ef44848cc8949c3e0510e005862addb3" src="/HDzetMzOcQ2iKe2tiRac/QJ9hh81z9ubu/dBJ3bS14Ag/WQ05/PD5Xcjh9AQ?v=6e2f5802-1ae7-4721-ecde-30b846f517cd" defer></script></body>
+</HTML>
+

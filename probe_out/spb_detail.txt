@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html>
+
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no" />
+		
+<meta name="SiteName" content="中华人民共和国国家邮政局"/>
+<meta name="SiteDomain" content="https://www.spb.gov.cn"/>
+<meta name="SiteIDCode" content="bm71000001"/>
+<meta name="ColumnName" content="中国快递发展指数" />
+<meta name="ColumnDescription" content="中国快递发展指数"/>
+<meta name="ColumnKeywords" content="中国快递发展指数"/>
+<meta name="ColumnType" content="中国快递发展指数"/>
+
+<meta name="others" content="页面生成时间 2026-12-14 18:20:05" />
+<title>中国快递发展指数</title>
+		<link rel="stylesheet" type="text/css" href="/gjyzj/xhtml/css/common.css" />
+		<link rel="stylesheet" type="text/css" href="/gjyzj/xhtml/css/common_list.css" />
+		<script src="/gjyzj/xhtml/libs/jquery.min.js"></script>
+	</head>
+
+	<body>
+		<div class="hearder">
+    <div class="top">
+      <div class="container">
+      	<div class="fl wz"><a href="http://www.gov.cn/" style="display:none;">中央政府门户网站</a></div>
+        <div class="fr top1">
+        	<span><a href="/gjyzj/wza/index.htm" class="wza"  target="_parent"> <img src="/gjyzj/xhtml/images/public/wuzhangai.png">无障碍 </a><script src="/gjyzj/xhtml/js/tw_cn.js"></script><a id="simplifiedLink" class="simplified" href="javascript:translatePage(1);">简体</a>  |  
+            <a id="translateLink" class="traditional" href="javascript:translatePage(2);">繁體</a></span>
+          <span class="dl" style="display:none;"><a href="">登录 </a>  |  <a href="">注册</a></span>
+        </div>
+        <div class="clear"></div>
+        <div class="logo">
+            <div class="fl">
+              <a href="/gjyzj/index.shtml">
+                <img src="/gjyzj/xhtml/images/public/logo.png" alt="">
+                </a>
+            </div>
+            <div class="fr search">
+            	<div class="sous">
+                  <form action="" method="get" name="searchForm">
+                    <input type="text" placeholder="请输入关键字" name="temp" size="20">
+<button onclick="checkForm();">搜索<img src="/gjyzj/xhtml/images/public/headersousuo.png" alt=""></button>
+</form>
+                
+                
+            </div>
+            <div class="reci">
+            	
+            	<ul>
+							<li>
+								热词：
+							</li>
+							<li>
+								<a href=""  target="_blank">主题教育 </a>
+							</li>
+							<li>
+								<a href=""  target="_blank">快递业务量 </a>
+							</li>
+							<li>
+								<a href=""  target="_blank">邮政编码</a>
+							</li>
+							<li>
+								<a href=""  target="_blank">快递包装 </a>
+							</li>
+							<li>
+								<a href=""  target="_blank">投诉 </a>
+							</li>
+
+						</ul>
+            </div>
+            </div>
+            <div class="clear"></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <ul class="navul">
+        <li class="home">
+          <a href="/gjyzj/index.shtml" target="_blank">
+          	<img src="/gjyzj/xhtml/images/public/syicon.png"/>
+          	首 页</a>
+        </li>
+        <li>
+          <a href="/gjyzj/c100001/c100002/jgzn.shtml" target="_parent">机构概况</a>
+        </li>
+        <li syle="position: relative;">
+          <a href="/gjyzj/c100009/c100014/xxgk_index.shtml" target="_blank">政务公开</a>
+         
+        </li>
+        <li syle="position: relative;">
+          <a href="/gjyzj/c100015/pubtz.shtml" target="_parent">新闻动态</a>
+         
+        </li>
+        <li><a href="https://zwfw.spb.gov.cn/?type=gb&flag=false" target="_blank">政务服务</a></li>
+        <li syle="position: relative;"><a href="/gjyzj/c100025/pubtz.shtml" target="_parent">互动交流</a>
+        </li>
+        <div class="clear"></div>
+      </ul>
+    </div>
+  </div>
+  <div class="zdname" style="display:none;">gjyzj</div>
+<script>
+function checkForm(){
+	var temp = searchForm.temp.value;
+	if(temp==null || temp==""){
+		alert("请输入搜索条件");
+	}else if(temp.length>50){
+		alert("搜索标题过长不得超过50个字");
+		
+	}else{
+		var url="/search5_gy/html/searchResult.html?column="+encodeURIComponent("全部")+"&searchWord="+encodeURIComponent(temp)+"&columnId=0&siteCode=bm71000001";
+		window.open(url);
+	}
+}
+  $(function(){
+    $('.reci li a').each(function(){
+    	$(this).attr('href','/search5_gy/html/searchResult.html?column='+encodeURIComponent("全部")+'&searchWord='+encodeURIComponent($(this).text())+'&columnId=0&siteCode=bm71000001');
+    })
+		
+  })
+</script>
+		<div class="container">
+			<!--面包屑-->
+			<div class="BreadcrumbNav">
+				<p>
+					当前位置：
+<a href='/gjyzj/index.shtml'  target="_parent">首页</a>&nbsp;>&nbsp;<a href='/gjyzj/c100275/pubtz.shtml'  target="_parent">统计&指数</a>&nbsp;>&nbsp;<span>中国快递发展指数</span>
+
+				</p>
+			</div>
+			<div class="row">
+				<div class="listleft">
+					<h2>
+   					<img src="/gjyzj/xhtml/images/public/list/topleft.png" class="lefttop"/>
+                        统计&指数
+   					<img src="/gjyzj/xhtml/images/public/list/bottomright.png" class="rightbottom"/>
+   				</h2>
+					<ul>
+                        <li class="c100276">
+								<a href="/gjyzj/c100276/common_list.shtml"  target="_parent" title='统计信息' >统计信息</a>
+							</li>
+                        <li class="c100277">
+								<a href="/gjyzj/c100277/common_list.shtml"  target="_parent" title='统计解读' >统计解读</a>
+							</li>
+                        <li class="c100278">
+								<a href="/gjyzj/c100278/common_list.shtml"  target="_parent" title='中国快递发展指数' >中国快递发展指数</a>
+							</li>
+					</ul>
+				</div>
+				<div class="listright">
+					<h2>
+						<span> 
+						 中国快递发展指数
+						</span>
+					</h2>
+					<ul class="listul">
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202612/e29c17910f234b078b11e510c9aa7f7e.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年11月中国快递发展指数报告
+									</p>
+									<span>2026-12-14</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202611/c6d762bbfc90432faaedb279a5d1afba.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年10月中国快递发展指数报告
+									</p>
+									<span>2026-11-17</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202610/756929e7cec348eaa5801868594c922a.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年9月中国快递发展指数报告
+									</p>
+									<span>2026-10-19</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202609/71e5b8f83e444b88892a227bb8593516.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年8月中国快递发展指数报告
+									</p>
+									<span>2026-09-14</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202608/978e510d68d2428cb270e71d0df65ed9.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年7月中国快递发展指数报告
+									</p>
+									<span>2026-08-14</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202607/a73c4189c95346ffaeb4c07dbe69bd6c.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年6月中国快递发展指数报告
+									</p>
+									<span>2026-07-15</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202606/aab9dba6464e47399844ae85557fb130.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年5月中国快递发展指数报告
+									</p>
+									<span>2026-06-15</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202605/53d307e0774e4d06b61add0c481b2398.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年4月中国快递发展指数报告
+									</p>
+									<span>2026-05-18</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202604/178b4a7c7d82446db2939566ea81decd.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年3月中国快递发展指数报告
+									</p>
+									<span>2026-04-16</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+							<li>
+								<a href="/gjyzj/c100015/c100016/202603/08b617e5b9ce438c80b692c25e1fa9bc.shtml" TARGET='_blank'>
+									<img src="/gjyzj/xhtml/images/public/list/yuan.png" />
+									<p>
+										2026年1-2月中国快递发展指数报告
+									</p>
+									<span>2026-03-09</span>
+									<div class="clear"></div>
+								</a>
+							</li>
+
+						<a href="/gjyzj/c100037/c100150/common_listmore.shtml?channelId=49357e62dbcc4693aa91b3685619cb88&code=c100278" class="listmore" target="_blank">查看更多</a>
+					</ul>
+				</div>
+				<div class="clear"></div>
+			</div>
+
+		</div>
+		<!--尾-->
+		<div class="footer">
+    <div class="container">
+        <div class="yqlj">
+          <ul>
+            <li>
+              <span>国务院部门</span>
+              <div class="xgbm gwybm">
+                
+								
+									<a href="http://www.fmprc.gov.cn/web/" target="_blank">
+										
+										外交部
+									</a>
+								
+
+								
+									<a href="http://www.mod.gov.cn/" target="_blank">
+										
+										国防部
+									</a>
+								
+
+								
+									<a href="http://www.ndrc.gov.cn/" target="_blank">
+										
+										国家发展和改革委员会
+									</a>
+								
+
+								
+									<a href="http://www.moe.gov.cn/" target="_blank">
+										
+										教育部
+									</a>
+								
+
+								
+									<a href="http://www.most.gov.cn/" target="_blank">
+										
+										科学技术部
+									</a>
+								
+
+								
+									<a href="http://www.miit.gov.cn/" target="_blank">
+										
+										工业和信息化部
+									</a>
+								
+
+								
+									<a href="http://www.neac.gov.cn" target="_blank">
+										
+										国家民族事务委员会
+									</a>
+								
+
+								
+									<a href="http://www.mps.gov.cn/" target="_blank">
+										
+										公安部
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家安全部
+									</a>
+								
+
+								
+									<a href="http://www.mca.gov.cn/" target="_blank">
+										
+										民政部
+									</a>
+								
+
+								
+									<a href="http://www.moj.gov.cn/" target="_blank">
+										
+										司法部
+									</a>
+								
+
+								
+									<a href="http://www.mof.gov.cn/index.htm" target="_blank">
+										
+										财政部
+									</a>
+								
+
+								
+									<a href="http://www.mohrss.gov.cn/" target="_blank">
+										
+										人力资源和社会保障部
+									</a>
+								
+
+								
+									<a href="http://www.mnr.gov.cn/" target="_blank">
+										
+										自然资源部
+									</a>
+								
+
+								
+									<a href="http://www.mee.gov.cn/" target="_blank">
+										
+										生态环境部
+									</a>
+								
+
+								
+									<a href="http://www.mohurd.gov.cn/" target="_blank">
+										
+										住房和城乡建设部
+									</a>
+								
+
+								
+									<a href="http://www.mot.gov.cn/" target="_blank">
+										
+										交通运输部
+									</a>
+								
+
+								
+									<a href="http://www.mwr.gov.cn/" target="_blank">
+										
+										水利部
+									</a>
+								
+
+								
+									<a href="http://www.moa.gov.cn/" target="_blank">
+										
+										农业农村部
+									</a>
+								
+
+								
+									<a href="http://www.mofcom.gov.cn/" target="_blank">
+										
+										商务部
+									</a>
+								
+
+								
+									<a href="http://www.mct.gov.cn/" target="_blank">
+										
+										文化和旅游部
+									</a>
+								
+
+								
+									<a href="http://www.nhc.gov.cn/" target="_blank">
+										
+										国家卫生健康委员会
+									</a>
+								
+
+								
+									<a href="http://www.mva.gov.cn/" target="_blank">
+										
+										退役军人事务部
+									</a>
+								
+
+								
+									<a href="http://www.mem.gov.cn" target="_blank">
+										
+										应急管理部
+									</a>
+								
+
+								
+									<a href="http://www.pbc.gov.cn/" target="_blank">
+										
+										中国人民银行
+									</a>
+								
+
+								
+									<a href="http://www.audit.gov.cn/" target="_blank">
+										
+										审计署
+									</a>
+								
+
+								
+									<a href="http://www.moe.gov.cn/jyb_sy/China_Language/" target="_blank">
+										
+										国家语言文字工作委员会
+									</a>
+								
+
+								
+									<a href="http://www.cnsa.gov.cn/" target="_blank">
+										
+										国家航天局
+									</a>
+								
+
+								
+									<a href="http://www.caea.gov.cn/" target="_blank">
+										
+										国家原子能机构
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家外国专家局
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家海洋局
+									</a>
+								
+
+								
+									<a href="http://nnsa.mee.gov.cn/" target="_blank">
+										
+										国家核安全局
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家乡村振兴局
+									</a>
+								
+
+								
+									<a href="http://www.sasac.gov.cn/" target="_blank">
+										
+										国务院国有资产监督管理委员会
+									</a>
+								
+
+								
+									<a href="http://www.customs.gov.cn/" target="_blank">
+										
+										海关总署
+									</a>
+								
+
+								
+									<a href="http://www.chinatax.gov.cn/" target="_blank">
+										
+										国家税务总局
+									</a>
+								
+
+								
+									<a href="http://www.samr.gov.cn/" target="_blank">
+										
+										国家市场监督管理总局
+									</a>
+								
+
+								
+									<a href="http://www.cbirc.gov.cn/cn/view/pages/index/index.html" target="_blank">
+										
+										国家金融监督管理总局
+									</a>
+								
+
+								
+									<a href="http://www.csrc.gov.cn/pub/newsite/" target="_blank">
+										
+										中国证券监督管理委员会
+									</a>
+								
+
+								
+									<a href="http://www.nrta.gov.cn/" target="_blank">
+										
+										国家广播电视总局
+									</a>
+								
+
+								
+									<a href="http://www.sport.gov.cn/" target="_blank">
+										
+										国家体育总局
+									</a>
+								
+
+								
+									<a href="http://www.gjxfj.gov.cn/" target="_blank">
+										
+										国家信访局
+									</a>
+								
+
+								
+									<a href="http://www.stats.gov.cn/" target="_blank">
+										
+										国家统计局
+									</a>
+								
+
+								
+									<a href="http://www.cnipa.gov.cn" target="_blank">
+										
+										国家知识产权局
+									</a>
+								
+
+								
+									<a href="http://www.cidca.gov.cn/" target="_blank">
+										
+										国家国际发展合作署
+									</a>
+								
+
+								
+									<a href="http://www.nhsa.gov.cn/" target="_blank">
+										
+										国家医疗保障局
+									</a>
+								
+
+								
+									<a href="http://www.counsellor.gov.cn/" target="_blank">
+										
+										国务院参事室
+									</a>
+								
+
+								
+									<a href="http://www.ggj.gov.cn/" target="_blank">
+										
+										国家机关事务管理局
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家反垄断局
+									</a>
+								
+
+								
+									<a href="http://www.cnca.gov.cn/" target="_blank">
+										
+										国家认证认可监督管理委员会
+									</a>
+								
+
+								
+									<a href="http://www.sac.gov.cn/" target="_blank">
+										
+										国家标准化管理委员会
+									</a>
+								
+
+								
+									<a href="http://www.ncac.gov.cn/" target="_blank">
+										
+										国家新闻出版署（国家版权局）
+									</a>
+								
+
+								
+									<a href="https://www.sara.gov.cn/" target="_blank">
+										
+										国家宗教事务局
+									</a>
+								
+
+								
+									<a href="http://www.gov.cn/guoqing/2018-06/22/content_5300522.htm" target="_blank">
+										
+										国务院研究室
+									</a>
+								
+
+								
+									<a href="http://www.gqb.gov.cn/" target="_blank">
+										
+										国务院侨务办公室
+									</a>
+								
+
+								
+									<a href="http://www.hmo.gov.cn/" target="_blank">
+										
+										国务院港澳事务办公室
+									</a>
+								
+
+								
+									<a href="http://www.gwytb.gov.cn/" target="_blank">
+										
+										国务院台湾事务办公室
+									</a>
+								
+
+								
+									<a href="http://www.cac.gov.cn/" target="_blank">
+										
+										国家互联网信息办公室
+									</a>
+								
+
+								
+									<a href="http://www.scio.gov.cn/index.htm" target="_blank">
+										
+										国务院新闻办公室
+									</a>
+								
+
+								
+									<a href="http://203.192.6.89/xhs/" target="_blank">
+										
+										新华通讯社
+									</a>
+								
+
+								
+									<a href="https://www.cas.cn/" target="_blank">
+										
+										中国科学院
+									</a>
+								
+
+								
+									<a href="http://www.cass.cn/" target="_blank">
+										
+										中国社会科学院
+									</a>
+								
+
+								
+									<a href="http://www.cae.cn/" target="_blank">
+										
+										中国工程院
+									</a>
+								
+
+								
+									<a href="http://www.drc.gov.cn/" target="_blank">
+										
+										国务院发展研究中心
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										中央广播电视总台
+									</a>
+								
+
+								
+									<a href="http://www.cma.gov.cn/" target="_blank">
+										
+										中国气象局
+									</a>
+								
+
+								
+									<a href="http://www.ccps.gov.cn/" target="_blank">
+										
+										国家行政学院
+									</a>
+								
+
+								
+									<a href="http://www.lswz.gov.cn/" target="_blank">
+										
+										国家粮食和物资储备局
+									</a>
+								
+
+								
+									<a href="http://www.nea.gov.cn/" target="_blank">
+										
+										国家能源局
+									</a>
+								
+
+								
+									<a href="javascript:;" target="_blank">
+										
+										国家数据局
+									</a>
+								
+
+								
+									<a href="http://www.sastind.gov.cn/" target="_blank">
+										
+										国家国防科技工业局
+									</a>
+								
+
+								
+									<a href="http://www.tobacco.gov.cn/html/" target="_blank">
+										
+										国家烟草专卖局
+									</a>
+								
+
+								
+									<a href="https://www.nia.gov.cn" target="_blank">
+										
+										国家移民管理局
+									</a>
+								
+
+								
+									<a href="http://www.forestry.gov.cn/" target="_blank">
+										
+										国家林业和草原局
+									</a>
+								
+
+								
+									<a href="https://www.nra.gov.cn/" target="_blank">
+										
+										国家铁路局
+									</a>
+								
+
+								
+									<a href="http://www.caac.gov.cn/index.html" target="_blank">
+										
+										中国民用航空局
+									</a>
+								
+
+								
+									<a href="http://www.spb.gov.cn/" target="_blank">
+										
+										国家邮政局
+									</a>
+								
+
+								
+									<a href="http://www.ncha.gov.cn/" target="_blank">
+										
+										国家文物局
+									</a>
+								
+
+								
+									<a href="http://www.natcm.gov.cn/" target="_blank">
+										
+										国家中医药管理局
+									</a>
+								
+
+								
+									<a href="https://www.ndcpa.gov.cn/" target="_blank">
+										
+										国家疾病预防控制局
+									</a>
+								
+
+								
+									<a href="https://www.chinamine-safety.gov.cn/" target="_blank">
+										
+										国家矿山安全监察局
+									</a>
+								
+
+								
+									<a href="https://www.119.gov.cn/" target="_blank">
+										
+										国家消防救援局
+									</a>
+								
+
+								
+									<a href="http://www.safe.gov.cn/" target="_blank">
+										
+										国家外汇管理局
+									</a>
+								
+
+								
+									<a href="https://www.nmpa.gov.cn/" target="_blank">
+										
+										国家药品监督管理局
+									</a>
+								
+
+              </div>
+            </li>
+            <li>
+              <span>地方子站</span>
+              <div class="xgbm fdzz">
+
+								
+									<a href="http://bj.spb.gov.cn/" target="_blank">
+										
+										北京
+									</a>
+								
+
+								
+									<a href="http://tj.spb.gov.cn/" target="_blank">
+										
+										天津
+									</a>
+								
+
+								
+									<a href="http://he.spb.gov.cn/" target="_blank">
+										
+										河北
+									</a>
+								
+
+								
+									<a href="http://sx.spb.gov.cn/" target="_blank">
+										
+										山西
+									</a>
+								
+
+								
+									<a href="http://nm.spb.gov.cn/" target="_blank">
+										
+										内蒙古
+									</a>
+								
+
+								
+									<a href="http://ln.spb.gov.cn/" target="_blank">
+										
+										辽宁
+									</a>
+								
+
+								
+									<a href="http://jl.spb.gov.cn/" target="_blank">
+										
+										吉林
+									</a>
+								
+
+								
+									<a href="http://hl.spb.gov.cn/" target="_blank">
+										
+										黑龙江
+									</a>
+								
+
+								
+									<a href="http://sh.spb.gov.cn/" target="_blank">
+										
+										上海
+									</a>
+								
+
+								
+									<a href="http://js.spb.gov.cn/" target="_blank">
+										
+										江苏
+									</a>
+								
+
+								
+									<a href="http://zj.spb.gov.cn/" target="_blank">
+										
+										浙江
+									</a>
+								
+
+								
+									<a href="http://ah.spb.gov.cn/" target="_blank">
+										
+										安徽
+									</a>
+								
+
+								
+									<a href="http://fj.spb.gov.cn/" target="_blank">
+										
+										福建
+									</a>
+								
+
+								
+									<a href="http://jx.spb.gov.cn/" target="_blank">
+										
+										江西
+									</a>
+								
+
+								
+									<a href="http://sd.spb.gov.cn/" target="_blank">
+										
+										山东
+									</a>
+								
+
+								
+									<a href="http://ha.spb.gov.cn/" target="_blank">
+										
+										河南
+									</a>
+								
+
+								
+									<a href="http://hb.spb.gov.cn/" target="_blank">
+										
+										湖北
+									</a>
+								
+
+								
+									<a href="http://hn.spb.gov.cn/" target="_blank">
+										
+										湖南
+									</a>
+								
+
+								
+									<a href="http://gd.spb.gov.cn/" target="_blank">
+										
+										广东
+									</a>
+								
+
+								
+									<a href="http://gx.spb.gov.cn/" target="_blank">
+										
+										广西
+									</a>
+								
+
+								
+									<a href="http://hi.spb.gov.cn/" target="_blank">
+										
+										海南
+									</a>
+								
+
+								
+									<a href="http://cq.spb.gov.cn/" target="_blank">
+										
+										重庆
+									</a>
+								
+
+								
+									<a href="http://sc.spb.gov.cn/" target="_blank">
+										
+										四川
+									</a>
+								
+
+								
+									<a href="http://gz.spb.gov.cn/" target="_blank">
+										
+										贵州
+									</a>
+								
+
+								
+									<a href="http://yn.spb.gov.cn/" target="_blank">
+										
+										云南
+									</a>
+								
+
+								
+									<a href="http://xz.spb.gov.cn/" target="_blank">
+										
+										西藏
+									</a>
+								
+
+								
+									<a href="http://sn.spb.gov.cn/" target="_blank">
+										
+										陕西
+									</a>
+								
+
+								
+									<a href="http://gs.spb.gov.cn/" target="_blank">
+										
+										甘肃
+									</a>
+								
+
+								
+									<a href="http://qh.spb.gov.cn/" target="_blank">
+										
+										青海
+									</a>
+								
+
+								
+									<a href="http://nx.spb.gov.cn/" target="_blank">
+										
+										宁夏
+									</a>
+								
+
+								
+									<a href="http://xj.spb.gov.cn/" target="_blank">
+										
+										新疆
+									</a>
+								
+
+              </div>
+            </li>
+            <!--<li>
+              <span>快递协会</span>
+              <div class="xgbm kdxh">
+
+              </div>
+            </li>-->
+            <li>
+              <span>相关链接</span>
+              <div class="xgbm xglj">
+
+								
+									<a href="http://www.gov.cn/" target="_blank">
+										
+										中国政府网
+									</a>
+								
+
+								
+									<a href="http://www.people.com.cn/" target="_blank">
+										
+										人民网
+									</a>
+								
+
+								
+									<a href="http://www.spbdrc.org.cn/" target="_blank">
+										
+										国家邮政局发展研究中心
+									</a>
+								
+
+								
+									<a href="http://www.yzyaqzx.cn/" target="_blank">
+										
+										国家邮政局邮政业安全中心
+									</a>
+								
+
+								
+									<a href="http://www.acpf-cn.org/" target="_blank">
+										
+										中华全国集邮联合会
+									</a>
+								
+
+								
+									<a href="http://www.cea.org.cn/" target="_blank">
+										
+										中国快递协会
+									</a>
+								
+
+              </div>
+            </li>
+            <div class="clear"></div>
+          </ul>
+        </div>
+        <div class="foot1">
+        	<div class="fl footdzjg">
+        		<a href="//bszs.conac.cn/sitename?method=show&id=0895EDCE7EE02F19E053022819AC9458" target="_blank"> <img id="imgConac" vspace="0" hspace="0" border="0" src="http://dcs.conac.cn/image/red.png" data-bd-imgshare-binded="1"></a>
+        	</div>
+          <div class="fl footer2">
+            <p>版权所有：中华人民共和国国家邮政局 主办单位：中华人民共和国国家邮政局</p>
+            <p><a target="_blank" href="http://beian.miit.gov.cn/">京ICP备08008301号-1</a>  政府网站标识码：BM71000001</p>
+            <p>地址: 北京市西城区北礼士路甲8号       <a target="_blank" href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11010202008355"><img src="/gjyzj/xhtml/images/public/gabatb.png" />京公网安备 11010202008355号</a></p>
+          </div>
+          <div class="fr footright">
+          	<ul class="footerul">
+
+          		<li>
+          			<a href="/gjyzj/c100039/202111/941fd9a338e646f387899bde3a02f51f.shtml">
+          				免责声明
+          			</a>
+          			<span>|</span>
+          		</li>
+
+          		<li>
+          			<a href="/gjyzj/c100039/202609/2f779e8d00dc4f59806f50ff7100449e.shtml">
+          				网站使用声明
+          			</a>
+          			<span>|</span>
+          		</li>
+
+          		<li>
+          			<a href="/gjyzj/c100259/wzdt.shtml">
+          				网站地图
+          			</a>
+          			<span>|</span>
+          		</li>
+
+          		<li>
+          			<a href="/gjyzj/c100039/202111/cf052504e52a4ec0843b1a077728b831.shtml">
+          				联系我们
+          			</a>
+          			<span>|</span>
+          		</li>
+
+          		
+          		 
+          	</ul>
+           <script id="_jiucuo_" sitecode="bm71000001" src="https://pucha.kaipuyun.cn/exposure/jiucuo.js"></script> 
+              <div class="clear"></div>
+          </div>
+          <div class="clear"></div>
+        </div>
+    </div>
+</div>
+<div class="sjd">
+    	<p>版权所有：国家邮政局</p>
+	</div>
+<script src="/gjyzj/xhtml/libs/jquery.min.js"></script>
+<script src="/gjyzj/xhtml/js/public.js"></script>
+<script language="JavaScript">var _trackDataType = 'web';var _trackData = _trackData || [];</script>
+<script type="text/javascript" charset="utf-8" id="kpyfx_js_id_10009056" src="//fxsjcj.kaipuyun.cn/count/10009056/10009056.js"></script>
+	</body>
+	<script src="/gjyzj/xhtml/js/public.js"></script>
+
+</html>
