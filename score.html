@@ -311,6 +311,9 @@
       onClick:function(ri){ if(ids){ SEL=ids[ri]; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); } else { FMODE="stock"; FSUB=rows[ri]; drawFactorMap(); } }});
   }
 
+  // PE band 配色：偏贵一侧暗红、偏便宜一侧绿，2σ 深、1σ 浅，均值灰
+  var PB=["#800000","#d9817a","#777","#7fbf9b","#2f7d55"];
+  function PBLG(main){ return [[main,INK],["+2σ",PB[0],1],["+1σ",PB[1],1],["均值",PB[2]],["-1σ",PB[3],1],["-2σ",PB[4],1]]; }
   function card(s,i){
     var c=el("div",{cls:"card",id:"c-"+i});
     var h=el("div",{cls:"card-h"});
@@ -402,10 +405,10 @@
     if(B){
       var sub="当前 "+(B.cur===null?"—":f1(B.cur)+"x")+" · 均值 "+f1(B.mean)+"x · σ "+f1(B.sd)+"x"+(B.z===null?"":" · 偏离 "+(B.z>=0?"+":"")+f1(B.z,1)+"σ")+(B.pctile===null?"":" · 历史分位 "+Math.round(B.pctile)+"%")+" · 自 "+B.start+(B.n_excl?" · "+B.n_excl+" 周 EPS 接近 0 未计入":"");
       c6.appendChild(el("div",{cls:"pebs"},sub));
-      c6.appendChild(legend([["PE",INK],["均值",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
+      c6.appendChild(legend(PBLG("PE")));
       c6.appendChild(el("div",{"data-chart":"peb","data-i":i}));
       c7.appendChild(el("div",{cls:"pebs"},"各线 = "+(TTM?"过去":"未来")+"12个月 EPS × 对应倍数（均值、±1σ、±2σ），单位 "+(B.ccy||"")));
-      c7.appendChild(legend([["收盘",INK],["均值倍数",RED,1],["±1σ",G2,1],["±2σ",G3,1]]));
+      c7.appendChild(legend(PBLG("收盘")));
       c7.appendChild(el("div",{"data-chart":"pxb","data-i":i}));
       c6.appendChild(el("div",{cls:"pebs",style:"margin-top:4px;color:#888"},TTM?"EPS = Yahoo 每季实际 EPS（经调整）滚动 4 个季度；iFinD 没有美股一致预期历史，所以美股用历史 PE，与港股的预期 PE 不可直接比较。":"EPS = 同花顺 iFinD 各月末一致预期，当前财年与下一财年按剩余月份加权；iFinD 多为报表口径，PE 一般比上方 Yahoo 经调整口径高一成左右。"));
     } else {
@@ -445,14 +448,14 @@
       } else if(k==="peb"||k==="pxb"){
         var B=PEB&&PEB.stocks[s.code]; if(!B) return;
         var cst=function(m){ return B.dates.map(function(){ return m; }); };
-        var lv=[[B.mean+2*B.sd,G3,"4,3","+2σ"],[B.mean+B.sd,G2,"4,3","+1σ"],[B.mean,RED,"5,3","均值"],[B.mean-B.sd,G2,"4,3","-1σ"],[B.mean-2*B.sd,G3,"4,3","-2σ"]];
+        var lv=[[B.mean+2*B.sd,PB[0],"6,3","+2σ"],[B.mean+B.sd,PB[1],"3,3","+1σ"],[B.mean,PB[2],"","均值"],[B.mean-B.sd,PB[3],"3,3","-1σ"],[B.mean-2*B.sd,PB[4],"6,3","-2σ"]];
         if(k==="peb"){
-          var ser=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:cst(x[0]),color:x[1],dash:x[2],width:1,label:x[3]}; });
-          ser.push({values:B.pe,color:INK,width:1.5,label:"PE"});
+          var ser=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:cst(x[0]),color:x[1],dash:x[2],width:x[3]==="均值"?1.2:1.3,label:x[3]}; });
+          ser.push({values:B.pe,color:INK,width:1.8,label:"PE"});
           lineChart(box,B.dates,ser,{h:190,unit:"x"});
         } else {
-          var ser2=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:B.eps_ntm.map(function(e){ return e===null||e<=0?null:e*x[0]; }),color:x[1],dash:x[2],width:1,label:x[3]+"("+f1(x[0])+"x)"}; });
-          ser2.push({values:B.price,color:INK,width:1.5,label:"收盘"});
+          var ser2=lv.filter(function(x){return x[0]>0;}).map(function(x){ return {values:B.eps_ntm.map(function(e){ return e===null||e<=0?null:e*x[0]; }),color:x[1],dash:x[2],width:x[3]==="均值"?1.2:1.3,label:x[3]+"("+f1(x[0])+"x)"}; });
+          ser2.push({values:B.price,color:INK,width:1.8,label:"收盘"});
           lineChart(box,B.dates,ser2,{h:190});
         }
       } else if(k==="short"){
