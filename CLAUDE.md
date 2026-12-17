@@ -37,7 +37,8 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/consensus_ifind.py  iFinD 一致预期（港股 *_hks、A 股 *_stock），update.py 调用 → data/consensus_ifind.json
   ├─ scripts/my_model.py      我的模型：从用户自己的 Excel 只抽数字 → data/my_models/<代码>.json（本地 / 对话里跑，不在 Actions 里跑）
   ├─ scripts/pe_band.py       个股拆解的 PE band（iFinD 历史一致预期月末快照 + Yahoo 周线）→ data/pe_band.json
-  └─ scripts/pairs.py         配对与相对价值（只读 pe_band / prices / latest / consensus_ifind，不联网）→ data/pairs.json
+  ├─ scripts/pairs.py         配对与相对价值（只读 pe_band / prices / latest / consensus_ifind，不联网）→ data/pairs.json
+  └─ scripts/short_candidates.py  空头候选（只读 latest / pe_band / hk_short / hk_events / mkt/hk_ann / calendar 等，不联网）→ data/short_candidates.json
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ```
 
@@ -51,7 +52,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 3. 页面与数据
 
-导航顺序（用户指定）：首页、自选股（打分 / 配对与相对价值）、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业 / 互联网）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / 港股卖空 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历 / 公司事件）、Alpha派。
+导航顺序（用户指定）：首页、自选股（打分 / 配对与相对价值 / 空头候选）、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业 / 互联网）、Consensus（预期修正）、资金面（港股通 / CCASS 大户 / 港股卖空 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历 / 公司事件）、Alpha派。
 
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
@@ -70,6 +71,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | calendar.html | calendar.json、earnings_dates.json、macro_events.json | Alpha派业绩日；规则推算解禁、季检等。宏观事件页面端合并：美联储议息（官网）、BEA（GDP / PCE / 贸易，官网 ICS）、统计局年度发布日程（官网，requests 握手失败所以用 curl_cffi；下一年日程 12 月底才公布，公布前按上一年同月推算并标"推算"）、LPR 每月 20 日推算。**BLS 网站拒绝程序访问，CPI / 非农 / PPI 日期手动维护在 config.yaml `macro_calendar.bls`，每年 10 月左右 BLS 公布下一年日程后要补一次** |
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | pairs.html 配对与相对价值 | pairs.json | 2026-12-17 加（用户：多空视角看 A 对 B）。只用已有数据：价格比 = 周线收盘比（PE band 股价近 5 年，没有 PE band 的用日线合成、只有近 2 年），港美混配不换汇；PE 溢价 = 下一年 PE（同 PE band 口径）A÷B−1；EPS 修正差 = pe_band_eps.csv 同一财年月末快照 3 个月修正 A−B（只有港股一手，美股中概只看 Yahoo 当前 30/90 天）；另有 120 日相关、beta、近 3 年周线 AR(1) 回归半衰期、滚动 60 日相关。分位 = 近 5 年周度历史位置。常用配对名单在 config.yaml `pairs`，页面上也能任选两只，链接 `pairs.html#A~B`。只描述位置，不给多空结论，不进打分 |
+| shorts.html 空头候选 | short_candidates.json | 2026-12-17 加（用户同意做空头筛选，和首页象限并列；首页象限右侧有「空头候选」前 5 卡片）。研究看板，**不改综合分，未回测**。五个维度各 0–100（越高越值得研究做空），权重在 config.yaml `short_screen`（预期下修 30 / 估值偏高 20 / 空头加仓 15 / 内部人减持 15 / 股本供给 20）：预期下修 = Yahoo EPS 30 天、广度、90 天修正的截面百分位（覆盖 <5 家不计）；估值偏高 = PE band 5 年 z（无则 PE 相对 5 年均值）+ PE 相对同板块；空头加仓 = 港股淡仓 4 周变化 + 卖空比例 5 日较 60 日，美股空头月变化；内部人减持 = 港交所权益披露里董事 / 大股东（不含机构）90 天净卖出天数 ×15（最多 60）+ 持股比例降 ≥0.2pp 加 30 / ≥0.5pp 加 60，同日同股数一买一卖当关联主体转移剔除，美股无数据不计；股本供给 = 解禁 30 天内 100 / 90 天内 70，披露易近 180 天配售 / 可转债 / 供股 / 权证（14 天内算一次）1 次 60、2 次以上 100。百分位维度缺数据按 50，规则维度无事件为 0。逼空风险（港股淡仓占市值 + 回补天数，美股沽空占流通股）只作提示和象限纵轴；完整借券指标链接 squeeze.html#代码。日均成交额 <3000 万港元标「流动性不足」，不进象限 |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 | internet.html 互联网 | internet.json | 2026-12-16 加。游戏版号：新闻出版署（国产每月一页；进口每年一页、按批准时间归月），缓存 mkt/nppa.json；公司归属按出版 / 运营单位关键词，名单在 config.yaml `internet.game_companies`。iOS 中国游戏畅销榜：苹果 iTunes RSS（只给前 100），每天一份存 mkt/ios_grossing.csv，走势逐日积累。统计局：网上零售（只有累计）、服务零售、快递量与收入、通讯器材零售、移动流量、电信收入、5G 用户、软件业务收入 |
 | events.html 公司事件 | hk_events.json | 2026-12-16 加，只覆盖自选股中的港股。公告：披露易 titleSearchServlet 按股票查（stockId 来自 activestock_sehk_c.json），缓存 mkt/hk_ann.json。回购：解析"翌日披露报表"PDF 的购回报告，缓存 mkt/hk_buyback.csv，每次最多解析 `hk_events.pdf_per_run` 份；美元 / 人民币回购按固定汇率折港元。权益披露：di.hkex.com.hk NSAllFormList，缓存 mkt/hk_di.json；投行、资管等"机构"申报默认隐藏。申报人和公告标题都过 `MASK`（与 CCASS 同一规则） |

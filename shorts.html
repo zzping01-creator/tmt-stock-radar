@@ -61,9 +61,9 @@
   function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function col(v){ var c=Z.heatColor(v,0,50,100); return c?"rgb("+c.join(",")+")":null; }
   function inkOf(v){ return Z.isNum(v)&&v>=78?"#fff":"#222"; }
-  function cell(v,tip){
+  function cell(v,tip,flat){
     var s=el("span",{cls:"dc"+(Z.isNum(v)?"":" na")},Z.isNum(v)?Z.f(v,0):"—");
-    if(Z.isNum(v)){ s.style.background=col(v); s.style.color=inkOf(v); }
+    if(Z.isNum(v)&&!(flat&&v===0)){ s.style.background=col(v); s.style.color=inkOf(v); }
     s.title=tip?tip.replace(/<[^>]+>/g," "):"";
     return s;
   }
@@ -120,7 +120,7 @@
       {key:"score",label:"空头分",fmt:function(r){ var s=cell(r.score); s.style.fontWeight="700"; return s; },sort:function(r){return r.score;}}
     ];
     D.dims.forEach(function(x){
-      cols.push({key:x.key,label:x.name,title:"权重 "+D.weights[x.key]+"%",fmt:function(r){ return cell(r.dims[x.key], "<b>"+esc(r.name)+" · "+esc(x.name)+"</b><br>"+esc(r.why[x.key])); },sort:function(r){return r.dims[x.key];}});
+      cols.push({key:x.key,label:x.name,title:"权重 "+D.weights[x.key]+"%",fmt:function(r){ return cell(r.dims[x.key], "<b>"+esc(r.name)+" · "+esc(x.name)+"</b><br>"+esc(r.why[x.key]), x.key==="insider"||x.key==="supply"); },sort:function(r){return r.dims[x.key];}});
     });
     cols=cols.concat([
       {key:"squeeze",label:"逼空风险",title:"港股：淡仓占市值、回补天数；美股：沽空占流通股。截面百分位，越高越拥挤",fmt:function(r){ return cell(r.squeeze, esc(r.squeeze_txt||"无数据")); },sort:function(r){return r.squeeze;}},
@@ -158,7 +158,7 @@
     var c1=el("div"); c1.appendChild(el("h3",null,"各维度"));
     var dm=el("div",{cls:"dims"});
     D.dims.forEach(function(x){
-      dm.appendChild(el("span",null,x.name)); dm.appendChild(cell(r.dims[x.key]));
+      dm.appendChild(el("span",null,x.name)); dm.appendChild(cell(r.dims[x.key],null,x.key==="insider"||x.key==="supply"));
       var t=el("span",null,r.why[x.key]); t.appendChild(el("span",{cls:"w"},"　权重 "+D.weights[x.key]+"%")); dm.appendChild(t);
     });
     dm.appendChild(el("span",null,"逼空风险")); dm.appendChild(cell(r.squeeze)); dm.appendChild(el("span",null,r.squeeze_txt||"无数据"));
