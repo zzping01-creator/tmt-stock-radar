@@ -51,7 +51,7 @@ def ntm_weights(d, fe):
     nx = d + timedelta(days=1)
     if nx.day != 1:
         nx = d
-    return [(nx.year + 1, 1.0)]
+    return [(cur_fy(nx, fe) + 1, 1.0)]  # 12 月财年 = 当年 +1；非 12 月财年 = 当前财年的下一个（用户 2026-12-17 定）
 
 
 def load_meta(codes):
@@ -231,7 +231,7 @@ def us_band(stocks, start):
             if tpe and float(tpe) > 0 and ttm and ttm > 0:
                 ref = float(p.iloc[-1]) / float(tpe)
                 use_fx = abs(math.log(ref / (ttm * float(fxs.iloc[-1])))) < abs(math.log(ref / ttm))
-        e_w = pd.Series([fy_eps.get(d.year + 1) for d in p.index], index=p.index, dtype="float64")
+        e_w = pd.Series([fy_eps.get(cur_fy(d.date(), fe) + 1) for d in p.index], index=p.index, dtype="float64")
         if use_fx:
             fx_w = fxs.reindex(p.index.union(fxs.index)).ffill().reindex(p.index).bfill()
             e_w, mult = e_w * fx_w, "fx"
