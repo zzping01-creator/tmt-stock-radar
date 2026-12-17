@@ -118,6 +118,15 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/events_hk.py
 
+      # 催化剂与预期差：汇总业绩日历、催化剂、公司事件，加 Yahoo 季度预期 / 历次 EPS 意外 / 期权；不调用 Alpha派、iFinD
+      - name: Build catalysts & expectations
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/catalysts.py
+
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
       - name: Build holdings
         if: steps.mode.outputs.full == '1'

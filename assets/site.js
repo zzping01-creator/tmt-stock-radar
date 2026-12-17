@@ -33,6 +33,7 @@
     {id:"calendar_top", name:"重要事件日历", sub:[
       {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
       {id:"earnings", name:"业绩日历", href:"earnings.html"},
+      {id:"catalyst", name:"催化剂与预期差", href:"catalyst.html"},
       {id:"events", name:"公司事件", href:"events.html"}]},
     {id:"private", name:"Alpha派", href:"private.html"}
   ];

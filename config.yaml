@@ -226,6 +226,11 @@ short_screen:
   min_analysts: 5
   weights: {rev: 30, val: 20, short: 15, insider: 15, supply: 20}   # 预期下修 / 估值偏高 / 空头加仓 / 内部人减持 / 股本供给
 
+# ---------- 6c. 催化剂与预期差（catalyst.html）：没有公开数据源的事件（产品发布、发布会、投资者日等）手动添加 ----------
+# 例：- {code: "0700.HK", date: "2027-03-20", type: "产品发布", title: "某游戏公测", conf: "确定"}
+catalysts:
+  manual: []
+
 # ---------- 7. 半导体景气（ai.html）：台湾上市 / 上柜公司月营收 ----------
 # market：L = 上市（证交所），O = 上柜（柜买中心）。每月 10 日前公布上月营收
 tw_revenue:

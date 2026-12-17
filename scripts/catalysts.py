@@ -172,7 +172,8 @@ def yahoo_one(yc, next_date):
         cur = num(r.get("current"))
         for k, lab in (("rv7", "7daysAgo"), ("rv30", "30daysAgo"), ("rv90", "90daysAgo")):
             old = num(r.get(lab))
-            out["eps_q_" + k] = (cur / old - 1) * 100 if cur is not None and old and old > 0 else None
+            # 正负号变化或基数太小时百分比没有意义，不给
+            out["eps_q_" + k] = (cur / old - 1) * 100 if cur and old and cur > 0 and old > 0 else None
     if revs is not None and not revs.empty and "0q" in revs.index:
         r = revs.loc["0q"]
         out["q_up30"] = num(r.get("upLast30days"))
@@ -202,7 +203,8 @@ def yahoo_one(yc, next_date):
         try:
             exps = list(t.options or [])
             exp = next((x for x in exps if date.fromisoformat(x) >= next_date), None)
-            if exp:
+            # 到期日离业绩日超过 3 周时，跨式里非业绩的波动太多，不算
+            if exp and (date.fromisoformat(exp) - next_date).days <= 21:
                 ch = t.option_chain(exp)
                 spot = None
                 h = safe(lambda: t.history(period="5d"))
@@ -221,7 +223,7 @@ def yahoo_one(yc, next_date):
                     if c and p:
                         out["opt"] = {"exp": exp, "strike": k, "spot": round(spot, 2),
                                       "move": round((c + p) / spot * 100, 1),
-                                      "iv": rnd(((ivc or 0) + (ivp or 0)) / 2 * 100 if ivc and ivp else None, 0),
+                                      "iv": rnd((ivc + ivp) / 2 * 100 if ivc and ivp and ivc > 0.01 and ivp > 0.01 else None, 0),
                                       "days": (date.fromisoformat(exp) - TODAY).days}
         except Exception:  # noqa: BLE001
             pass
@@ -295,7 +297,7 @@ def build(cfg, offline=False):
                 continue
             v = dates[d]
             dd = date.fromisoformat(d)
-            if dd > TODAY:
+            if dd > TODAY or (TODAY - dd).days > 3 * 366:  # Yahoo 偶尔给很多年前的旧记录
                 continue
             q = {"date": d, "period": quarter_of(dd), "est": rnd(v.get("est"), 3), "act": rnd(v.get("act"), 3),
                  "surp": rnd(v.get("surp"), 1)}
@@ -309,7 +311,7 @@ def build(cfg, offline=False):
         surps = [q["surp"] for q in qs8 if q.get("surp") is not None]
         moves = [abs(q["r2"]) for q in qs8 if q.get("r2") is not None]
         rels = [q.get("r2_rel") for q in qs8 if q.get("r2_rel") is not None]
-        last = qs[0] if qs else {}
+        last = qs[0] if qs and (TODAY - date.fromisoformat(qs[0]["date"])).days <= 200 else {}
 
         # 其他事件
         ev = []
@@ -355,7 +357,8 @@ def build(cfg, offline=False):
             "yahoo": yc, "stale": bool(y.get("stale")),
             "next": {k: er.get(k) for k in ("date", "status", "period", "days", "src", "note")} if er else None,
             "eps_q": rnd(y.get("eps_q"), 3), "eps_q_ya": rnd(y.get("eps_q_ya"), 3),
-            "eps_q_g": rnd((y.get("eps_q_g") or 0) * 100, 1) if y.get("eps_q_g") is not None else None,
+            "eps_q_g": rnd(y["eps_q_g"] * 100, 1) if y.get("eps_q_g") is not None and (y.get("eps_q") or 0) > 0
+            and (y.get("eps_q_ya") or 0) > 0 else None,
             "eps_q_n": y.get("eps_q_n"), "eps_q_lo": rnd(y.get("eps_q_lo"), 3), "eps_q_hi": rnd(y.get("eps_q_hi"), 3),
             "rev_q": y.get("rev_q"), "rev_q_g": rnd((y.get("rev_q_g") or 0) * 100, 1) if y.get("rev_q_g") is not None else None,
             "eps_q_rv7": rnd(y.get("eps_q_rv7"), 1), "eps_q_rv30": rnd(y.get("eps_q_rv30"), 1),
