@@ -11,9 +11,32 @@
   <div id="banners"></div>
 
   <section class="sec">
-    <div class="sec-h"><h1>今日要点</h1><span class="sub">每个交易日自动生成</span></div>
-    <p class="lead" id="summary">加载中…</p>
-    <div class="kpis" id="kpis"></div>
+    <div class="sec-h"><h1>今日市场</h1><span class="sub" id="asof"></span><a class="right" href="risk.html">恐慌与风险 →</a></div>
+    <ul class="sumlist" id="summary"><li>加载中…</li></ul>
+    <div class="gates" id="gates"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>三地市场</h2><span class="sub">指数涨跌、成交额与市场宽度；分位 = 在过去一年中的位置；热度 = 成交额、集中度、宽度（A 股含两融）分位的平均</span><a class="right" href="crowding.html">拥挤度 →</a></div>
+    <div class="grid3" id="mkts"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>资金流向</h2><span class="sub">南向、卖空、国家队与两融、中概 ETF</span></div>
+    <div class="grid4" id="flows"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>跨资产与情绪</h2><span class="sub">恐慌温度 = 各自波动、信用、汇率等指标三年分位的平均，越高越恐慌</span><a class="right" href="macro.html">中美宏观 →</a></div>
+    <div class="row">
+      <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px" id="temps"></div>
+      <div style="flex:2 1 560px;min-width:0" id="assets"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>行业轮动</h2><span class="sub">近 20 日涨跌前 5 / 后 5；成交分位 = 行业成交占比在过去一年中的分位，红色 ≥80 表示交易拥挤</span></div>
+    <div class="grid3" id="rot"></div>
   </section>
 
   <section class="row">
@@ -23,39 +46,23 @@
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
       <div class="sec">
+        <div class="sec-h"><h2>自选股概况</h2><a class="right" href="score.html">打分明细 →</a></div>
+        <div class="big" id="wkpi"></div>
+      </div>
+      <div class="sec">
         <div class="sec-h"><h2>信号变化</h2><span class="right">较上一交易日</span></div>
         <div class="li" id="changes"></div>
       </div>
       <div class="sec">
-        <div class="sec-h"><h2>催化剂 · 未来 14 天</h2><a class="right" href="calendar.html">日历 →</a></div>
-        <div class="li" id="cats"></div>
-      </div>
-      <div class="sec">
-      <div class="sec-h"><h2>港股通 · 自选股净买入</h2><a class="right" href="southbound.html">近 5 日 · 亿港元 →</a></div>
-      <div id="sbw"></div>
+        <div class="sec-h"><h2>未来两周</h2><a class="right" href="calendar.html">日历 →</a></div>
+        <div class="evl" id="events"></div>
       </div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="sec-h"><h2>板块热力图</h2><span class="sub">每行一个子行业（按平均涨跌排序），颜色 = 涨跌；点一格看个股</span><span class="right chips" id="hmsw" style="margin:0"></span></div>
+    <div class="sec-h"><h2>自选股板块热力图</h2><span class="sub">每行一个子行业（按平均涨跌排序），颜色 = 涨跌；点一格看个股</span><span class="right chips" id="hmsw" style="margin:0"></span></div>
     <div id="tiles"></div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-h"><h2>自选股打分</h2><span class="sub" id="wts"></span><a class="right" href="score.html">查看全部 →</a></div>
-    <div id="scoretbl"></div>
-  </section>
-
-  <section class="grid2">
-    <div class="sec">
-      <div class="sec-h"><h2>ETF 资金</h2><a class="right" href="etf.html" id="etfunit">近 5 日 →</a></div>
-      <div id="etfbox"></div>
-    </div>
-    <div class="sec">
-      <div class="sec-h"><h2>拥挤度 · 子行业</h2><a class="right" href="crowding.html">成交占比一年分位 →</a></div>
-      <div id="crbox"></div>
-    </div>
   </section>
 </main>
 
@@ -63,9 +70,9 @@
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el;
+  var Z=ZZ, el=Z.el, C=Z.C, isNum=Z.isNum;
   Z.header("home");
-  Z.foot();
+  Z.foot("数据来源：Yahoo Finance、东方财富、港交所、证监会、申万宏源、FRED、国家统计局、同花顺 iFinD 等。模型与统计为机械计算，仅供个人跟踪参考，不构成投资建议或研究评级。");
 
   // ===== 自选股象限 + 板块热力图
   var HMK="chg_1d";
@@ -103,6 +110,131 @@
     drawTiles();
   });
 
+  // ===== 市场总览
+  function pbar(p){ var s=el("span",{cls:"pbar"}); var i=el("i",{cls:p>=80?"hi":(p<=20?"lo":"")}); i.style.width=Math.max(0,Math.min(100,p||0))+"%"; s.appendChild(i); return s; }
+  function pctNote(p){ return isNum(p)?"一年 "+Math.round(p)+" 分位":""; }
+  function chg(v,d,suf){ return el("span",{cls:"c "+Z.cls(v)},Z.sgn(v,d===undefined?1:d,suf===undefined?"%":suf)); }
+  function mrow(box, name, val, pct, note, href){
+    var r=el("div"); r.appendChild(el("span",null,name)); var b=el("b",null,val); r.appendChild(b);
+    if(isNum(pct)) r.appendChild(pbar(pct));
+    var sm=el("small",null,note||""); if(href){ var a=el("a",{href:href}," →"); sm.appendChild(a); } r.appendChild(sm); box.appendChild(r);
+  }
+  function big(box, k, v, unit, color){ var d=el("div"); d.appendChild(el("span",{cls:"k"},k)); var s=el("span",{cls:"v"},v); if(color) s.style.color=color; if(unit) s.appendChild(el("small",null,unit)); d.appendChild(s); box.appendChild(d); }
+  function card(parent, title, href, hrefText){ var c=el("div",{cls:"card"}); var h=el("h3",null,title); if(href) h.appendChild(el("a",{href:href},hrefText||"详情 →")); c.appendChild(h); parent.appendChild(c); return {c:c,h:h}; }
+  function col(v){ return v>0?C.RED:(v<0?C.GREEN:null); }
+  function sumN(a,n){ var s=0; a.slice(-n).forEach(function(x){ if(isNum(x)) s+=x; }); return s; }
+
+  Z.load("data/home_market.json").then(function(d){
+    document.getElementById("asof").textContent="汇总于 "+d.generated_at+" HKT · 各项数据日期见悬停或小字";
+    var S=document.getElementById("summary"); S.innerHTML="";
+    (d.summary||[]).forEach(function(t){ S.appendChild(el("li",null,t)); });
+
+    // 风险闸门
+    var G=document.getElementById("gates"), GC={red:C.RED,yellow:"#c9a227",green:C.GREEN};
+    var gl=el("span",{cls:"note",style:"align-self:center;margin-right:4px"},"风险闸门"); G.appendChild(gl);
+    (d.macro.gates||[]).forEach(function(g){ var x=el("span",{cls:"gate "+g.state}); var i=el("i"); i.style.background=GC[g.state]||C.G3; x.appendChild(i);
+      x.appendChild(document.createTextNode(g.region+" · "+g.name+" "+(isNum(g.v)?g.v+(g.unit||""):"")));
+      x.title=g.why+"（20 日变化 "+Z.sgn(g.c20,2)+"）"; G.appendChild(x); });
+
+    // 三地市场
+    var M=document.getElementById("mkts");
+    d.markets.forEach(function(m){
+      var hs=m.heat, cc=card(M, m.label, "crowding.html", "拥挤度 →");
+      if(isNum(hs)){ var bd=el("span",{cls:"badge"+(hs>=70?" hot":(hs<=30?" cold":""))},"热度 "+hs); cc.h.insertBefore(bd, cc.h.lastChild); }
+      var ix=el("div",{cls:"ix"}); ["指数","点位","1 日","5 日","20 日","年初至今"].forEach(function(h){ ix.appendChild(el("span",{cls:"h"},h)); });
+      m.index.forEach(function(i){ var n=el("span",{cls:"n"},i.name); n.title=i.name+" · "+i.date; ix.appendChild(n); var lv=el("span",{cls:"c"}); lv.appendChild(el("b",null,i.last>=1000?Z.f(i.last,0):Z.f(i.last,2))); lv.title="数据日期 "+i.date; ix.appendChild(lv);
+        [i.r1,i.r5,i.r20,i.ytd].forEach(function(v){ ix.appendChild(chg(v)); }); });
+      cc.c.appendChild(ix);
+      var i0=m.index[0];
+      if(i0 && i0.spark && i0.spark.length>20){ var ch=el("div",{cls:"chart"}); cc.c.appendChild(ch);
+        var v=i0.spark, ma=v.map(function(x,k){ if(k<19) return null; var s=0; for(var j=k-19;j<=k;j++) s+=v[j]; return s/20; });
+        requestAnimationFrame(function(){ Z.chart(ch, i0.spark_d, [{label:i0.name,values:v,color:C.RED},{label:"20 日均线",values:ma,color:C.G3,dash:"3,3"}], {h:100}); }); }
+      var mt=el("div",{cls:"mt"});
+      mrow(mt,"成交额",Z.f(m.turnover.cur,0)+" "+(m.turnover.unit||""),m.turnover.pct,pctNote(m.turnover.pct)+" · 20 日均");
+      if(isNum(m.breadth.cur)) mrow(mt,m.breadth.label==="上涨家数占比"?"上涨家数占比":"站上 50 日线",Z.f(m.breadth.cur,0)+"%",m.breadth.pct,isNum(m.breadth.pct)?pctNote(m.breadth.pct):"历史积累中");
+      if(isNum(m.conc.cur)) mrow(mt,"前 5 行业集中度",Z.f(m.conc.cur,0)+"%",m.conc.pct,pctNote(m.conc.pct));
+      (m.extra||[]).forEach(function(x){ mrow(mt,x.name,(x.unit==="亿元"?Z.f(x.v,0):Z.f(x.v,1))+(x.unit==="%"?"%":(x.unit?" "+x.unit:"")),x.pct,[x.sub,isNum(x.pct)?pctNote(x.pct):""].filter(Boolean).join(" · "),x.link); });
+      cc.c.appendChild(mt);
+    });
+
+    // 资金流向
+    var F=document.getElementById("flows"), fl=d.flows;
+    if(fl.south){ var so=fl.south, c1=card(F,"南向资金（港股通）","southbound.html","港股通 →");
+      var bg=el("div",{cls:"big"}); var L=so.latest||{};
+      big(bg,"净买入 · "+(L.date||"").slice(5),Z.sgn(L.net,1),"亿港元",col(L.net)); big(bg,"近 5 日",Z.sgn(so.sum5,0),"亿",col(so.sum5)); big(bg,"近 20 日",Z.sgn(so.sum20,0),"亿",col(so.sum20)); big(bg,"近 60 日",Z.sgn(so.sum60,0),"亿",col(so.sum60));
+      c1.c.appendChild(bg);
+      if(Math.abs(so.streak||0)>=2) c1.c.appendChild(el("div",{cls:"note"},"连续 "+Math.abs(so.streak)+" 个交易日净"+(so.streak>0?"流入":"流出")));
+      var ch1=el("div",{cls:"chart"}); c1.c.appendChild(ch1);
+      requestAnimationFrame(function(){ Z.chart(ch1, so.dates, [{label:"净买入",values:so.net,color:C.RED,type:"bar"}], {h:110,unit:"yi"}); });
+      if(so.top && so.top.buy.length){ var tw=el("div",{cls:"two"}); tw.appendChild(el("div",{cls:"hd"},"近 5 日净买入最多 · 亿港元")); tw.appendChild(el("div",{cls:"hd"},"近 5 日净卖出最多"));
+        for(var k=0;k<5;k++){ [so.top.buy[k],so.top.sell[k]].forEach(function(x){ var r=el("div",{cls:"r"+(x&&x.w?" w":"")}); if(x){ r.appendChild(el("span",{title:x.w?"自选股":""},x.name)); r.appendChild(el("span",{cls:"num "+Z.cls(x.net)},Z.sgn(x.net,1))); } tw.appendChild(r); }); }
+        c1.c.appendChild(tw); c1.c.appendChild(el("div",{cls:"note"},"全部港股通标的；加粗 = 自选股")); }
+    }
+    if(fl.short){ var sh=fl.short, c2=card(F,"港股卖空","hkshort.html","港股卖空 →");
+      var bg2=el("div",{cls:"big"}); big(bg2,"全市场卖空比例 · "+(sh.date||"").slice(5),Z.f(sh.ratio,1),"%"); big(bg2,"5 日均",Z.f(sh.ma5,1),"%"); big(bg2,"20 日均",Z.f(sh.ma20,1),"%");
+      if(isNum(sh.pct)) big(bg2,"近 "+sh.days+" 日分位",Z.f(sh.pct,0),"");
+      c2.c.appendChild(bg2);
+      var ch2=el("div",{cls:"chart"}); c2.c.appendChild(ch2);
+      requestAnimationFrame(function(){ Z.chart(ch2, sh.dates, [{label:"卖空比例",values:sh.vals,color:C.INK}], {h:110,unit:"%"}); });
+      var nt="卖空额 ÷ 主板成交额（不含 ETP）。";
+      if(sh.sfc && isNum(+sh.sfc.chg4)) nt+="证监会淡仓合计 "+Z.f(+sh.sfc.hkd,0)+" 亿港元，4 周 "+Z.sgn(+sh.sfc.chg4,0)+" 亿（截至 "+sh.sfc.date+"）。";
+      c2.c.appendChild(el("div",{cls:"note"},nt));
+    }
+    if(fl.margin||fl.national){ var c3=card(F,"A 股资金","margin.html","融资融券 →"); var bg3=el("div",{cls:"big"});
+      if(fl.national){ var na=fl.national; big(bg3,"宽基 ETF 净申购 · "+(na.date||"").slice(5),Z.sgn(na.today,0),"亿元",col(na.today)); big(bg3,"近 5 日",Z.sgn(na.sum5,0),"亿",col(na.sum5)); big(bg3,"近 20 日",Z.sgn(na.sum20,0),"亿",col(na.sum20)); }
+      c3.c.appendChild(bg3);
+      if(fl.margin){ var mg=fl.margin, bg4=el("div",{cls:"big"}); big(bg4,"两融余额 · "+(mg.date||"").slice(5),Z.f(mg.total,0),"亿元"); big(bg4,"1 日",Z.sgn(mg.net1,0),"亿",col(mg.net1)); big(bg4,"5 日",Z.sgn(mg.net5,0),"亿",col(mg.net5)); big(bg4,"20 日",Z.sgn(mg.net20,0),"亿",col(mg.net20)); c3.c.appendChild(bg4);
+        var ch3=el("div",{cls:"chart"}); c3.c.appendChild(ch3);
+        requestAnimationFrame(function(){ Z.chart(ch3, mg.dates, [{label:"两融余额日变化",values:mg.net,color:C.RED,type:"bar"}], {h:90,unit:"yi"}); }); }
+      c3.c.appendChild(el("div",{cls:"note"},"宽基 ETF 指沪深 300、上证 50、中证 500/1000、科创 50、创业板等（国家队主要通道）；柱图为两融余额每日变化（亿元）。"+(fl.xborder?" A 股上市的港股 ETF（恒生科技、互联网等）近 5 日净申购 "+Z.sgn(fl.xborder.sum5,1)+" 亿元、20 日 "+Z.sgn(fl.xborder.sum20,1)+" 亿元。":"")));
+    }
+    if(fl.etf_hk||fl.etf_us){ var c4=card(F,"中概 / 港股 ETF 申赎","etf.html","ETF 资金 →");
+      var items=[]; if(fl.etf_hk){ fl.etf_hk.rows.forEach(function(x){ items.push({name:x.name,value:x.v}); }); }
+      if(fl.etf_us){ if(items.length) items.push({sep:true}); fl.etf_us.rows.forEach(function(x){ items.push({name:x.name,value:x.v}); }); }
+      var bx=el("div"); c4.c.appendChild(bx); Z.bars(bx, items, function(v){ return Z.sgn(v,2); });
+      var b=(fl.etf_hk||fl.etf_us).basis; c4.c.appendChild(el("div",{cls:"note"},"近 "+b+"（份额变化 × 价格）；上方港股 ETF 亿港元，下方美股 ETF 亿美元。"+(b==="1 日"?"5 日数据还在积累。":"")));
+    }
+
+    // 恐慌温度
+    var T=document.getElementById("temps");
+    Object.keys(d.macro.temps||{}).forEach(function(reg){ var t=d.macro.temps[reg], cc=card(T, reg+"恐慌温度", "risk.html", "→");
+      var bg=el("div",{cls:"big"}); big(bg,t.level,String(t.v),"/ 100",t.v>=70?C.RED:(t.v<=30?C.GREEN:null)); big(bg,"5 日",Z.sgn(t.chg5,0),""); big(bg,"20 日",Z.sgn(t.chg20,0),""); cc.c.appendChild(bg);
+      if(t.spark && t.spark.length>5){ var ch=el("div",{cls:"chart"}); cc.c.appendChild(ch); requestAnimationFrame(function(){ Z.chart(ch, t.spark_d, [{label:"恐慌温度",values:t.spark,color:C.RED}], {h:70,unit:"score",refs:[30,70]}); }); }
+    });
+    // 跨资产表
+    Z.table(document.getElementById("assets"), [
+      {key:"name",label:"资产",left:true,fmt:function(r){ var s=el("span",null,r.name); s.title="数据日期 "+r.date; return s; }},
+      {key:"v",label:"最新",fmt:function(r){ var v=r.v; if(!isNum(v)) return "—"; return (r.lvl==="%"?Z.f(v,2)+"%":(Math.abs(v)>=1000?Z.f(v,0):(Math.abs(v)>=20?Z.f(v,2):Z.f(v,3)))); }},
+      {key:"c1",label:"1 日",fmt:function(r){ return chg(r.c1,r.u==="bp"?0:1,r.u==="bp"?"bp":"%"); }},
+      {key:"c5",label:"5 日",fmt:function(r){ return isNum(r.c5)?chg(r.c5,1):"—"; }},
+      {key:"c20",label:"20 日",fmt:function(r){ return chg(r.c20,r.u==="bp"?0:1,r.u==="bp"?"bp":"%"); }},
+      {key:"ytd",label:"年初至今",fmt:function(r){ return isNum(r.ytd)?chg(r.ytd,1):"—"; }},
+      {key:"sp",label:"近 60 日",fmt:function(r){ if(!r.spark||r.spark.length<5) return ""; var v=r.spark, b=v[0]; return Z.spark(v.map(function(x,i){ return i?((x/v[i-1]-1)*100):0; }),{w:110,h:20}); }}
+    ], d.macro.assets, {limit:0});
+    document.getElementById("assets").appendChild(el("div",{cls:"note",style:"margin-top:4px"},"利率变化单位为 bp；迷你图为每日涨跌（红涨绿跌）。人民币数值上升 = 人民币贬值。"));
+
+    // 行业轮动
+    var R=document.getElementById("rot");
+    d.markets.forEach(function(m){ var cc=card(R, m.label+(m.key==="A"?" · 申万一级":(m.key==="HK"?" · 港股通全体行业":" · 标普 500 GICS")), "crowding.html", "→");
+      var g=el("div",{cls:"rot"}); g.appendChild(el("span",{cls:"h"},"行业")); g.appendChild(el("span",{cls:"h c"},"20 日")); g.appendChild(el("span",{cls:"h c"},"成交分位"));
+      function row(x){ g.appendChild(el("span",{title:"成交占比 "+x.share+"%"},x.name)); g.appendChild(chg(x.ret20)); var p=el("span",{cls:"c num"},isNum(x.pct)?String(x.pct):"—"); if(x.pct>=80){ p.style.color=C.RED; p.style.fontWeight="700"; } g.appendChild(p); }
+      m.rot.top.forEach(row); if(m.rot.bottom.length){ g.appendChild(el("div",{cls:"sp"})); m.rot.bottom.forEach(row); }
+      cc.c.appendChild(g);
+      if(m.hot && m.hot.length) cc.c.appendChild(el("div",{cls:"note"},"成交占比最高位："+m.hot.map(function(x){ return x.name+" "+x.pct+" 分位（20 日 "+Z.sgn(x.ret20,1)+"%）"; }).join("；")));
+    });
+
+    // 未来两周
+    var E=document.getElementById("events");
+    if(!(d.events||[]).length) E.appendChild(el("div",{cls:"note"},"未来两周暂无已知事件"));
+    (d.events||[]).forEach(function(e){ var r=el("div"); var days=Math.round((new Date(e.date)-new Date(d.today))/864e5);
+      r.appendChild(el("span",{cls:"num",style:"font-weight:600;color:"+(days<=3?C.RED:C.INK)},e.date.slice(5)));
+      r.appendChild(el("span",{cls:"tag "+(e.kind==="宏观"?"blk":(e.kind==="业绩"?"fill":""))},e.kind==="宏观"?(e.region==="美国"?"美国":"中国"):e.kind));
+      var t=el("span",null,e.title); if(e.time) t.title=e.time; r.appendChild(t);
+      r.appendChild(el("span",{cls:"note"},e.conf&&e.conf!=="确定"?e.conf:(e.time||"")));
+      E.appendChild(r); });
+  }).catch(function(e){ document.getElementById("summary").innerHTML=""; document.getElementById("summary").appendChild(el("li",null,"市场总览加载失败："+e.message)); });
+
+  // ===== 自选股概况 + 信号变化（home.json）
   Z.load("data/home.json").then(function(d){
     Z.setMeta({as_of:d.as_of, updated:d.updated_at});
     var b=document.getElementById("banners");
@@ -111,90 +243,19 @@
       var det=el("details",{cls:"warn"}); det.appendChild(el("summary",{style:"cursor:pointer"},"数据提示 "+d.warnings.length+" 条（点开查看）"));
       d.warnings.forEach(function(w){ det.appendChild(el("div",{style:"padding-top:4px"},w)); }); b.appendChild(det);
     }
-
-    document.getElementById("summary").textContent=d.summary;
-    if(d.weights) document.getElementById("wts").textContent="预期 "+Math.round(d.weights.fundamental*100)+" · 市场确认 "+Math.round(d.weights.technical*100)+" · 资金面 "+Math.round(d.weights.flow*100)+" · 拥挤度 −10 / +5";
-
-    // KPI
-    var k=d.kpi, K=document.getElementById("kpis");
-    function kpi(label, vnode, sub){ var x=el("div",{cls:"kpi"}); x.appendChild(el("span",{cls:"k"},label)); x.appendChild(vnode); x.appendChild(el("span",{cls:"s"},sub)); K.appendChild(x); }
-    function v(main, small, color){ var s=el("span",{cls:"v"},main); if(color) s.style.color=color; if(small){ s.appendChild(el("small",null," "+small)); } return s; }
-    kpi("自选股信号分布", v(String(k.counts["积极"]), "/ "+k.counts["中性"]+" / "+k.counts["谨慎"]), "积极 / 中性 / 谨慎 · 共 "+k.total+" 只");
-    kpi("信号变化", v("+"+k.changes.pos, "/ −"+k.changes.cau, k.changes.pos?"#800000":null), "新进积极 / 转为谨慎（共 "+k.changes.all+" 只变动）");
-    if(k.southbound){ var sb=k.southbound; kpi("南向今日净买入", v(Z.sgn(sb.net,1), sb.unit, sb.net>=0?"#800000":"#111"), sb.date+" · "+(Math.abs(sb.streak)>=2?("连续 "+Math.abs(sb.streak)+" 日净"+(sb.streak>0?"流入":"流出")):("近 5 日 "+Z.sgn(sb.sum5,1)+" "+sb.unit))); }
-    else kpi("南向今日净买入", v("—"), "数据暂未获取");
-    if(k.revisions){ kpi("EPS 预期 30 天修正", v(String(k.revisions.up), "上修 / "+k.revisions.down+" 下修"), "下一财年 · 共 "+k.revisions.n+" 只"); }
-    if(k.catalysts7){ var c=k.catalysts7, bits=[]; for(var t in c.counts){ if(c.counts[t]) bits.push(c.types[t]+" "+c.counts[t]); } kpi("7 日内催化剂", v(String(c.n), "项"), bits.join(" · ")||"无"); }
-    var vf=d.verify;
-    if(vf && vf.combo20){ var ic=vf.combo20.mean; kpi("新打分 20 日 IC", v(Z.sgn(ic,3), null, ic>0?"#800000":"#111"), "历史回测 · t="+vf.combo20.t+" · 实盘积累 "+((vf.live&&vf.live.days)||0)+" 天"); }
-    else kpi("打分有效性（20 日 IC）", v("—", null, "#999"), "数据积累中 · "+k.ic_days+" / 60 天");
-
-    // 打分表
-    var rows=(d.top||[]).slice(); if(d.n_mid) rows.push({mid:d.n_mid}); rows=rows.concat(d.bottom||[]);
-    var t=el("table",{cls:"t"}), th=el("tr");
-    [["#","l"],["股票","l"],["综合分","l"],["信号",""],["较昨日",""],["预期",""],["市场",""],["资金",""],["主要依据","l"]].forEach(function(h){ th.appendChild(el("th",{cls:h[1]},h[0])); });
-    var thead=el("thead"); thead.appendChild(th); t.appendChild(thead); var tb=el("tbody");
-    rows.forEach(function(r){
-      var tr=el("tr");
-      if(r.mid){ var td=el("td",{cls:"l",colspan:"9"},"… 另 "+r.mid+" 只"); td.style.color="#999"; tr.appendChild(td); tb.appendChild(tr); return; }
-      tr.appendChild(el("td",{cls:"l num"},String(r.rank)));
-      var n=el("td",{cls:"l"}); n.appendChild(el("b",null,r.name)); n.appendChild(el("span",{cls:"code"},r.code)); tr.appendChild(n);
-      var sc=el("td",{cls:"l num"}); sc.appendChild(el("b",null,Z.f(r.score))); var bar=el("span",{cls:"bar"}); var i=el("i",{cls:r.signal==="谨慎"?"k":""}); i.style.width=(r.score||0)+"%"; bar.appendChild(i); sc.appendChild(bar); tr.appendChild(sc);
-      var sg=el("td"); sg.appendChild(el("span",{cls:"sig "+Z.sigCls(r.signal)},r.signal)); tr.appendChild(sg);
-      tr.appendChild(el("td",{cls:"num "+Z.cls(r.delta)},Z.sgn(r.delta)));
-      [r.f,r.t,r.fl].forEach(function(x){ tr.appendChild(el("td",{cls:"num"},Z.isNum(x)?Math.round(x):"—")); });
-      tr.appendChild(el("td",{cls:"wrap"},r.reason||""));
-      tb.appendChild(tr);
-    });
-    t.appendChild(tb); var w=el("div",{cls:"tw"}); w.appendChild(t); document.getElementById("scoretbl").appendChild(w);
-
-    // 信号变化
-    var C=document.getElementById("changes");
-    if(!(d.changes||[]).length) C.appendChild(el("div",{cls:"note"},"与上一交易日相比没有信号变化（或历史不足 2 天）"));
+    var k=d.kpi, W=document.getElementById("wkpi");
+    big(W,"积极 / 中性 / 谨慎",k.counts["积极"]+" / "+k.counts["中性"]+" / "+k.counts["谨慎"],"共 "+k.total+" 只");
+    if(k.revisions) big(W,"EPS 30 天上修 / 下修",k.revisions.up+" / "+k.revisions.down,"");
+    if(k.changes) big(W,"信号变化","+"+k.changes.pos+" / −"+k.changes.cau,"");
+    var top=(d.top||[]).slice(0,3).map(function(r){return r.name;}), bot=(d.bottom||[]).slice(-3).map(function(r){return r.name;});
+    if(top.length) W.appendChild(el("div",{cls:"note",style:"flex-basis:100%"},"综合分前 3："+top.join("、")+"；后 3："+bot.join("、")));
+    var C2=document.getElementById("changes");
+    if(!(d.changes||[]).length) C2.appendChild(el("div",{cls:"note"},"与上一交易日相比没有信号变化（或历史不足 2 天）"));
     (d.changes||[]).forEach(function(x){
       var row=el("div"); var tg=el("span",{cls:"tag "+(x.new==="积极"?"fill":(x.new==="谨慎"?"blk":""))},(x.new==="积极"?"新进":"转为")+x.new); row.appendChild(tg);
-      var s=el("span"); s.appendChild(el("b",null,x.name)); s.appendChild(document.createTextNode(" "+x.from+" → "+x.to)); s.appendChild(el("div",{cls:"note"},x.reason||"")); row.appendChild(s); C.appendChild(row);
+      var s=el("span"); s.appendChild(el("b",null,x.name)); s.appendChild(document.createTextNode(" "+x.from+" → "+x.to)); s.appendChild(el("div",{cls:"note"},x.reason||"")); row.appendChild(s); C2.appendChild(row);
     });
-
-    // 催化剂
-    var CT=document.getElementById("cats");
-    if(!(d.catalysts||[]).length) CT.appendChild(el("div",{cls:"note"},"未来 14 天暂无已知事件"));
-    (d.catalysts||[]).forEach(function(e){
-      var row=el("div"); var dt=el("span",{cls:"num",style:"width:46px;flex:none;font-weight:600;color:"+(e.days<=7?"#800000":"#111")},e.date.slice(5)); row.appendChild(dt);
-      row.appendChild(el("span",{style:"flex:1"},e.title));
-      var tg=el("span",{cls:"tag "+(e.type==="lockup"?"blk":(e.type==="index"||e.type==="connect"?"red":""))},({earnings:"业绩",lockup:"解禁",index:"指数",connect:"港股通",dividend:"除息"})[e.type]||"其他"); row.appendChild(tg);
-      CT.appendChild(row);
-    });
-
-    // 港股通自选股
-    var sbw=(d.sb_watch||[]).filter(function(x){return Z.isNum(x.flow5);});
-    var box=document.getElementById("sbw");
-    if(!sbw.length){ box.appendChild(el("div",{cls:"placeholder"},"港股通持股数据积累中")); }
-    else {
-      var pos=sbw.filter(function(x){return x.flow5>0;}).slice(0,5), neg=sbw.filter(function(x){return x.flow5<0;}).sort(function(a,b){return a.flow5-b.flow5;}).slice(0,3);
-      var items=pos.map(function(x){return {name:x.name,value:x.flow5};}); if(neg.length){ if(items.length) items.push({sep:true}); neg.forEach(function(x){ items.push({name:x.name,value:x.flow5}); }); }
-      if(items.length) Z.bars(box, items, function(v){ return Z.sgn(v,1); });
-      else box.appendChild(el("div",{cls:"placeholder"},"近 5 日自选股港股通持股没有明显变化"));
-    }
-    // ETF
-    var eb=document.getElementById("etfbox");
-    var fk="flow5"; var er=(d.etf||[]).filter(function(x){return Z.isNum(x.flow5);});
-    if(!er.length){ fk="flow1"; er=(d.etf||[]).filter(function(x){return Z.isNum(x.flow1);}); document.getElementById("etfunit").textContent="近 1 日（5 日数据积累中）→"; }
-    if(er.length){
-      var hk=er.filter(function(x){return x.market==="港股";}), us=er.filter(function(x){return x.market==="美股";});
-      var items=[]; hk.forEach(function(x){ items.push({name:x.name,value:x[fk]}); }); if(hk.length&&us.length) items.push({sep:true}); us.forEach(function(x){ items.push({name:x.name,value:x[fk]}); });
-      Z.bars(eb, items, function(v){return Z.sgn(v,2);});
-      eb.appendChild(el("div",{cls:"note",style:"margin-top:4px"},"港股单位亿港元，美股单位亿美元"));
-    } else if((d.etf||[]).length){
-      eb.appendChild(el("div",{cls:"placeholder"},"份额历史积累中，满 2 个交易日后显示申赎"));
-    } else eb.appendChild(el("div",{cls:"placeholder"},"ETF 数据暂未获取"));
-    // 拥挤度
-    var cb=document.getElementById("crbox");
-    if(d.crowding && d.crowding.subs.length){
-      Z.bars(cb, d.crowding.subs.slice(0,7).map(function(x){return {name:x.sub,value:x.pctile};}), function(v){return Z.isNum(v)?String(v):"—";});
-      cb.appendChild(el("div",{cls:"note",style:"margin-top:4px"},"自选股池合计 20 日日均成交 "+Z.f(d.crowding.universe.turn20,0)+" 亿港元，处于一年 "+d.crowding.universe.pctile+" 分位"));
-    } else cb.appendChild(el("div",{cls:"placeholder"},"拥挤度数据暂未生成"));
-  }).catch(function(e){ document.getElementById("summary").textContent="数据加载失败："+e.message; });
+  });
 })();
 </script>
 </body>

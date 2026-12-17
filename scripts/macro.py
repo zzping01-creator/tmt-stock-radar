@@ -942,6 +942,8 @@ def build_macro(cfg):
         if s is None:
             continue
         hi = s.iloc[-252:].max()
+        if dg == 0 and abs(s.iloc[-1]) < 100:
+            dg = 3  # 恒生科技 / 沪深 300 取不到指数时用 ETF 代替，价格只有几元，取整会变成 3、4
         ytd = s[s.index < pd.Timestamp(s.index[-1].year, 1, 1)]
         assets.append({"code": t, "name": name, "v": rd(s.iloc[-1], dg), "date": s.index[-1].strftime("%Y-%m-%d"),
                        "c1": rd(chg(s, 1, "pct"), 2), "c5": rd(chg(s, 5, "pct"), 2), "c20": rd(chg(s, 20, "pct"), 2),
