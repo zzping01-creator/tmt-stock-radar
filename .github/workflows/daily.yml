@@ -144,6 +144,12 @@ jobs:
         continue-on-error: true
         run: python scripts/pairs.py
 
+      # 空头候选：只读上面各步生成的 data/*.json，不联网
+      - name: Build short candidates
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        run: python scripts/short_candidates.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'

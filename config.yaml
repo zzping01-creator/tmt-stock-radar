@@ -220,6 +220,12 @@ hk_events:
   backfill_days: 180
   pdf_per_run: 200
 
+# ---------- 6b. 空头候选（shorts.html，2026-12-17 加）：研究看板用，不影响综合分 ----------
+# 五个维度各 0–100（越高越值得研究做空），按下面权重加权；min_analysts：覆盖券商少于这个数，预期下修不计
+short_screen:
+  min_analysts: 5
+  weights: {rev: 30, val: 20, short: 15, insider: 15, supply: 20}   # 预期下修 / 估值偏高 / 空头加仓 / 内部人减持 / 股本供给
+
 # ---------- 7. 半导体景气（ai.html）：台湾上市 / 上柜公司月营收 ----------
 # market：L = 上市（证交所），O = 上柜（柜买中心）。每月 10 日前公布上月营收
 tw_revenue:

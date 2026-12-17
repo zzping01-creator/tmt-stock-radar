@@ -54,6 +54,10 @@
         <div class="li" id="changes"></div>
       </div>
       <div class="sec">
+        <div class="sec-h"><h2>空头候选</h2><a class="right" href="shorts.html">明细 →</a></div>
+        <div class="li" id="shortc"></div>
+      </div>
+      <div class="sec">
         <div class="sec-h"><h2>未来两周</h2><a class="right" href="calendar.html">日历 →</a></div>
         <div class="evl" id="events"></div>
       </div>
@@ -109,6 +113,20 @@
     }
     drawTiles();
   });
+
+  // ===== 空头候选前 5（2026-12-17 加，和象限并列；不含流动性不足的）
+  Z.load("data/short_candidates.json").then(function(d){
+    var B=document.getElementById("shortc"); B.innerHTML="";
+    (d.rows||[]).filter(function(r){ return (r.tags||[]).indexOf("流动性不足")<0; }).slice(0,5).forEach(function(r){
+      var dims=(d.dims||[]).filter(function(x){ return Z.isNum(r.dims[x.key])&&r.dims[x.key]>=70; }).map(function(x){ return x.name; });
+      var row=el("div"); var a=el("a",{href:"shorts.html#"+encodeURIComponent(r.code)},r.name); a.style.fontWeight="700"; row.appendChild(a);
+      row.appendChild(el("span",{cls:"num",style:"margin-left:6px;color:"+C.RED},Z.f(r.score,0)));
+      var nt=dims.join("、")+((r.tags||[]).indexOf("逼空风险")>=0?" · 逼空风险":"");
+      if(nt) row.appendChild(el("small",{cls:"note",style:"margin-left:6px"},nt));
+      B.appendChild(row);
+    });
+    if(!B.children.length) B.appendChild(el("div",{cls:"note"},"暂无数据"));
+  }).catch(function(){ var B=document.getElementById("shortc"); if(B) B.appendChild(el("div",{cls:"note"},"暂无数据（下次运行后生成）")); });
 
   // ===== 市场总览
   function pbar(p){ var s=el("span",{cls:"pbar"}); var i=el("i",{cls:p>=80?"hi":(p<=20?"lo":"")}); i.style.width=Math.max(0,Math.min(100,p||0))+"%"; s.appendChild(i); return s; }
