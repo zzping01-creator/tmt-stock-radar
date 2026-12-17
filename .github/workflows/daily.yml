@@ -100,6 +100,15 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/shortmargin.py
 
+      # 空头拥挤与逼空风险：汇总淡仓、卖空、FINRA 美股空头头寸（免费公开数据）→ squeeze.json
+      - name: Build short squeeze monitor
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/squeeze.py
+
       # 行业景气（半导体、互联网、AI 模型热度）+ 宏观事件日历：免费公开数据，不调用 Alpha派
       - name: Build industry & macro calendar
         if: steps.mode.outputs.full == '1'
