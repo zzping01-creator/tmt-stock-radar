@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配对与相对价值 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.pick select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--g3);background:#fff;min-width:150px}
+.pick button{font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--g3);background:#fff;cursor:pointer}
+.pick .vs{color:var(--g2);font-size:12px}
+.verdict{font-size:13px;line-height:1.7;margin:6px 0 2px}
+.verdict b{color:var(--red)}
+.pc{display:inline-block;min-width:34px;padding:0 4px;text-align:center;border-radius:2px}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+  <section class="sec">
+    <div class="sec-h"><h1>配对与相对价值</h1><span class="sub">A 对 B：价格比、估值差、预期修正差，以及它们在近 5 年里的分位</span><span class="right" id="dt"></span></div>
+    <div class="lead">分位 = 当前值在近 5 年周度历史中的位置（0 = 历史最低，100 = 最高）。价比分位低、PE 溢价分位低、修正差为正，说明 A 相对 B 跌得多、估值相对便宜、而预期相对在改善。</div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>常用配对一览</h2><span class="sub">名单在 config.yaml <code>pairs</code>，点一行看详情</span></div>
+    <div id="ptbl"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2 id="ptitle">配对详情</h2><span class="right" id="psub"></span></div>
+    <div class="pick">
+      <select id="sa" aria-label="股票 A"></select><span class="vs">对</span><select id="sb" aria-label="股票 B"></select>
+      <button type="button" id="swap">互换 A / B</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="verdict" id="verdict"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>价格比 A / B</h2><span class="right">周线，起点 = 100；虚线 = 均值、±1σ、±2σ</span></div>
+      <div class="chart" id="c_ratio"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>PE 溢价 A 相对 B</h2><span class="right">下一年 PE，A ÷ B − 1，%；虚线 = 均值、±1σ</span></div>
+      <div class="chart" id="c_prem"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>下一年 PE</h2><span class="right">倍</span></div>
+      <div class="chart" id="c_pe"></div>
+      <div id="lg_pe"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>3 个月 EPS 修正差 A − B</h2><span class="right">iFinD 一致预期月末快照，百分点；只有港股</span></div>
+      <div class="chart" id="c_rev"></div>
+      <div id="lg_rev"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>近一年日线价格比</h2><span class="right">起点 = 100；虚线 = 60 日均线</span></div>
+      <div class="chart" id="c_daily"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>滚动 60 日相关系数</h2><span class="right">日收益率</span></div>
+      <div class="chart" id="c_corr"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>两只对比</h2><span class="sub">当前截面；修正、增速来自 Yahoo 一致预期（iFinD 列只有一手港股）</span></div>
+    <div id="cmp"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note"><b>价格比</b>：A 收盘价 ÷ B 收盘价，周线，换算成起点 = 100。港股和美股中概混配时不换汇（港元盯住美元，只差一个常数，不影响分位）。近 5 年周线取自个股 PE band 的股价，没有 PE band 的（亏损股）只有近 2 年。<br><br>
+    <b>PE 溢价</b>：A 的下一年 PE ÷ B 的下一年 PE − 1，口径同自选股页的 PE band（港股是 iFinD 一致预期月末快照，无前视；美股中概往年用事后实际 EPS，有前视）。亏损、PE 异常的周不计，所以亏损股没有这一项。<br><br>
+    <b>EPS 修正差</b>：两只各自"同一财年 EPS 预期，本月末 ÷ 3 个月前 − 1"相减，财年取两期都有的较晚一年。只有港股一手（含二次上市）有历史；美股中概只看当前 30 / 90 天修正（Yahoo）。<br><br>
+    <b>回归半衰期</b>：近 3 年周度对数价格比做 AR(1)，价比偏离均值后平均要多少周回到一半；"不回归"表示这段时间价比更像趋势。<b>beta / 对冲比例</b>：近 120 个共同交易日，A 日收益对 B 日收益回归的斜率，即做多 1 元 A 需要做空多少元 B 才能中性。<br><br>
+    分位和 z 值只是描述历史位置，不代表一定回归；公司基本面变化（业务拆分、回购、并表）会让价比长期偏离。</div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, C=Z.C, isNum=Z.isNum;
+  Z.header("pairs");
+  Z.foot("数据来源：Yahoo Finance、同花顺 iFinD 一致预期（均为工作台已有数据，本页不另取数据）。统计为机械计算，仅供个人跟踪参考，不构成投资建议。");
+  var D, S, A=null, B=null;
+
+  function fail(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); }
+  function stat(vals){
+    var v=vals.filter(isNum); if(v.length<20) return null;
+    var n=v.length, m=v.reduce(function(a,b){return a+b;},0)/n, sd=Math.sqrt(v.reduce(function(a,b){return a+(b-m)*(b-m);},0)/(n-1));
+    var cur=null; for(var i=vals.length-1;i>=0;i--){ if(isNum(vals[i])){ cur=vals[i]; break; } }
+    var le=v.filter(function(x){return x<=cur;}).length;
+    return {mean:m, sd:sd, cur:cur, pct:Math.round(le/n*100), z:sd?(cur-m)/sd:0, n:n};
+  }
+  function rebase(arr){ var b=null; return arr.map(function(x){ if(!isNum(x)) return null; if(b===null) b=x; return x/b*100; }); }
+  function ratio(a,b){ return a.map(function(x,i){ return isNum(x)&&isNum(b[i])&&b[i]>0?x/b[i]:null; }); }
+  function lastIdx(arr){ for(var i=arr.length-1;i>=0;i--) if(isNum(arr[i])) return i; return -1; }
+  function relRet(r, n){ var i=lastIdx(r); if(i<n) return null; for(var j=i-n;j>=0;j--){ if(isNum(r[j])) return (r[i]/r[j]-1)*100; } return null; }
+  function rets(arr){ return arr.map(function(x,i){ return i&&isNum(x)&&isNum(arr[i-1])&&arr[i-1]>0?Math.log(x/arr[i-1]):null; }); }
+  function corrBeta(ra, rb){
+    var x=[], y=[]; ra.forEach(function(v,i){ if(isNum(v)&&isNum(rb[i])){ y.push(v); x.push(rb[i]); } });
+    if(x.length<30) return null;
+    var n=x.length, mx=x.reduce(function(a,b){return a+b;},0)/n, my=y.reduce(function(a,b){return a+b;},0)/n, sxy=0, sxx=0, syy=0;
+    for(var i=0;i<n;i++){ sxy+=(x[i]-mx)*(y[i]-my); sxx+=(x[i]-mx)*(x[i]-mx); syy+=(y[i]-my)*(y[i]-my); }
+    return {corr:sxy/Math.sqrt(sxx*syy), beta:sxy/sxx, n:n};
+  }
+  // 日线：两边都有收盘的日子才算（港美交易日不同）
+  function dailyPair(a,b){
+    var da=S[a].d_px, db=S[b].d_px, d=[], pa=[], pb=[];
+    D.days.forEach(function(dt,i){ if(isNum(da[i])&&isNum(db[i])){ d.push(dt); pa.push(da[i]); pb.push(db[i]); } });
+    return {d:d, a:pa, b:pb};
+  }
+  function halfLife(r){
+    var y=r.slice(-156).filter(isNum).map(Math.log); if(y.length<52) return null;
+    var x=y.slice(0,-1), dy=y.slice(1).map(function(v,i){return v-y[i];});
+    var n=x.length, mx=x.reduce(function(a,b){return a+b;},0)/n, md=dy.reduce(function(a,b){return a+b;},0)/n, sxy=0, sxx=0;
+    for(var i=0;i<n;i++){ sxy+=(x[i]-mx)*(dy[i]-md); sxx+=(x[i]-mx)*(x[i]-mx); }
+    var b=sxy/sxx; if(!(b<0)) return Infinity; return -Math.log(2)/Math.log(1+b);
+  }
+  function revDiff(a,b){
+    var ra=S[a].m_rev, rb=S[b].m_rev; if(!ra||!rb) return null;
+    return ra.map(function(x,i){ return isNum(x)&&isNum(rb[i])?x-rb[i]:null; });
+  }
+  function calc(a,b){
+    var r=ratio(S[a].w_px, S[b].w_px), pa=S[a].w_pe, pb=S[b].w_pe;
+    var prem=pa.map(function(x,i){ return isNum(x)&&isNum(pb[i])&&x>0&&pb[i]>0?(x/pb[i]-1)*100:null; });
+    var dp=dailyPair(a,b), dr=ratio(dp.a,dp.b);
+    var cb=corrBeta(rets(dp.a).slice(-120), rets(dp.b).slice(-120));
+    var rd=revDiff(a,b);
+    var sa=S[a], sb=S[b];
+    var y30=isNum(sa.eps_rev_30d)&&isNum(sb.eps_rev_30d)?sa.eps_rev_30d-sb.eps_rev_30d:null;
+    var y90=isNum(sa.eps_rev_90d)&&isNum(sb.eps_rev_90d)?sa.eps_rev_90d-sb.eps_rev_90d:null;
+    return {r:r, rs:stat(r.map(function(x){return isNum(x)?Math.log(x):null;})), prem:prem, ps:stat(prem), dp:dp, dr:dr, cb:cb,
+      rel1m:relRet(dr,21), rel3m:relRet(dr,63), rel12m:relRet(r,52), hl:halfLife(r), rd:rd, rds:rd?stat(rd):null, y30:y30, y90:y90};
+  }
+  function pctSpan(p, lowGood){
+    if(p===null||p===undefined) return Z.span("—","na");
+    var s=el("span",{cls:"pc num"},String(p));
+    if(p<=10||p>=90){ s.style.background=p<=10?"rgba(47,125,85,0.15)":"rgba(128,0,0,0.12)"; s.style.fontWeight="700"; }
+    return s;
+  }
+  function nm(code){ return S[code]?S[code].name:code; }
+  function pairName(a,b){ var s=el("span"); s.appendChild(el("b",null,nm(a))); s.appendChild(document.createTextNode(" / ")); s.appendChild(el("b",null,nm(b))); return s; }
+
+  function drawTable(){
+    var rows=D.pairs.map(function(p){ var c=calc(p.a,p.b); return {p:p, c:c}; });
+    Z.table(document.getElementById("ptbl"),[
+      {key:"n",label:"A / B",left:true,fmt:function(x){ return pairName(x.p.a,x.p.b); }},
+      {key:"note",label:"主题",left:true,fmt:function(x){ return x.p.note; }},
+      {key:"r1",label:"A 相对 B 1月",sort:function(x){return x.c.rel1m;},fmt:function(x){ return Z.span(Z.sgn(x.c.rel1m,1,"%"),"num "+Z.cls(x.c.rel1m)); }},
+      {key:"r3",label:"3月",sort:function(x){return x.c.rel3m;},fmt:function(x){ return Z.span(Z.sgn(x.c.rel3m,1,"%"),"num "+Z.cls(x.c.rel3m)); }},
+      {key:"r12",label:"12月",sort:function(x){return x.c.rel12m;},fmt:function(x){ return Z.span(Z.sgn(x.c.rel12m,1,"%"),"num "+Z.cls(x.c.rel12m)); }},
+      {key:"rp",label:"价比分位",title:"A/B 价格比在近 5 年（或有数据以来）周度历史中的分位",sort:function(x){return x.c.rs&&x.c.rs.pct;},fmt:function(x){ return pctSpan(x.c.rs&&x.c.rs.pct); }},
+      {key:"pm",label:"PE 溢价",title:"A 下一年 PE ÷ B − 1",sort:function(x){return x.c.ps&&x.c.ps.cur;},fmt:function(x){ return Z.span(x.c.ps?Z.sgn(x.c.ps.cur,0,"%"):"—","num"); }},
+      {key:"pp",label:"溢价分位",sort:function(x){return x.c.ps&&x.c.ps.pct;},fmt:function(x){ return pctSpan(x.c.ps&&x.c.ps.pct); }},
+      {key:"y30",label:"修正差 30天",title:"Yahoo EPS 30 天修正，A − B，百分点",sort:function(x){return x.c.y30;},fmt:function(x){ return Z.span(Z.sgn(x.c.y30,1),"num "+Z.cls(x.c.y30)); }},
+      {key:"rd",label:"修正差 3月",title:"iFinD 3 个月 EPS 修正，A − B，百分点（最近一个月末）",sort:function(x){return x.c.rds&&x.c.rds.cur;},fmt:function(x){ return Z.span(x.c.rds?Z.sgn(x.c.rds.cur,1):"—","num "+(x.c.rds?Z.cls(x.c.rds.cur):"")); }},
+      {key:"co",label:"120日相关",sort:function(x){return x.c.cb&&x.c.cb.corr;},fmt:function(x){ return Z.span(x.c.cb?Z.f(x.c.cb.corr,2):"—","num"); }}
+    ], rows, {limit:0, onClick:function(x){ select(x.p.a,x.p.b,true); }, selected:function(x){ return x.p.a===A&&x.p.b===B; }});
+  }
+
+  function kpi(K,l,v,s,c){ var x=el("div",{cls:"kpi"}); x.appendChild(el("span",{cls:"k"},l)); var vv=el("span",{cls:"v"},v); if(c) vv.style.color=c; x.appendChild(vv); x.appendChild(el("span",{cls:"s"},s||"")); K.appendChild(x); }
+  function bandRefs(st, log, k){
+    if(!st) return []; var out=[st.mean]; (k||[1,2]).forEach(function(z){ out.push(st.mean+z*st.sd, st.mean-z*st.sd); });
+    return log?out.map(Math.exp):out;
+  }
+
+  function drawDetail(){
+    var a=A, b=B, sa=S[a], sb=S[b], c=calc(a,b);
+    document.getElementById("ptitle").textContent=sa.name+" 对 "+sb.name;
+    document.getElementById("psub").textContent=(sa.sub||"")+" · "+(sb.sub||"");
+    var K=document.getElementById("kpis"); K.innerHTML="";
+    kpi(K,"价比分位", c.rs?c.rs.pct+"":"—", c.rs?"z "+Z.sgn(c.rs.z,2)+" · "+c.rs.n+" 周":"数据不足");
+    kpi(K,"A 相对 B", Z.sgn(c.rel3m,1,"%"), "3 个月；1 个月 "+Z.sgn(c.rel1m,1,"%"), isNum(c.rel3m)?(c.rel3m>0?C.RED:C.GREEN):null);
+    kpi(K,"PE A / B", (isNum(sa.pe_band)?Z.f(sa.pe_band,1):"—")+" / "+(isNum(sb.pe_band)?Z.f(sb.pe_band,1):"—"), "下一年 PE，倍");
+    kpi(K,"PE 溢价", c.ps?Z.sgn(c.ps.cur,0,"%"):"—", c.ps?"分位 "+c.ps.pct+" · 5 年均值 "+Z.sgn(c.ps.mean,0,"%"):"有一方亏损或无 PE");
+    kpi(K,"EPS 修正差", c.rds?Z.sgn(c.rds.cur,1):(isNum(c.y30)?Z.sgn(c.y30,1):"—"), c.rds?"3 个月 iFinD · 分位 "+c.rds.pct+(isNum(c.y30)?" · Yahoo 30天 "+Z.sgn(c.y30,1):""):"Yahoo 30 天，百分点");
+    kpi(K,"相关 / beta", c.cb?Z.f(c.cb.corr,2)+" / "+Z.f(c.cb.beta,2):"—", "近 120 个共同交易日");
+    kpi(K,"回归半衰期", c.hl===null?"—":(c.hl===Infinity?"不回归":Z.f(c.hl,0)+" 周"), "近 3 年周线 AR(1)");
+
+    // 文字结论：只描述位置，不给方向
+    var V=document.getElementById("verdict"); V.innerHTML="";
+    var bits=[];
+    if(c.rs){ if(c.rs.pct<=15) bits.push("价比处于近 5 年<b>低位</b>（"+c.rs.pct+" 分位），A 相对 B 已跌得较多"); else if(c.rs.pct>=85) bits.push("价比处于近 5 年<b>高位</b>（"+c.rs.pct+" 分位），A 相对 B 已涨得较多"); else bits.push("价比在历史中间区域（"+c.rs.pct+" 分位）"); }
+    if(c.ps){ if(c.ps.pct<=15) bits.push("A 的估值溢价处于<b>历史低位</b>（"+Z.sgn(c.ps.cur,0,"%")+"，5 年均值 "+Z.sgn(c.ps.mean,0,"%")+"）"); else if(c.ps.pct>=85) bits.push("A 的估值溢价处于<b>历史高位</b>（"+Z.sgn(c.ps.cur,0,"%")+"，5 年均值 "+Z.sgn(c.ps.mean,0,"%")+"）"); else bits.push("估值溢价 "+Z.sgn(c.ps.cur,0,"%")+"，接近历史中枢（"+c.ps.pct+" 分位）"); }
+    var rv=c.rds?c.rds.cur:c.y30;
+    if(isNum(rv)){ bits.push(Math.abs(rv)<0.5?"两边预期修正接近":(rv>0?"近期 A 的盈利预期修正<b>好于</b> B（"+Z.sgn(rv,1)+" 个百分点）":"近期 A 的盈利预期修正<b>差于</b> B（"+Z.sgn(rv,1)+" 个百分点）")); }
+    V.innerHTML=bits.join("；")+(bits.length?"。":"");
+
+    // 价比
+    var r100=rebase(c.r), base=null; for(var i=0;i<c.r.length;i++){ if(isNum(c.r[i])){ base=c.r[i]; break; } }
+    var refs=c.rs&&base?bandRefs(c.rs,true).map(function(x){return x/base*100;}):[];
+    Z.chart(document.getElementById("c_ratio"), D.weeks, [{label:sa.name+"/"+sb.name, values:r100, color:C.RED}], {h:190, refs:refs});
+    Z.chart(document.getElementById("c_prem"), D.weeks, [{label:"PE 溢价", values:c.prem, color:C.RED}], {h:190, unit:"%", refs:c.ps?bandRefs(c.ps,false,[1]):[], emptyText:"有一方亏损或没有 PE band"});
+    Z.chart(document.getElementById("c_pe"), D.weeks, [{label:sa.name, values:sa.w_pe, color:C.RED},{label:sb.name, values:sb.w_pe, color:"#3e5c76"}], {h:170, emptyText:"没有 PE band"});
+    var lp=document.getElementById("lg_pe"); lp.innerHTML=""; lp.appendChild(Z.legend([[sa.name,C.RED],[sb.name,"#3e5c76"]]));
+    var lr=document.getElementById("lg_rev"); lr.innerHTML="";
+    if(c.rd){
+      Z.chart(document.getElementById("c_rev"), D.months, [{label:"A − B", values:c.rd, color:C.RED, type:"bar"},{label:sa.name, values:sa.m_rev, color:"#b8860b", width:1.1},{label:sb.name, values:sb.m_rev, color:"#3e5c76", width:1.1}], {h:170, unit:"%"});
+      lr.appendChild(Z.legend([["A − B（柱）",C.RED],[sa.name+" 3 个月修正","#b8860b"],[sb.name+" 3 个月修正","#3e5c76"]]));
+    } else {
+      var bx=document.getElementById("c_rev"); bx.innerHTML="";
+      bx.appendChild(el("div",{cls:"empty"},"有一方没有 iFinD 历史一致预期（美股中概或亏损股）。当前 Yahoo 修正差：30 天 "+Z.sgn(c.y30,1)+"、90 天 "+Z.sgn(c.y90,1)+" 个百分点"));
+    }
+    // 日线
+    var d100=rebase(c.dr), ma=d100.map(function(_,i){ if(i<59) return null; var s=0; for(var k=i-59;k<=i;k++) s+=d100[k]; return s/60; });
+    Z.chart(document.getElementById("c_daily"), c.dp.d, [{label:"价比", values:d100, color:C.RED},{label:"60日均", values:ma, color:"#777", dash:"4,3", width:1.1}], {h:170});
+    var ra=rets(c.dp.a), rb=rets(c.dp.b), rc=c.dp.d.map(function(_,i){ if(i<60) return null; var q=corrBeta(ra.slice(i-59,i+1), rb.slice(i-59,i+1)); return q?q.corr:null; });
+    Z.chart(document.getElementById("c_corr"), c.dp.d, [{label:"60日相关", values:rc, color:"#3e5c76"}], {h:170, refs:[0.5]});
+
+    // 对比表
+    function row(label, ka, fmt, diff){
+      var va=sa[ka], vb=sb[ka]; return {label:label, a:va, b:vb, fmt:fmt, d:diff&&isNum(va)&&isNum(vb)?va-vb:null};
+    }
+    var pct1=function(v){ return Z.sgn(v,1,"%"); }, plain1=function(v){ return isNum(v)?Z.f(v,1):"—"; };
+    var rows=[
+      row("下一年 PE（倍）","pe_band",plain1,true),
+      row("Yahoo PE FY1（倍）","pe_fy1",plain1,true),
+      row("EPS 30 天修正","eps_rev_30d",pct1,true),
+      row("EPS 90 天修正","eps_rev_90d",pct1,true),
+      row("上调 − 下调家数占比","rev_breadth",pct1,true),
+      row("iFinD EPS 30 天修正","ifd_rev_30d",pct1,true),
+      row("iFinD EPS 90 天修正","ifd_rev_90d",pct1,true),
+      row("下一财年 EPS 增速","eps_growth",pct1,true),
+      row("下一财年收入增速","rev_growth",pct1,true),
+      row("一致目标价空间","tp_upside",pct1,true),
+      row("覆盖券商","n_analysts",function(v){return isNum(v)?Z.f(v,0):"—";},false),
+      row("综合分","score",plain1,true),
+      row("拥挤度","crowd",plain1,true),
+      row("港股通 20 日变化（pp）","sb_chg_20d",function(v){return Z.sgn(v,2);},true),
+      row("证监会淡仓 4 周变化","sfc_chg_4w",pct1,false)
+    ];
+    Z.table(document.getElementById("cmp"),[
+      {key:"l",label:"指标",left:true,fmt:function(r){return r.label;}},
+      {key:"a",label:sa.name,fmt:function(r){ return Z.span(r.fmt(r.a),"num"); }},
+      {key:"b",label:sb.name,fmt:function(r){ return Z.span(r.fmt(r.b),"num"); }},
+      {key:"d",label:"A − B",fmt:function(r){ return Z.span(isNum(r.d)?Z.sgn(r.d,1):"","num "+Z.cls(r.d)); }}
+    ], rows, {limit:0});
+  }
+
+  function select(a,b,scroll){
+    if(!S[a]||!S[b]||a===b) return;
+    A=a; B=b; document.getElementById("sa").value=a; document.getElementById("sb").value=b;
+    history.replaceState(null,"","#"+a+"~"+b);
+    drawTable(); drawDetail();
+    if(scroll) document.getElementById("ptitle").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  Z.load("data/pairs.json").then(function(d){
+    D=d; S=d.stocks;
+    document.getElementById("dt").textContent="更新 "+d.generated_at;
+    Z.setMeta({as_of:d.as_of});
+    var codes=Object.keys(S).sort(function(x,y){ return (S[x].sector+S[x].sub).localeCompare(S[y].sector+S[y].sub,"zh")||S[x].name.localeCompare(S[y].name,"zh"); });
+    ["sa","sb"].forEach(function(id){
+      var sel=document.getElementById(id), grp=null, last=null;
+      codes.forEach(function(c){ var g=S[c].sub||S[c].sector||""; if(g!==last){ grp=el("optgroup",{label:g}); sel.appendChild(grp); last=g; } grp.appendChild(el("option",{value:c},S[c].name+" "+c)); });
+      sel.addEventListener("change",function(){ var a=document.getElementById("sa").value, b=document.getElementById("sb").value; if(a===b){ return; } select(a,b); });
+    });
+    document.getElementById("swap").addEventListener("click",function(){ select(B,A); });
+    var h=decodeURIComponent(location.hash.slice(1)).split("~");
+    if(h.length===2&&S[h[0]]&&S[h[1]]) select(h[0],h[1]);
+    else if(d.pairs.length) select(d.pairs[0].a,d.pairs[0].b);
+  }).catch(fail);
+  var rt=null; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ if(A&&B) drawDetail(); },200); });
+})();
+</script>
+</body>
+</html>

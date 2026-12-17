@@ -138,6 +138,12 @@ jobs:
           IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/pe_band.py
 
+      # 配对与相对价值：只读 pe_band / prices / latest 等已生成数据，不联网
+      - name: Build pairs
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        run: python scripts/pairs.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'
