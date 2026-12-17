@@ -189,7 +189,9 @@ jobs:
             echo "推送被拒（期间有其他提交），在最新版本上重新放入本次数据后重试（第 $i 次）"
             git fetch -q origin main
             git reset -q --hard origin/main
-            rm -rf data && cp -r /tmp/data_new data
+            # 只覆盖本次生成的文件，不整个替换 data/：别人刚推的手工数据（如 data/my_models）不能被旧副本删掉（2026-12-17 出过一次）
+            cp -r /tmp/data_new/. data/
+            git checkout -q origin/main -- data/my_models 2>/dev/null || true
           done
           [ "$ok" = "1" ] || { echo "数据推送失败"; exit 1; }
 

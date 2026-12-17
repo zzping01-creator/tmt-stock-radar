@@ -76,6 +76,7 @@
   .gaps{font-size:11.5px;color:var(--g2);margin-top:4px}
   .tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--ink);padding:4px 7px;font-size:11.5px;z-index:9;display:none;white-space:nowrap}
   .method td,.method th{font-size:12.5px}
+  .mmtag{display:inline-block;margin-left:6px;padding:0 5px;font-size:11px;line-height:16px;color:#fff;background:var(--red);vertical-align:1px}
   .mm{border:1px solid var(--red);border-left-width:4px;margin:10px 0 12px;padding:10px 12px;background:#fff}
   .mm-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:8px}
   .mm-h b{font-size:15px;color:var(--red)}
@@ -141,6 +142,7 @@
   <div id="fhm"></div>
 
   <h2 id="detail-h">个股拆解 <span style="font-size:12px;color:#777;font-weight:400">（点击排名表中的股票切换）</span></h2>
+  <div class="filters" id="mmbar"></div>
   <div id="cards"></div>
 
   <h2>方法说明</h2>
@@ -284,7 +286,7 @@
       var tr=el("tr",{cls:s.code===SEL?"sel":""});
       tr.addEventListener("click",function(){ SEL=s.code; render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); });
       tr.appendChild(el("td",{cls:"num"},i+1));
-      var tdn=el("td",{cls:"l"}); tdn.appendChild(el("b",null,s.name)); tdn.appendChild(el("span",{cls:"code"},s.code)); if(SECTOR==="全部") tdn.appendChild(el("span",{cls:"sect"},s.sector)); tr.appendChild(tdn);
+      var tdn=el("td",{cls:"l"}); tdn.appendChild(el("b",null,s.name)); tdn.appendChild(el("span",{cls:"code"},s.code)); if(MMIDX&&MMIDX[s.code]){ var mt=el("span",{cls:"mmtag",title:"有我的模型，点击看个股拆解"},"我的模型"); tdn.appendChild(mt); } if(SECTOR==="全部") tdn.appendChild(el("span",{cls:"sect"},s.sector)); tr.appendChild(tdn);
       var tds=el("td",{cls:"l num"}); tds.appendChild(el("b",null,f1(s.score)));
       var bar=el("span",{cls:"bar"}); var fill=el("i"); fill.style.width=(s.score||0)+"%"; bar.appendChild(fill);
       [d.signal.cautious,d.signal.positive].forEach(function(p){ var u=el("u"); u.style.left=p+"%"; bar.appendChild(u); });
@@ -303,6 +305,9 @@
 
     drawFactorMap(shown);
 
+    var mb=document.getElementById("mmbar"); mb.innerHTML="";
+    var mms=d.stocks.filter(function(x){ return MMIDX&&MMIDX[x.code]; });
+    if(mms.length){ mb.appendChild(el("span",null,"有我的模型：")); mms.forEach(function(x){ var bt=el("button",{cls:x.code===SEL?"on":""},x.name); bt.addEventListener("click",function(){ SEL=x.code; if(SECTOR!=="全部"&&x.sector!==SECTOR) SECTOR="全部"; history.replaceState(null,"","#"+x.code); render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); }); mb.appendChild(bt); }); }
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
     drawCharts();
@@ -522,6 +527,7 @@
     var h=el("div",{cls:"card-h"});
     h.appendChild(el("span",{cls:"nm"},s.name));
     h.appendChild(el("span",{cls:"code"},s.code));
+    if(MMIDX&&MMIDX[s.code]) h.appendChild(el("span",{cls:"mmtag"},"我的模型"));
     h.appendChild(el("span",{cls:"sig "+sigCls(s.signal)},s.signal));
     var sc=el("span",{cls:"sc"}); sc.appendChild(document.createTextNode("综合分 ")); sc.appendChild(el("b",{cls:"num"},f1(s.score))); h.appendChild(sc);
     c.appendChild(h);
