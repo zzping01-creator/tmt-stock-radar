@@ -1,1 +1,5 @@
 __pycache__/
+
+# 自己的 Excel 模型不入库（含第三方一致预期等），只入库 scripts/my_model.py 抽出的数字
+*.xlsx
+*.xlsm

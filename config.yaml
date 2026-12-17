@@ -329,3 +329,49 @@ pairs:
   - {a: "6618.HK", b: "0241.HK", note: "医药电商"}
   - {a: "9901.HK", b: "TAL", note: "教育"}
   - {a: "0941.HK", b: "0728.HK", note: "电信运营商"}
+
+# 我的模型（2026-12-17 加）：从自己的 Excel 模型里只抽数字，写进 data/my_models/<代码>.json，个股拆解页展示。
+# Excel 原文件不入库（里面有第三方一致预期等，不能公开）。更新：python scripts/my_model.py 0700.HK 模型.xlsx
+# rows：网站上的指标 → 模型里该行的名称（按名称找，第一次出现的那行，所以模型加删行不影响）
+my_models:
+  0700.HK:
+    sheet: PLDr          # 损益表所在工作表
+    header_row: 2        # 期间表头（1Q26 / 3Q26E / 2026E / 2025）所在行
+    label_col: B         # 行名称所在列
+    unit: RMB mn
+    from_year: 2023      # 只取这一年以后的期间
+    rows:
+      rev: "Revenues"
+      vas: "1) VAS (new)"
+      social: "a) Social network (combined)"
+      games: "b) Games (combined)"
+      dom_games: "Domestic games"
+      intl_games: "International games"
+      ads: "2) Online advertising"
+      fbs: "3) Fintech and buiness services"
+      others: "4) Others"
+      gp: "Gross profits"
+      sm: "Selling and marketing"
+      rd: "Research and development"
+      ga: "General and administration"
+      op: "Operating profit"
+      ng_op: "Non-GAAP operating profit"
+      np: "Net profit"
+      ng_np: "Non-GAAP net profit"
+      eps: "Diluted EPS"
+      ng_eps: "Non-GAAP Diluted EPS (RMB)"
+      ng_eps_hkd: "Non-GAAP Diluted EPS (HKD)"
+      shares: "Diluted shares "
+      fx: "FX (HKD:RMB)"
+    # 分部（页面「核心假设」表的顺序与中文名；indent=1 为子项）
+    segments:
+      - [rev, "总收入", 0]
+      - [vas, "增值服务", 0]
+      - [dom_games, "本土游戏", 1]
+      - [intl_games, "海外游戏", 1]
+      - [social, "社交网络", 1]
+      - [ads, "网络广告", 0]
+      - [fbs, "金融科技及企业服务", 0]
+      - [others, "其他", 0]
+    sotp_sheet: SOTP
+    sotp_names: {"Game": "游戏", "Social subscription": "社交订阅", "Advertising": "广告", "Fintech & Cloud": "金融科技与云"}

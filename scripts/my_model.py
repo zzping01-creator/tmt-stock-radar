@@ -1,0 +1,155 @@
+"""我的模型：从用户自己的 Excel 财务模型里只抽数字，写成 data/my_models/<代码>.json，个股拆解页展示。
+
+用法（在本地或对话里跑，不在 Actions 里跑）：
+    python scripts/my_model.py 0700.HK /path/to/0700.xlsx
+
+- 读哪个工作表、哪些行，写在 config.yaml 的 my_models.<代码>（按行名称找，模型加删行不影响）。
+- 只抽损益表的指定行和 SOTP 估值表；不读、不保存模型里的第三方一致预期（VA 等）和工作表名称以外的文字。
+- Excel 原文件不入库。JSON 里已有的 view（投资逻辑、催化剂等手写内容）重新抽取时保留。
+- 一致预期对比在页面端用 data/consensus_detail.json（Yahoo / iFinD）现算，不用模型里的一致预期。
+"""
+import json
+import math
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+import yaml
+from openpyxl import load_workbook
+from openpyxl.utils import column_index_from_string
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "my_models"
+
+
+def num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and not (isinstance(v, float) and (math.isnan(v) or math.isinf(v)))
+
+
+def period(h, from_year):
+    """表头 → (键, 是否预测, 是否年度)。1Q26 / 3Q26E / 2026E / 2025 / '1Q 2004'。"""
+    if isinstance(h, (int, float)) and not isinstance(h, bool) and 1990 < h < 2100:
+        y = int(h)
+        return (str(y), False, True) if y >= from_year else None
+    if not isinstance(h, str):
+        return None
+    s = h.strip().upper().replace(" ", "")
+    m = re.fullmatch(r"(\d{4})(E|F)?", s)
+    if m:
+        y = int(m.group(1))
+        return (str(y), bool(m.group(2)), True) if y >= from_year else None
+    m = re.fullmatch(r"([1-4])Q(\d{2}|\d{4})(E|F)?", s)
+    if m:
+        y = int(m.group(2)) % 100 + 2000
+        return (f"{m.group(1)}Q{y % 100:02d}", bool(m.group(3)), False) if y >= from_year else None
+    return None
+
+
+def extract_pl(wb, spec):
+    ws = wb[spec["sheet"]]
+    rows = list(ws.iter_rows(values_only=True))
+    hdr = rows[int(spec.get("header_row", 1)) - 1]
+    lc = column_index_from_string(spec.get("label_col", "A")) - 1
+    cols = []
+    for j, h in enumerate(hdr):
+        p = period(h, int(spec.get("from_year", 2022)))
+        if p:
+            cols.append((j, *p))
+    want = {k: str(v).strip() for k, v in spec["rows"].items()}
+    found = {}
+    for r in rows:
+        lab = r[lc] if lc < len(r) else None
+        if not isinstance(lab, str):
+            continue
+        lab = lab.strip()
+        for k, v in want.items():
+            if k not in found and lab == v:
+                found[k] = r
+    series, missing = {}, []
+    for k in want:
+        r = found.get(k)
+        if r is None:
+            missing.append(k)
+            continue
+        series[k] = [round(float(r[j]), 4) if j < len(r) and num(r[j]) else None for j, *_ in cols]
+    periods = [{"p": p, "est": est, "fy": fy} for _, p, est, fy in cols]
+    return periods, series, missing
+
+
+def extract_sotp(wb, spec):
+    """SOTP：一行里「名称 + 年份」开始一个分部块，下面是「指标 + 数值」，空行结束；块外的「指标 + 数值」是汇总项。"""
+    name = spec.get("sotp_sheet")
+    if not name or name not in wb.sheetnames:
+        return None
+    rows = list(wb[name].iter_rows(values_only=True))
+    names = spec.get("sotp_names", {})
+    blocks, open_blocks, totals = [], {}, []
+    for r in rows:
+        r = list(r)
+        pairs = []
+        for j in range(len(r) - 1):
+            if isinstance(r[j], str) and r[j].strip() and (j == 0 or not isinstance(r[j - 1], str)):
+                vals = []
+                for x in r[j + 1:]:
+                    if num(x):
+                        vals.append(x)
+                    elif isinstance(x, str) and x.strip():
+                        break
+                    elif vals:
+                        break
+                pairs.append((j, r[j].strip(), vals))
+        if not pairs:
+            open_blocks = {}
+            continue
+        for j, lab, vals in pairs:
+            if len(vals) >= 1 and isinstance(vals[0], int) and 2000 < vals[0] < 2100 and lab not in ("USDRMB", "HKDRMB"):
+                b = {"name": names.get(lab, lab), "year": vals[0], "items": []}
+                blocks.append(b)
+                open_blocks[j] = b
+            elif j in open_blocks:
+                if vals:
+                    open_blocks[j]["items"].append({"k": lab, "v": round(float(vals[0]), 4)})
+            elif vals:
+                totals.append({"k": lab, "v": [round(float(v), 4) for v in vals]})
+    return {"blocks": blocks, "totals": totals}
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(1)
+    code, path = sys.argv[1], sys.argv[2]
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    spec = (cfg.get("my_models") or {}).get(code)
+    if not spec:
+        sys.exit(f"config.yaml my_models 里没有 {code}")
+    wb = load_workbook(path, data_only=True, read_only=True)
+    periods, series, missing = extract_pl(wb, spec)
+    sotp = extract_sotp(wb, spec)
+    OUT.mkdir(parents=True, exist_ok=True)
+    fp = OUT / f"{code}.json"
+    old = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else {}
+    names = {s["code"]: s["name"] for s in cfg.get("stocks", []) if isinstance(s, dict) and "code" in s}
+    out = {
+        "code": code,
+        "name": names.get(code, code),
+        "updated": date.today().isoformat(),
+        "unit": spec.get("unit", "RMB mn"),
+        "periods": periods,
+        "series": series,
+        "segments": spec.get("segments", []),
+        "sotp": sotp,
+        "view": old.get("view") or {"rating": "", "thesis": [], "catalysts": [], "risks": [], "change_mind": [], "bull_tp": None, "bear_tp": None},
+    }
+    fp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    idx_fp = OUT / "index.json"
+    idx = json.loads(idx_fp.read_text(encoding="utf-8")) if idx_fp.exists() else {}
+    idx[code] = out["updated"]
+    idx_fp.write_text(json.dumps(dict(sorted(idx.items())), ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{code}: {len(periods)} 个期间，{len(series)} 行" + (f"；没找到：{', '.join(missing)}" if missing else "")
+          + (f"；SOTP {len(sotp['blocks'])} 块" if sotp else ""))
+
+
+if __name__ == "__main__":
+    main()
