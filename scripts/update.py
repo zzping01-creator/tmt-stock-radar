@@ -85,6 +85,9 @@ FACTOR_DEFS = [
     ("mom_120_20", "technical", "中期动量(120日,剔除近20日)", "中期动量", "pct"),
     ("dist_high", "technical", "距52周高点", "距52周高点", "pct"),
     ("low_vol", "technical", "60日波动率(年化,越低越好)", "波动率", "pct_abs"),
+    ("max_ret_20d", "technical", "20日最大单日涨幅", "最大涨幅", "pct"),
+    ("idio_vol", "technical", "60日特质波动(年化)", "特质波动", "pct_abs"),
+    ("beta_120", "technical", "120日 beta（对 3033）", "beta", "x2"),
     ("trend_state", "technical", "趋势状态(均线/周线/突破/回撤)", "趋势状态", "int"),
     ("ma_align", "technical", "均线系统 MA20/60/120/250", "均线", "direct"),
     ("weekly_trend", "technical", "周线主要趋势(道氏)", "周线趋势", "direct"),
@@ -743,6 +746,15 @@ def technical_raw(px, bench):
     if n >= 60:
         out["dist_high"] = float((last / c.iloc[-250:].max() - 1) * 100)
         out["low_vol"] = float(c.pct_change().iloc[-60:].std() * math.sqrt(252) * 100)
+        # 2026-12-17 候选因子（只展示和存档，不计分；回测 20 日 IC：最大单日涨幅 -0.10、特质波动 -0.12）
+        out["max_ret_20d"] = float(c.pct_change().iloc[-20:].max() * 100)
+        if bench is not None and len(bench) >= 60:
+            rr = pd.concat([c.pct_change(), bench["close"].pct_change()], axis=1).iloc[-120:].dropna()
+            if len(rr) >= 60 and rr.iloc[:, 1].var() > 0:
+                bt = float(np.cov(rr.iloc[:, 0], rr.iloc[:, 1])[0, 1] / rr.iloc[:, 1].var())
+                res = rr.iloc[-60:, 0] - bt * rr.iloc[-60:, 1]
+                out["idio_vol"] = float(res.std() * math.sqrt(252) * 100)
+                out["beta_120"] = bt
     parts = [out.get(k) for k in ("ma_align", "weekly_trend", "breakout", "retrace")]
     parts = [x for x in parts if x is not None]
     if len(parts) >= 2:
