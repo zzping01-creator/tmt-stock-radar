@@ -100,6 +100,16 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/shortmargin.py
 
+      # 自选港股实际流通股（CCASS 扣 H 股全流通 / Yahoo floatShares 取小）→ free_float.json；
+      # 空头拥挤、空头候选当次用，update.py 打分在下一次运行用
+      - name: Build free float
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/free_float.py
+
       # 空头拥挤与逼空风险：汇总淡仓、卖空、FINRA 美股空头头寸（免费公开数据）→ squeeze.json
       - name: Build short squeeze monitor
         if: steps.mode.outputs.full == '1'

@@ -10,7 +10,7 @@
   内部人减持 港交所权益披露（董事 / 高管、大股东，不含投行资管）近 90 天净卖出天数（每天 15，最多 60）+ 持股比例下降（≥0.2pp 加 30，≥0.5pp 加 60）；美股暂无
   股本供给   解禁临近（calendar.json）+ 近 180 天配售 / 可转债 / 供股次数（披露易公告），按规则打分
 权重在 config.yaml 的 short_screen。缺数据的百分位维度按 50 计；规则维度没有事件就是 0。
-另外给两个提示，不计分：逼空风险（港股淡仓占市值、回补天数；美股沽空占流通股）、流动性不足（日均成交 <3000 万港元，难借券）。
+另外给两个提示，不计分：逼空风险（港股淡仓占实际流通股、回补天数；美股沽空占流通股）、流动性不足（日均成交 <3000 万港元，难借券）。
 """
 import json
 import math
@@ -110,6 +110,18 @@ def main():
                 return f.get("raw")
         return None
 
+    ffs = load("free_float.json").get("stocks") or {}
+
+    def sfc_float(h, s):
+        if not num(h.get("sfc_hkd")):
+            return None
+        ff = ffs.get(hk5(s)) or {}
+        if num(ff.get("float_sh")) and num(s.get("price")) and s.get("currency") == "HKD" and ff["float_sh"] > 0:
+            return h["sfc_hkd"] * 1e8 / (ff["float_sh"] * s["price"]) * 100
+        if num(s.get("mcap_hkd_b")) and s["mcap_hkd_b"] > 0:
+            return h["sfc_hkd"] / s["mcap_hkd_b"] * 100
+        return None
+
     raw = {}
     for s in stocks:
         c = s["code"]
@@ -127,7 +139,7 @@ def main():
             "ss_trend": (h["ma5"] - h["ma60"]) if num(h.get("ma5")) and num(h.get("ma60")) and (h.get("days") or 0) >= 20 else None,
             "us_chg": fac(s, "flow", "short_chg_1m"),
             "short_float": fac(s, "flow", "short_float"),
-            "sfc_mcap": (h["sfc_hkd"] / s["mcap_hkd_b"] * 100) if num(h.get("sfc_hkd")) and num(s.get("mcap_hkd_b")) and s["mcap_hkd_b"] > 0 else None,
+            "sfc_mcap": sfc_float(h, s),  # 淡仓占实际流通市值（free_float.json；没有时退回总市值）
             "dtc": h.get("dtc"), "ss_ratio": h.get("ma5"),
         }
         raw[c] = r
@@ -281,7 +293,7 @@ def main():
         if is_hk:
             sq = wavg([(P["sfc_mcap"].get(c), 50), (P["dtc"].get(c), 50)])
             sq_txt = "、".join(t for t in [
-                f"淡仓占市值 {r['sfc_mcap']:.1f}%" if num(r["sfc_mcap"]) else "",
+                f"淡仓占流通股 {r['sfc_mcap']:.1f}%" if num(r["sfc_mcap"]) else "",
                 f"回补 {r['dtc']:.1f} 天" if num(r["dtc"]) else ""] if t)
         else:
             sq = P["short_float"].get(c)

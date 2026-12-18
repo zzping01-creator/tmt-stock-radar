@@ -123,7 +123,7 @@
       cols.push({key:x.key,label:x.name,title:"权重 "+D.weights[x.key]+"%",fmt:function(r){ return cell(r.dims[x.key], "<b>"+esc(r.name)+" · "+esc(x.name)+"</b><br>"+esc(r.why[x.key]), x.key==="insider"||x.key==="supply"); },sort:function(r){return r.dims[x.key];}});
     });
     cols=cols.concat([
-      {key:"squeeze",label:"逼空风险",title:"港股：淡仓占市值、回补天数；美股：沽空占流通股。截面百分位，越高越拥挤",fmt:function(r){ return cell(r.squeeze, esc(r.squeeze_txt||"无数据")); },sort:function(r){return r.squeeze;}},
+      {key:"squeeze",label:"逼空风险",title:"港股：淡仓占实际流通股、回补天数；美股：沽空占流通股。截面百分位，越高越拥挤",fmt:function(r){ return cell(r.squeeze, esc(r.squeeze_txt||"无数据")); },sort:function(r){return r.squeeze;}},
       {key:"long",label:"多头分",fmt:function(r){ return Z.f(r.long_score,0); },sort:function(r){return r.long_score;}},
       {key:"chg",label:"20日",fmt:function(r){ return el("span",{cls:"num "+Z.cls(r.chg_20d)},Z.sgn(r.chg_20d,1,"%")); },sort:function(r){return r.chg_20d;}},
       {key:"tags",label:"提示",left:true,fmt:tagsOf}
@@ -137,7 +137,7 @@
       "<b>空头加仓</b>：港股 = 证监会淡仓 4 周变化（60%）+ 每日卖空比例 5 日均值较 60 日均值（40%）；美股 = 空头股数较上月变化。百分位。",
       "<b>内部人减持</b>：港交所权益披露里董事 / 高管和大股东（不含投行、资管等机构申报）近 90 天的买卖。按“只卖不买的日子 − 只买不卖的日子”每天 15 分（最多 60），持股比例 90 天内下降 ≥0.2pp 加 30、≥0.5pp 加 60。同一天同股数一买一卖视为关联主体间转移，不计。美股（只在美国上市的）暂无数据，这一项不计，权重分给其他项。",
       "<b>股本供给</b>：30 天内解禁 100 分、90 天内 70 分（日历里的解禁多为按上市规则推算）；披露易近 180 天的配售、可转债、供股、权证发行（同一只股票 14 天内的公告算一次）1 次 60 分、2 次及以上 100 分，取较高者。公告缓存从 "+esc(d.ann_from)+" 起。",
-      "<b>逼空风险</b>：港股 = 淡仓占市值、回补天数（淡仓股数 ÷ 20 日日均成交股数）各半；美股 = 沽空占流通股。只作提示，不进空头分。借券利用率、费率等更完整的逼空指标见<a href=\"squeeze.html\">借券与空头拥挤</a>页。",
+      "<b>逼空风险</b>：港股 = 淡仓占实际流通股（扣除未上市内资股、H 股全流通、大股东战略持股，口径见空头拥挤页）、回补天数（淡仓股数 ÷ 20 日日均成交股数）各半；美股 = 沽空占流通股。只作提示，不进空头分。借券利用率、费率等更完整的逼空指标见<a href=\"squeeze.html\">借券与空头拥挤</a>页。",
       "<b>提示</b>：流动性不足 = 近 20 日日均成交额（港股 + ADR）低于 "+Z.f(d.adv_min,0)+" 百万港元；走势仍强 = 自选股市场确认层 ≥70；业绩 = 14 天内有业绩（推算的会标注）。",
       "这一页只是把工作台已有的数据换成空头视角排列，权重是经验设定，<b>没有做过回测</b>，不影响自选股综合分。"
     ].join("<br><br>");

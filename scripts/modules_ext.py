@@ -604,6 +604,8 @@ def build_verify(cfg):
             raw = {**traw, **{k: v for k, v in fl.items() if not k.endswith("_series")}, "_sector": s.get("sector"),
                    "_adv_hkd": U.adv_hkd(hist, s["code"], cph, cc),
                    "_mcap_hkd": U.mcap_hkd({}, sb, hk, float(hist["close"].iloc[-1])) if hk else None}
+            _fl = U.float_shares(hk) if hk and s["code"].endswith(".HK") else None
+            raw["_fmcap_hkd"] = _fl * float(hist["close"].iloc[-1]) if _fl else raw["_mcap_hkd"]  # 流通市值（与 update.py 同口径）
             raws[s["code"]], is_hk[s["code"]] = raw, bool(hk)
             c0 = float(hist["close"].iloc[-1])
             fut_ret[s["code"]] = (float(fut["close"].iloc[4] / c0 - 1) * 100, float(fut["close"].iloc[19] / c0 - 1) * 100)

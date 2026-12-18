@@ -2,9 +2,9 @@
 """资金面 · 空头拥挤与逼空风险（data/squeeze.json）。研究看板，不进打分。
 
 港股（一手港股）
-  - 证监会每周淡仓（data/mkt/sfc_short_stock.csv，shortmargin.py 维护）：淡仓占总股本、4 周变化、回补天数
+  - 证监会每周淡仓（data/mkt/sfc_short_stock.csv，shortmargin.py 维护）：淡仓占实际流通股、4 周变化、回补天数
   - 港交所每日卖空成交（data/hk_short.json）：卖空比例 5 / 20 / 60 日
-  - 总股本 = Yahoo 市值 ÷ 股价（data/latest.json 的 mcap_hkd_b / price）
+  - 实际流通股 = data/free_float.json（free_float.py：CCASS 扣 H 股全流通 / Yahoo floatShares 取小），没有时退回总股本
 美股（ADR 与只在美国上市的）
   - FINRA 汇总空头头寸（api.finra.org consolidatedShortInterest，每月两次，约晚两周公布）：空头股数、回补天数、历史
   - 占流通股：按 Yahoo 的 sharesShort / shortPercentOfFloat 推出流通股，再用 FINRA 股数计算
@@ -29,6 +29,7 @@ MKT = DATA / "mkt"
 HKT = timezone(timedelta(hours=8))
 FINRA = "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest"
 WARN = []
+FF, SB = {}, None
 
 
 def warn(m):
@@ -134,6 +135,13 @@ def main():
     H = {s["code"]: s for s in hks.get("stocks", [])}
     cons = (load_json(DATA / "consensus_cache.json", {}) or {}).get("items", {})
     stocks = cfg.get("stocks", [])
+    global FF, SB
+    FF = (load_json(DATA / "free_float.json", {}) or {}).get("stocks", {})
+    try:
+        SB = pd.read_csv(DATA / "southbound.csv", dtype={"hk_code": str})
+        SB["hk_code"] = SB["hk_code"].str.zfill(5)
+    except Exception:  # noqa: BLE001
+        SB = pd.DataFrame(columns=["date", "hk_code", "shares", "pct", "src"])
 
     # 证监会淡仓周度历史（只取自选股）
     try:
@@ -168,9 +176,11 @@ def main():
         # ---- 港股 ----
         if hk:
             h = H.get(hk, {})
-            shares = None
-            if ls.get("mcap_hkd_b") and ls.get("price") and ls.get("currency") == "HKD":
+            ff = FF.get(hk) or {}
+            shares = ff.get("float_sh")  # 实际流通股（free_float.py），没有时退回总股本
+            if not shares and ls.get("mcap_hkd_b") and ls.get("price") and ls.get("currency") == "HKD":
                 shares = ls["mcap_hkd_b"] * 1e8 / ls["price"]
+            row["float_ratio"], row["float_src"], row["float_note"] = ff.get("ratio"), ff.get("src") or "总股本", ff.get("note") or ""
             g = sfc[sfc["code"] == hk].sort_values("date")
             if len(g):
                 last = g.iloc[-1]
@@ -190,9 +200,10 @@ def main():
                     row["sfc_chg4"] = r((last["sh"] / g.iloc[-5]["sh"] - 1) * 100, 1)
             row["dtc_hk"] = h.get("dtc")
             row["sr_ma5"], row["sr_ma20"], row["sr_ma60"] = h.get("ma5"), h.get("ma20"), h.get("ma60")
-            sb = (ls.get("southbound") or {}).get("values") or []
-            if len(sb) >= 6 and sb[-6] is not None and sb[-1] is not None:
-                row["sb_chg5"] = r(sb[-1] - sb[-6], 2)   # 港股通持股比例 5 日变化，百分点
+            sbh = SB[SB["hk_code"] == hk].sort_values("date").drop_duplicates("date", keep="last") if len(SB) else SB
+            if shares and len(sbh) >= 6:
+                v = sbh["shares"].astype(float).values
+                row["sb_chg5"] = r((v[-1] - v[-6]) / shares * 100, 2)   # 港股通持股 5 日变化，占流通股百分点
         # ---- 美股 ----
         t = row["us"]
         if t and len(fin):

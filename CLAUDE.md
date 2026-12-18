@@ -33,6 +33,7 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/events_hk.py     港股公司事件（回购、董事 / 大股东权益披露、重要公告）→ hk_events.json
   ├─ scripts/macro.py         宏观（恐慌与风险、中美宏观、跨资产）→ macro.json；行业 · AI → ai_industry.json（只用免费公开数据，不调用 Alpha派）
   ├─ scripts/shortmargin.py   港股卖空（港交所日报 + 证监会淡仓）→ hk_short.json；A股融资融券（东方财富）→ margin.json
+  ├─ scripts/free_float.py    自选港股实际流通股 → free_float.json（squeeze / short_candidates 当次用，update.py 打分下次运行用）
   ├─ scripts/squeeze.py       空头拥挤与逼空风险（淡仓、卖空比例、FINRA 美股空头头寸）→ squeeze.json，在 shortmargin.py 之后跑
   ├─ scripts/holdings.py      13F 机构持仓、公募基金持仓
   ├─ scripts/ifind.py         同花顺 iFinD HTTP 接口封装（refresh_token → access_token）
@@ -65,7 +66,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | southbound.html | southbound_module.json | 东方财富数据中心、港交所披露易 |
 | ccass.html | ccass.json | 港交所 CCASS |
 | hkshort.html 港股卖空 | hk_short.json；mkt/hk_short_*.csv、sfc_short_*.csv | 每日：港交所《市场报价》dYYMMDDe.htm 的卖空成交日报（文件约 20MB，只用 Range 取最后 1.5MB）；全市场比例 = 指定证券（不含 ETP）卖空额 ÷ 主板成交额。港交所只保留约 2 个月日报，更早的逐日积累。每周：证监会淡仓申报汇总 CSV（约晚一周）。逐日只存自选股、行业（hk_universe 行业）和全市场；名单可在 config.yaml `hk_short.extra` 加 |
-| squeeze.html 空头拥挤 | squeeze.json；mkt/finra_si.csv | 2026-12-17 加，研究看板，不进打分。港股：证监会淡仓 ÷ 总股本（Yahoo 市值 ÷ 股价）、1 年分位、4 周变化、回补天数、20 日卖空比例（复用 hk_short.json / sfc_short_stock.csv）。美股（ADR 和只在美国上市的）：FINRA `api.finra.org/data/group/otcMarket/name/consolidatedShortInterest`（免登录，POST；按 symbolCode 的 domainFilters + settlementDate GREATER 过滤，**不能排序**，否则 400），每月两次、约晚两周，缓存 mkt/finra_si.csv；占流通股用 Yahoo sharesShort / shortPercentOfFloat 反推流通股。空头拥挤分 = 港 / 美各自池内百分位加权、取较高一边；逼空风险（高 / 中 / 低）= 拥挤分 ≥70 + 触发条件个数（价格转强、淡仓 / 空头回补、港股通增持、两周内业绩），规则经验设定、无回测。**借券利用率 / 费率没有接入**：盈透公开借券 FTP（ftp3.interactivebrokers.com）和 iborrowdesk 从 GitHub Actions 都连不上，港交所 / 证监会不公布借券数据；用户有券商或 Markit 数据再接。空头候选页（shorts.html）会链接到 squeeze.html#代码 |
+| squeeze.html 空头拥挤 | squeeze.json；mkt/finra_si.csv | 2026-12-17 加，研究看板，不进打分。港股：证监会淡仓 ÷ **实际流通股**（2026-12-18 改，见下方「实际流通股」）、1 年分位、4 周变化、回补天数、20 日卖空比例（复用 hk_short.json / sfc_short_stock.csv）。美股（ADR 和只在美国上市的）：FINRA `api.finra.org/data/group/otcMarket/name/consolidatedShortInterest`（免登录，POST；按 symbolCode 的 domainFilters + settlementDate GREATER 过滤，**不能排序**，否则 400），每月两次、约晚两周，缓存 mkt/finra_si.csv；占流通股用 Yahoo sharesShort / shortPercentOfFloat 反推流通股。空头拥挤分 = 港 / 美各自池内百分位加权、取较高一边；逼空风险（高 / 中 / 低）= 拥挤分 ≥70 + 触发条件个数（价格转强、淡仓 / 空头回补、港股通增持、两周内业绩），规则经验设定、无回测。**借券利用率 / 费率没有接入**：盈透公开借券 FTP（ftp3.interactivebrokers.com）和 iborrowdesk 从 GitHub Actions 都连不上，港交所 / 证监会不公布借券数据；用户有券商或 Markit 数据再接。空头候选页（shorts.html）会链接到 squeeze.html#代码 |
 | margin.html 融资融券 | margin.json | 东方财富数据中心（RPTA_RZRQ_LSHJ 合计、LSDB 分市场、RPTA_WEB_RZRQ_GGMX 个股、RPTA_WEB_BKJYMX 概念）。行业 = 申万一级，用个股明细按 funds/sw1_map.json 汇总。个股名单用 `earnings_calendar.a_tech`。深交所官网对 GitHub 连接被重置，上交所官网可用但只有沪市，所以统一用东方财富 |
 | crowding.html | crowding.json、market_crowding.json | A 股用 iFinD 申万一级（官网备用）；港股和美股用 Yahoo |
 | etf.html | etf.json、etf_cn.json | 港美用 Yahoo；A 股 ETF 份额、国家队、融资余额用 iFinD |
@@ -82,6 +83,8 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | risk.html 恐慌与风险 | macro.json | 恐慌温度（中美各自指标三年分位的平均）、风险闸门（规则写在页面上）。VIX/VXN/MOVE/VXFXI/美元/人民币用 Yahoo；50ETF QVIX 用 akshare；信用利差用 FRED（API），取不到时用 IEF÷HYG 代理 |
 | macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、社融、中美国债收益率仍是东方财富（akshare），两融用 data/margin.json（东方财富全市场合计）。表格有“来源”列 |
 | ai.html AI 行业 | ai_industry.json、ai_capex_hist.json、semi.json、ai_heat.json | **半导体景气**（2026-12-16 加）：台湾月营收用证交所 / 柜买中心 OpenAPI（只给最新月），历史用 FinMind 免费接口回补，缓存 mkt/tw_revenue.csv，名单在 config.yaml `tw_revenue`；MOPS 官网对 GitHub 超时。统计局集成电路、手机、电脑、光电子、基站、机器人产量和电子行业增加值 / 出口交货值。**AI 模型热度**：OpenRouter 排行页（解析页面里的无障碍文字表：本月前 10 模型、周度厂商份额，份额历史逐周积累在 mkt/openrouter_share.csv；不是官方接口，页面改版会失效）；Hugging Face API 各机构前 50 模型 30 天下载量（mkt/hf_downloads.csv 逐日）。行情部分：Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
+
+**实际流通股（2026-12-18 用户要求，所有"占比"都按它）**：`scripts/free_float.py` → data/free_float.json（float_sh、ratio、src、note），缓存 mkt/yf_float.json（Yahoo 每 7 天刷新）。一手港股 = min（① CCASS 当日全部持股 − 中国结算 A00005 H 股全流通户口；② Yahoo floatShares，仅当 ≤ H 股已发行 × 1.05，A+H 公司的 Yahoo 数含 A 股不用）；有 ADR 的公司港美可互换，只用 ②。用到的地方：空头拥挤淡仓占比、空头候选逼空提示（淡仓占流通市值）、打分资金面港股通 5 / 20 日变化与拥挤度「南向加仓」（港股通持股股数 ÷ 流通股，历史用当前流通股折算）、小市值门槛（流通股 × 股价，latest.json `fmcap_hkd_b`；`mcap_hkd_b` 仍是总市值）。港股通页面、CCASS 页面展示的持股比例仍是交易所口径（占已发行股本）。局限：基石 / Pre-IPO 禁售股若已存入 CCASS 且 Yahoo 未剔除仍算流通；大股东借出股票时淡仓占比偏高（如阿里健康）。
 
 **已知限制**：
 - 东方财富 push2 接口对 GitHub IP 不通。

@@ -852,6 +852,21 @@ def load_short_data():
     return out
 
 
+_FF = None
+
+
+def float_shares(hk_code):
+    """实际流通股（scripts/free_float.py 生成，上一次运行的结果）。没有返回 None。"""
+    global _FF
+    if _FF is None:
+        try:
+            _FF = json.loads((DATA / "free_float.json").read_text(encoding="utf-8")).get("stocks", {})
+        except Exception:  # noqa: BLE001
+            _FF = {}
+    v = (_FF.get(str(hk_code).zfill(5)) or {}).get("float_sh") if hk_code else None
+    return float(v) if v else None
+
+
 def flow_raw(hk_code, sb_all, short_data, px, cons, asof=None):
     """资金面原始值。asof 给定时只用该日（含）之前的数据（信号验证回测用）。"""
     out = {"sb_series": None, "short_series": None}
@@ -876,7 +891,13 @@ def flow_raw(hk_code, sb_all, short_data, px, cons, asof=None):
                     use = pd.concat([em, tail])
             else:
                 use = hx if not hx.empty else em
-            ser = use.sort_values("date").drop_duplicates("date", keep="last").set_index("date")["pct"].astype(float)
+            use = use.sort_values("date").drop_duplicates("date", keep="last").set_index("date")
+            fl = float_shares(hk_code)
+            if fl and "shares" in use.columns and use["shares"].notna().all():
+                # 港股通持股占实际流通股（free_float.json），而不是占已发行股本（用户 2026-12-18）
+                ser = (use["shares"].astype(float) / fl * 100)
+            else:
+                ser = use["pct"].astype(float)
             if asof is not None:
                 ser = ser[ser.index <= asof.strftime("%Y-%m-%d")]
             out["sb_series"] = ser
@@ -1013,7 +1034,7 @@ def score_cross(raws, is_hk, cfg):
             layers[lk] = {"name": lname, "score": None if sc is None else round(sc, 1),
                           "n": len(av), "cover": round(cover, 2), "factors": fs}
         # 小市值：价格类因子打折（成交稀少时一点异动就会把百分位推到两端）
-        mcap = raws[c].get("_mcap_hkd")
+        mcap = raws[c].get("_fmcap_hkd", raws[c].get("_mcap_hkd"))  # 流通市值
         small = mcap is not None and mcap < sig.get("small_cap_hkd", 5e9)
         k_sc = sig.get("small_cap_k", 0.6) if small else 1.0
         if small and layers["technical"]["score"] is not None:
@@ -1056,7 +1077,7 @@ def score_cross(raws, is_hk, cfg):
         else:
             signal = "中性"
         out[c] = {"score": comp, "signal": signal, "layers": layers, "crowd": crowd, "crowd_adj": round(adj, 1),
-                  "small_cap": small, "liq_k": round(k_liq, 2), "adv_hkd": adv, "mcap_hkd": mcap,
+                  "small_cap": small, "liq_k": round(k_liq, 2), "adv_hkd": adv, "mcap_hkd": raws[c].get("_mcap_hkd"), "fmcap_hkd": mcap,
                   "x": 50.0 if layers["fundamental"]["score"] is None else layers["fundamental"]["score"], "y": None if y is None else round(y, 1)}
     return out
 
@@ -1386,6 +1407,8 @@ def main():
             raw = {**traw, **fraw, **flraw, "_sector": s["sector"], "_n_analysts": cons.get("n_analysts"),
                    "_adv_hkd": adv_hkd(px, s["code"], cpx, s["cons_code"]),
                    "_mcap_hkd": mcap_hkd(cons, sb_all, s["hk_code"], price)}
+            fl = float_shares(s["hk_code"]) if s["code"].endswith(".HK") else None  # 小市值门槛按流通市值（用户 2026-12-18）
+            raw["_fmcap_hkd"] = fl * price if fl else raw["_mcap_hkd"]
             if s["code"] in crowd_mod:
                 raw["crowd_mod"] = crowd_mod[s["code"]]
         except Exception as e:  # noqa: BLE001
@@ -1431,7 +1454,7 @@ def main():
         if r["liq_k"] < 1:
             gaps.append(f"日均成交额约 {r['adv_hkd'] / 1e6:.0f} 百万港元，低于 {cfg['signal'].get('liquidity_min_hkd', 3e7) / 1e6:.0f} 百万，综合分已向 50 收缩（系数 {r['liq_k']:.2f}）")
         if r["small_cap"]:
-            gaps.append(f"市值约 {r['mcap_hkd'] / 1e8:.0f} 亿港元，低于 {cfg['signal'].get('small_cap_hkd', 5e9) / 1e8:.0f} 亿，市场确认层和拥挤度调整打 {cfg['signal'].get('small_cap_k', 0.6) * 10:.0f} 折")
+            gaps.append(f"流通市值约 {(r.get('fmcap_hkd') or r['mcap_hkd']) / 1e8:.0f} 亿港元，低于 {cfg['signal'].get('small_cap_hkd', 5e9) / 1e8:.0f} 亿，市场确认层和拥挤度调整打 {cfg['signal'].get('small_cap_k', 0.6) * 10:.0f} 折")
         if signal == "中性" and r["signal"] == "积极":
             gaps.append("业绩发布前，积极信号暂时改为中性")
 
@@ -1470,6 +1493,7 @@ def main():
                 "crowd_adj": r["crowd_adj"],
                 "adv_hkd_m": None if r["adv_hkd"] is None else round(r["adv_hkd"] / 1e6, 1),
                 "mcap_hkd_b": None if r["mcap_hkd"] is None else round(r["mcap_hkd"] / 1e8, 1),
+                "fmcap_hkd_b": None if r.get("fmcap_hkd") is None else round(r["fmcap_hkd"] / 1e8, 1),
                 "events": [{k: e[k] for k in ("date", "tag", "title")} for e in evs],
                 "layers": layers,
                 "reason": reason_text(layers, r["crowd"]),
