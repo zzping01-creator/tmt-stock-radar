@@ -230,6 +230,128 @@ def yahoo_one(yc, next_date):
     return out
 
 
+
+# ---------------- 业绩前瞻：我的模型 vs 一致预期、持仓与拥挤 ----------------
+def prev_period(p):
+    """4Q26 → 4Q25；2026 → 2025。"""
+    if len(p) == 4 and p[1] == "Q":
+        return f"{p[:2]}{int(p[2:]) - 1:02d}"
+    if p.isdigit():
+        return str(int(p) - 1)
+    return None
+
+
+def model_period(per):
+    """业绩日历的报告期 → 模型里的列名：4Q26 → 4Q26，FY26 → 2026；1H 等模型没有的返回 None。"""
+    if not per:
+        return None
+    if len(per) == 4 and per[1] == "Q":
+        return per
+    if per.startswith("FY") and per[2:].isdigit():
+        return "20" + per[2:]
+    return None
+
+
+def mine_vs_cons(code, row):
+    """我的模型（data/my_models/<代码>.json）当期预测 vs Yahoo 当季一致预期。
+    比较增速（与货币无关）；去年同期 EPS 与 Yahoo 的 yearAgoEps 差 10% 以内（同口径）才比绝对值。"""
+    m = load(DATA / "my_models" / f"{code}.json", None)
+    nx = row.get("next") or {}
+    mp = model_period(nx.get("period"))
+    if not m or not mp:
+        return None
+    P = [x["p"] for x in m.get("periods", [])]
+    pp_ = prev_period(mp)
+    if mp not in P or pp_ not in P:
+        return None
+    i, j = P.index(mp), P.index(pp_)
+    S = m.get("series", {})
+    unit = 1e6 if "mn" in str(m.get("unit", "")) else 1.0
+
+    def val(k, idx):
+        a = S.get(k) or []
+        return num(a[idx]) if idx < len(a) else None
+
+    def yoy(k):
+        a, b = val(k, i), val(k, j)
+        return (a / b - 1) * 100 if a is not None and b and b > 0 and a > 0 else None
+
+    out = {"period": mp, "est": bool(m["periods"][i].get("est")), "unit": m.get("unit"),
+           "ver": (m.get("version") or {}).get("uploaded") or m.get("updated"),
+           "ver_note": (m.get("version") or {}).get("note")}
+    eps_k = "ng_eps" if S.get("ng_eps") else "eps"
+    out["rev"], out["rev_yoy"] = val("rev", i), rnd(yoy("rev"), 1)
+    out["op_yoy"] = rnd(yoy("ng_op") if S.get("ng_op") else yoy("op"), 1)
+    out["eps"], out["eps_yoy"] = rnd(val(eps_k, i), 3), rnd(yoy(eps_k), 1)
+    out["eps_basis"] = "经调整" if eps_k == "ng_eps" else "报表"
+    segs = []
+    for k, name, lvl in m.get("segments", []):
+        if k == "rev":
+            continue
+        segs.append({"name": name, "lvl": lvl, "v": rnd(val(k, i), 1), "yoy": rnd(yoy(k), 1)})
+    out["segs"] = segs
+    # 对比一致预期（只有季度报告期才有 Yahoo 0q）
+    if mp[1:2] == "Q":
+        if row.get("rev_q_g") is not None and out["rev_yoy"] is not None:
+            out["rev_gap_pp"] = rnd(out["rev_yoy"] - row["rev_q_g"], 1)
+        rq = num(row.get("rev_q"))
+        if rq and out["rev"]:
+            r = out["rev"] * unit / rq
+            if 0.8 <= r <= 1.25:
+                out["rev_gap"] = rnd((r - 1) * 100, 1)
+        eq, ya, mine_ya = num(row.get("eps_q")), num(row.get("eps_q_ya")), val(eps_k, j)
+        if eq and ya and mine_ya and abs(mine_ya / ya - 1) <= 0.10 and out["eps"] and eq > 0:
+            out["eps_gap"] = rnd((out["eps"] / eq - 1) * 100, 1)
+        if row.get("eps_q_g") is not None and out["eps_yoy"] is not None:
+            out["eps_gap_pp"] = rnd(out["eps_yoy"] - row["eps_q_g"], 1)
+    return out
+
+
+def pre_flags(r):
+    """业绩前检查表的看点：[文字, 方向 up/dn/warn, 类别]。规则写在页面口径说明里。"""
+    f = []
+    m = r.get("mine") or {}
+    g = m.get("eps_gap") if m.get("eps_gap") is not None else m.get("eps_gap_pp")
+    unit = "%" if m.get("eps_gap") is not None else "pp"
+    if g is not None and abs(g) >= 3:
+        f.append([f"我的 EPS {'高' if g > 0 else '低'}于一致 {abs(g):.0f}{unit}", "up" if g > 0 else "dn", "预期差"])
+    g = m.get("rev_gap") if m.get("rev_gap") is not None else m.get("rev_gap_pp")
+    unit = "%" if m.get("rev_gap") is not None else "pp"
+    if g is not None and abs(g) >= 2:
+        f.append([f"我的收入{'高' if g > 0 else '低'}于一致 {abs(g):.0f}{unit}", "up" if g > 0 else "dn", "预期差"])
+    def rvtxt(lab, rv):
+        amt = "超过 50%" if abs(rv) > 50 else f" {abs(rv):.0f}%"  # 基数小 / 转亏时百分比失真
+        return [f"{lab} 30 天{'上修' if rv > 0 else '下修'}{amt}", "up" if rv > 0 else "dn", "预期动量"]
+    rv = r.get("eps_q_rv30")
+    if rv is not None and abs(rv) >= 2 and (r.get("eps_q_n") or 0) >= 3:
+        f.append(rvtxt("本季 EPS 预期", rv))
+    rv = r.get("fy1_rv30")
+    if rv is not None and abs(rv) >= 2 and (r.get("n_analysts") or 0) >= 5:  # 覆盖 <5 家不看（与打分一致）
+        f.append(rvtxt("下一财年 EPS", rv))
+    if r.get("n_surp", 0) >= 4:
+        if r["beats"] >= r["n_surp"] - 1:
+            f.append([f"近 {r['n_surp']} 次 {r['beats']} 次超预期", "up", "历史"])
+        elif r["beats"] <= 1:
+            f.append([f"近 {r['n_surp']} 次仅 {r['beats']} 次超预期", "dn", "历史"])
+    if r.get("n_q", 0) >= 4 and r.get("avg_rel") is not None:
+        n_rel = sum(1 for q in r.get("quarters", [])[:8] if q.get("r2_rel") is not None)
+        if n_rel >= 4 and (r["ups"] >= n_rel - 1 or r["ups"] <= 1):
+            f.append([f"业绩后 2 日跑赢 {r['ups']}/{n_rel} 次", "up" if r["ups"] >= n_rel - 1 else "dn", "历史"])
+    if r.get("r20_rel") is not None and abs(r["r20_rel"]) >= 10:
+        f.append([f"近 20 日相对{'涨' if r['r20_rel'] > 0 else '跌'} {abs(r['r20_rel']):.0f}%", "warn", "定价与持仓"])
+    o = r.get("opt_ratio")
+    if o is not None and (o >= 1.3 or o <= 0.7):
+        f.append([f"期权定价波动是历史 {o:.1f} 倍", "warn", "定价与持仓"])
+    p = r.get("pos") or {}
+    if p.get("crowd") is not None and p["crowd"] >= 70:
+        f.append([f"空头拥挤 {p['crowd']:.0f}" + (f"，逼空风险{p['risk']}" if p.get("risk") in ("高", "中") else ""), "warn", "定价与持仓"])
+    c4 = p.get("sfc_chg4")
+    if c4 is not None and abs(c4) >= 20 and (p.get("sfc_pct") or 0) >= 0.2:  # 淡仓占流通股 <0.2% 时变化率没有意义
+        t = f"增至 {1 + c4 / 100:.1f} 倍" if c4 >= 100 else f"{'增' if c4 > 0 else '减'} {abs(c4):.0f}%"
+        f.append([f"淡仓 4 周{t}（占流通股 {p['sfc_pct']:.1f}%）", "warn", "定价与持仓"])
+    return f
+
+
 # ---------------- 主流程 ----------------
 def build(cfg, offline=False):
     stocks = cfg.get("stocks", [])
@@ -247,6 +369,8 @@ def build(cfg, offline=False):
     ycache = load(yq_p, {})  # 上次 Yahoo 结果，失败时沿用
 
     hk_by_code = {s["code"]: s for s in hke.get("stocks", [])}
+    sq = {x["code"]: x for x in (load(DATA / "squeeze.json", {}).get("stocks") or [])}
+    lt = {x["code"]: x for x in (load(DATA / "latest.json", {}).get("stocks") or [])}
     ann = hke.get("ann", []) or []
     di = hke.get("di", []) or []
 
@@ -377,6 +501,17 @@ def build(cfg, offline=False):
             "quarters": qs[:8], "events": ev, "recent": recent,
         }
         row["flags"] = flags(row)
+        q = sq.get(code) or {}
+        l = lt.get(code) or {}
+        row["pos"] = {"crowd": q.get("crowd"), "risk": q.get("risk"), "sfc_pct": q.get("sfc_pct"), "sfc_chg4": q.get("sfc_chg4"),
+                      "us_si": q.get("us_si_pct") if q.get("us_si_pct") is not None else q.get("si_float"),
+                      "score": l.get("score"), "signal": l.get("signal"), "x": l.get("x")}
+        try:
+            row["mine"] = mine_vs_cons(code, row)
+        except Exception as e:  # noqa: BLE001
+            warn(f"{code} 我的模型对比失败：{type(e).__name__}")
+            row["mine"] = None
+        row["pre"] = pre_flags(row)
         rows.append(row)
 
     # 全市场事件（恒指季检、港股通调整等，不属于单只股票）
@@ -398,7 +533,8 @@ def build(cfg, offline=False):
     n_q = sum(1 for r in rows if r["eps_q"] is not None)
     n_h = sum(1 for r in rows if r["n_surp"])
     n_o = sum(1 for r in rows if r["opt"])
-    print(f"催化剂与预期差：{len(rows)} 只；Yahoo 调用 {n_y}、失败 {n_fail}；有本季预期 {n_q}、有历次意外 {n_h}、有期权 {n_o}")
+    n_m = sum(1 for r in rows if r.get("mine"))
+    print(f"催化剂与预期差：{len(rows)} 只；Yahoo 调用 {n_y}、失败 {n_fail}；有本季预期 {n_q}、有历次意外 {n_h}、有期权 {n_o}、有我的模型对比 {n_m}")
 
 
 def flags(r):

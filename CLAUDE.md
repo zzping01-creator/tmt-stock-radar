@@ -42,6 +42,7 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/industry_db.py   行业跟踪：用户收到的公司 / 行业数据库（xlsx）只抽少数指标 + 边际信号 → **加密** data/industry_db/<代码>.enc.json（本地 / 对话里跑）；scripts/vault.py 加解密
   ├─ scripts/pe_band.py       个股拆解的 PE band（iFinD 历史一致预期月末快照 + Yahoo 周线）→ data/pe_band.json
   ├─ scripts/pairs.py         配对与相对价值（只读 pe_band / prices / latest / consensus_ifind，不联网）→ data/pairs.json
+  ├─ scripts/ic_track.py      实盘滚动 IC（只读 factors_history.csv + data/prices，不联网）→ data/ic_track.json
   └─ scripts/short_candidates.py  空头候选（只读 latest / pe_band / hk_short / hk_events / mkt/hk_ann / calendar 等，不联网）→ data/short_candidates.json
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ```
@@ -73,12 +74,12 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | crowding.html | crowding.json、market_crowding.json | A 股用 iFinD 申万一级（官网备用）；港股和美股用 Yahoo |
 | etf.html | etf.json、etf_cn.json | 港美用 Yahoo；A 股 ETF 份额、国家队、融资余额用 iFinD |
 | 13f.html / funds.html | 13f.json、funds.json | 13f.info（SEC 对 GitHub 返回 403）；天天基金（akshare）；申万成分 |
-| verify.html | verify.json | 历史回算 IC：新旧打分并排（五分组、多空累计、不重叠 IC、前后半年） |
+| verify.html | verify.json、ic_track.json | 历史回算 IC：新旧打分并排（五分组、多空累计、不重叠 IC、前后半年）。**实盘滚动 IC（2026-12-18 加）**：`scripts/ic_track.py` 每次全量运行重算 factors_history.csv 里全部因子、层分、合成分（合成 / 层从 config `ic_track.start` 默认 2026-12-16 起算）与之后 5 / 20 日相对收益（减当日池平均）的 Spearman IC；当日 ≥8 只有值才算；t 按重叠调整（×√(n/h)）；另列不重叠 20 日、按信号月份的月度 IC、预期方向是否一致（期数 ≥10 才判断）；Yahoo vs iFinD（EPS 30 / 90 天修正、下一财年收入增速）只在两家都有值的样本上比排名相关、方向一致率和 IC。门槛：预期层 20 日 IC 满 40 期才"可下结论"，按交易日推算约 2027-03 |
 | calendar.html | calendar.json、earnings_dates.json、macro_events.json | Alpha派业绩日；规则推算解禁、季检等。宏观事件页面端合并：美联储议息（官网）、BEA（GDP / PCE / 贸易，官网 ICS）、统计局年度发布日程（官网，requests 握手失败所以用 curl_cffi；下一年日程 12 月底才公布，公布前按上一年同月推算并标"推算"）、LPR 每月 20 日推算。**BLS 网站拒绝程序访问，CPI / 非农 / PPI 日期手动维护在 config.yaml `macro_calendar.bls`，每年 10 月左右 BLS 公布下一年日程后要补一次** |
 | earnings.html 业绩日历 | earnings_calendar.json、earnings_history.json | 自选股 + A 股科技（config.yaml `earnings_calendar`）；状态分确定 / 预约 / 预测，预测必须标注。**用户要求每周一更新一次**（`run_weekday`），其他运行跳过；要立刻重算，手动触发时带 `-f inputs[earnings_refresh]=1` |
 | pairs.html 配对与相对价值 | pairs.json | 2026-12-17 加（用户：多空视角看 A 对 B）。只用已有数据：价格比 = 周线收盘比（PE band 股价近 5 年，没有 PE band 的用日线合成、只有近 2 年），港美混配不换汇；PE 溢价 = 下一年 PE（同 PE band 口径）A÷B−1；EPS 修正差 = pe_band_eps.csv 同一财年月末快照 3 个月修正 A−B（只有港股一手，美股中概只看 Yahoo 当前 30/90 天）；另有 120 日相关、beta、近 3 年周线 AR(1) 回归半衰期、滚动 60 日相关。分位 = 近 5 年周度历史位置。常用配对名单在 config.yaml `pairs`，页面上也能任选两只，链接 `pairs.html#A~B`。只描述位置，不给多空结论，不进打分 |
 | shorts.html 空头候选 | short_candidates.json | 2026-12-17 加（用户同意做空头筛选，和首页象限并列；首页象限右侧有「空头候选」前 5 卡片）。研究看板，**不改综合分，未回测**。五个维度各 0–100（越高越值得研究做空），权重在 config.yaml `short_screen`（预期下修 30 / 估值偏高 20 / 空头加仓 15 / 内部人减持 15 / 股本供给 20）：预期下修 = Yahoo EPS 30 天、广度、90 天修正的截面百分位（覆盖 <5 家不计）；估值偏高 = PE band 5 年 z（无则 PE 相对 5 年均值）+ PE 相对同板块；空头加仓 = 港股淡仓 4 周变化 + 卖空比例 5 日较 60 日，美股空头月变化；内部人减持 = 港交所权益披露里董事 / 大股东（不含机构）90 天净卖出天数 ×15（最多 60）+ 持股比例降 ≥0.2pp 加 30 / ≥0.5pp 加 60，同日同股数一买一卖当关联主体转移剔除，美股无数据不计；股本供给 = 解禁 30 天内 100 / 90 天内 70，披露易近 180 天配售 / 可转债 / 供股 / 权证（14 天内算一次）1 次 60、2 次以上 100。百分位维度缺数据按 50，规则维度无事件为 0。逼空风险（港股淡仓占市值 + 回补天数，美股沽空占流通股）只作提示和象限纵轴；完整借券指标链接 squeeze.html#代码。日均成交额 <3000 万港元标「流动性不足」，不进象限 |
-| catalyst.html 催化剂与预期差 | catalysts.json；mkt/catalyst_hist.json（历次 EPS 意外逐次累积）、mkt/catalyst_yahoo.json（Yahoo 失败时沿用上次） | 2026-12-17 加，研究看板、不参与打分。每只自选股：下次业绩（earnings_calendar.json）；本季一致预期 = Yahoo 0q 的 EPS / 收入、同比、7/30/90 天修正（有 ADR 的港股用 ADR，config consensus_code；正负号变化时修正不给）；历次意外 = Yahoo get_earnings_dates 经调整 EPS（只到近 3 年，只有 EPS 没有收入），Alpha派 业绩日补日期；股价反应 = 主上市地 data/prices 收盘，业绩日前一交易日 → 业绩日后第一个交易日（两日窗口），相对 = 减基准（config benchmark），另算前 20 日 / 后 20 日；期权 = 美国上市代码、75 天内有业绩、到期日在业绩后 21 天内的平值跨式 ÷ 股价；提示规则写在页面口径说明；其他事件 = calendar.json（未来 120 天）、hk_events.json（回购、增减持、配售）、config.yaml `catalysts.manual`（产品发布等手动加）。Yahoo 对网易云音乐、赤子城、京东健康、阿里健康、东方甄选、心动、儒意、阅文、猫眼、智谱、MiniMax、商汤、优必选、极智嘉等港股没有季度预期和意外，只显示日期和事件 |
+| catalyst.html 催化剂与预期差 | catalysts.json（**业绩前检查表** 2026-12-18 加：每行 `mine` = 我的模型当期（4Q26 → 模型同名列，FY26 → 2026，1H 不比）vs Yahoo 0q，比同比增速差 pp，去年同期 EPS 与 Yahoo yearAgoEps 差 ≤10% 才比绝对值；`pos` = squeeze.json 空头拥挤 / 淡仓、latest.json 综合分；`pre` = 看点 [文字, up/dn/warn, 类别]，类别：预期差 / 预期动量 / 历史 / 定价与持仓，阈值写在页面口径说明；行业跟踪信号在浏览器用 vault.js 解密后并入，不进 JSON）；mkt/catalyst_hist.json（历次 EPS 意外逐次累积）、mkt/catalyst_yahoo.json（Yahoo 失败时沿用上次） | 2026-12-17 加，研究看板、不参与打分。每只自选股：下次业绩（earnings_calendar.json）；本季一致预期 = Yahoo 0q 的 EPS / 收入、同比、7/30/90 天修正（有 ADR 的港股用 ADR，config consensus_code；正负号变化时修正不给）；历次意外 = Yahoo get_earnings_dates 经调整 EPS（只到近 3 年，只有 EPS 没有收入），Alpha派 业绩日补日期；股价反应 = 主上市地 data/prices 收盘，业绩日前一交易日 → 业绩日后第一个交易日（两日窗口），相对 = 减基准（config benchmark），另算前 20 日 / 后 20 日；期权 = 美国上市代码、75 天内有业绩、到期日在业绩后 21 天内的平值跨式 ÷ 股价；提示规则写在页面口径说明；其他事件 = calendar.json（未来 120 天）、hk_events.json（回购、增减持、配售）、config.yaml `catalysts.manual`（产品发布等手动加）。Yahoo 对网易云音乐、赤子城、京东健康、阿里健康、东方甄选、心动、儒意、阅文、猫眼、智谱、MiniMax、商汤、优必选、极智嘉等港股没有季度预期和意外，只显示日期和事件 |
 | private.html Alpha派 | intel.json | Alpha派 Open API |
 | internet.html 互联网 | internet.json | 2026-12-16 加。游戏版号：新闻出版署（国产每月一页；进口每年一页、按批准时间归月），缓存 mkt/nppa.json；公司归属按出版 / 运营单位关键词，名单在 config.yaml `internet.game_companies`。iOS 中国游戏畅销榜：苹果 iTunes RSS（只给前 100），每天一份存 mkt/ios_grossing.csv，走势逐日积累。统计局：网上零售（只有累计）、服务零售、快递量与收入、通讯器材零售、移动流量、电信收入、5G 用户、软件业务收入 |
 | events.html 公司事件 | hk_events.json | 2026-12-16 加，只覆盖自选股中的港股。公告：披露易 titleSearchServlet 按股票查（stockId 来自 activestock_sehk_c.json），缓存 mkt/hk_ann.json。回购：解析"翌日披露报表"PDF 的购回报告，缓存 mkt/hk_buyback.csv，每次最多解析 `hk_events.pdf_per_run` 份；美元 / 人民币回购按固定汇率折港元。权益披露：di.hkex.com.hk NSAllFormList，缓存 mkt/hk_di.json；投行、资管等"机构"申报默认隐藏。申报人和公告标题都过 `MASK`（与 CCASS 同一规则） |
@@ -151,10 +152,10 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ## 7. 待办
 
 - [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）
-- [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重
+- [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重（2026-12-18 起 verify.html「实盘滚动 IC」自动算，预期层 20 日 IC 满 40 期约 2027-03，到时看结果再调）
 - [x] 港股 / A 股一致预期接入 iFinD（2026-12-16，展示 + 存档，未计分）
 - [ ] 打分：iFinD 修正与 Yahoo 修正攒满 2–3 个月后比 IC，决定港股修正因子用哪家
-- [ ] **iFinD 账号是免费版，2026-12-31 到期**（Refresh Token 同日到期）：续期后要在 GitHub Secrets 更新 `IFIND_REFRESH_TOKEN`；不续期则 A 股拥挤度 / A 股 ETF / 国家队 / 一致预期都会停
+- [ ] **iFinD 账号是免费版，2026-12-31 到期**（Refresh Token 同日到期；用户 12-18：不用提醒，到时自己换新的 API）：续期后要在 GitHub Secrets 更新 `IFIND_REFRESH_TOKEN`；不续期则 A 股拥挤度 / A 股 ETF / 国家队 / 一致预期都会停
 - [ ] 用户的 comp table 之后会定期导出纯数字 Excel：拿到第一份再写读取（仓库公开，券商 / VA 数字不能直接入库，先定存放位置）
 - [ ] 我的模型：腾讯已接入（2026-12-17）；其他公司等用户发模型，照 config.yaml `my_models.0700.HK` 加；用户补观点 / 牛熊目标价；仓库之后改私有
 - [ ] 行业跟踪（2026-12-18 上线腾讯 / 网易 / B站）：用户每月发新数据库就重跑；初始口令较短，建议用户换长口令（rekey）；网易、B站有了我的模型后在 config 加 `model` 对比；pipeline 新游上线日期可再接进催化剂日历
@@ -167,5 +168,6 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] 每年 10–11 月：把 BLS 下一年 CPI / 非农 / PPI 日期补进 config.yaml `macro_calendar.bls`
 - [ ] 公司事件：美股中概（只在美国上市的）还没有覆盖（SEC 对 GitHub 返回 403）
 - [ ] 互联网：iOS 畅销榜、OpenRouter 份额的走势要逐日 / 逐周积累，刚上线时只有一个点
+- [ ] 业绩前检查表：接入更多公司的我的模型后自动出现预期差；半年报公司（1H）模型没有半年列，暂不比
 - [ ] 催化剂与预期差：港股小票缺季度预期 / 意外（Yahoo 没有）；收入意外、指引没接；产品发布靠 config 手动加。期权隐含要到 2 月业绩季前才会有数
 - [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）

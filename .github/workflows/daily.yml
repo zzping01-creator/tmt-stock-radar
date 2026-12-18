@@ -178,6 +178,12 @@ jobs:
         continue-on-error: true
         run: python scripts/short_candidates.py
 
+      # 实盘滚动 IC：只读 factors_history.csv 和 data/prices，不联网
+      - name: Build rolling IC
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        run: python scripts/ic_track.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'

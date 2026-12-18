@@ -39,9 +39,23 @@
     <div id="tbl"></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>实盘跟踪</h2><span class="sub">每日存档的综合分（含预期层）与之后 5 日相对收益；2026-12-16 起为新方案，全部因子另存 factors_history.csv</span></div>
-    <div id="live"></div>
+    <div class="sec-h"><h2>实盘滚动 IC</h2><span class="sub">每天存档的全部因子（含历史回测测不了的预期层、iFinD 一致预期）与之后 5 / 20 日相对收益，每次运行重算，按月汇总。用来决定调权重、港股修正用 Yahoo 还是 iFinD</span><span class="right" id="trk-dt"></span></div>
+    <div id="trk-prog"></div>
+    <div id="live" style="margin-top:6px"></div>
+    <div class="chips" id="trk-chips" style="margin-top:10px"></div>
+    <div id="trk-tbl" style="margin-top:8px"></div>
   </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>Yahoo vs iFinD 一致预期</h2><span class="sub">只在两家都有值的港股上比，同一批样本</span></div>
+      <div id="trk-cmp"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>各层 20 日 IC（实盘）</h2><span class="right">每个存档日一个点</span></div>
+      <div class="chart" id="trk-chart"></div>
+      <div id="trk-lg"></div>
+    </section>
+  </div>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note" id="note"></div>
@@ -109,9 +123,57 @@
     ], d.results, {});
     var L=document.getElementById("live"), lv=d.live;
     if(lv && lv.ic5) L.appendChild(el("div",{cls:"lead"},"实盘 "+lv.days+" 天，可评估 "+lv.n_eval+" 天：综合分 5 日 IC "+Z.sgn(lv.ic5.mean,3)+"，IR "+lv.ic5.ir+"，t "+lv.ic5.t+"，胜率 "+lv.ic5.hit+"%。"));
-    else L.appendChild(el("div",{cls:"placeholder"},"实盘存档 "+((lv&&lv.days)||0)+" 天。存档满 10 天后开始计算（每个存档日需要之后 5 个交易日的收益），约 60 天后结论才有参考意义。"));
+    /* 没有结果时由下方「实盘滚动 IC」显示进度 */
     document.getElementById("note").textContent=d.note+" 方法：在过去约一年里每 5 个交易日取一个截面，用当时可得的行情、港股通和证监会淡仓数据重算新旧两套得分，计算与之后 5 日 / 20 日相对收益的 Spearman 秩相关（IC）。t = IC 均值 ÷ 标准差 × √期数。20 日收益的相邻样本有重叠，t 值约高估一倍，所以另列每 20 日取一次的「不重叠 IC」；前半年和后半年都为正才算稳定。拥挤度层越高越拥挤，IC 为负说明拥挤的股票之后跑输。参考项和拥挤度因子按原始值计算 IC。";
   }).catch(fail);
+
+  // ===== 实盘滚动 IC（data/ic_track.json，scripts/ic_track.py）=====
+  var KIND="合成";
+  Z.load("data/ic_track.json").then(function(T){
+    document.getElementById("trk-dt").textContent="存档 "+(T.first||"—")+" 至 "+(T.last||"—")+" · 行情至 "+(T.last_px||"—");
+    var P=document.getElementById("trk-prog"), pct=Math.min(100,Math.round((T.n_fund20||0)/T.target*100));
+    var bar=el("div",{style:"height:8px;background:#eee;margin:6px 0 4px;max-width:520px"}); var fill=el("div",{style:"height:8px;background:#800000;width:"+pct+"%"}); bar.appendChild(fill); P.appendChild(bar);
+    P.appendChild(el("div",{cls:"lead"},"已存档 "+T.n_days+" 天、"+T.n_stocks+" 只；可评估 5 日 IC "+T.n_eval5+" 期、20 日 IC "+T.n_eval20+" 期（预期层 "+T.n_fund20+" 期）。"+
+      (T.ready?"预期层 20 日 IC 已满 "+T.target+" 期，可以据此讨论调权重。":"预期层 20 日 IC 满 "+T.target+" 期才下结论，按交易日推算约 "+T.eta+"（每个存档日要等之后 20 个交易日的收益）。")));
+    var rows=T.rows||[], kinds=[]; rows.forEach(function(r){ if(kinds.indexOf(r.kind)<0) kinds.push(r.kind); });
+    var months=[]; rows.forEach(function(r){ Object.keys(r.m20||{}).concat(Object.keys(r.m5||{})).forEach(function(m){ if(months.indexOf(m)<0) months.push(m); }); }); months.sort(); months=months.slice(-4);
+    function st(x,h){ if(!x||!x.n) return el("span",{cls:"note"},"—"); var w=el("span"); w.appendChild(ic(x.mean)); w.appendChild(el("span",{style:"display:block;font-size:10.5px;color:#888"},x.n+" 期"+(Z.isNum(x.t)?" · t "+Z.sgn(x.t,1):""))); return w; }
+    function draw(){
+      var ch=document.getElementById("trk-chips"); ch.innerHTML=""; ch.appendChild(document.createTextNode("分类："));
+      kinds.forEach(function(k){ var b=el("button",{cls:k===KIND?"on":"",type:"button"},k); b.addEventListener("click",function(){ KIND=k; draw(); }); ch.appendChild(b); });
+      var cols=[
+        {key:"label",label:"因子",left:true,fmt:function(r){ return r.kind==="合成"||r.kind==="层"?el("b",null,r.label):r.label; }},
+        {key:"exp",label:"预期方向",title:"按打分设计，IC 应该为正（+）还是为负（−）；参考项不设方向",fmt:function(r){ return r.exp===1?"+":(r.exp===-1?"−":"—"); }},
+        {key:"ic5",label:"5 日 IC",sort:function(r){return r.ic5&&r.ic5.mean;},fmt:function(r){return st(r.ic5,5);}},
+        {key:"ic20",label:"20 日 IC",sort:function(r){return r.ic20&&r.ic20.mean;},fmt:function(r){return st(r.ic20,20);}},
+        {key:"nov",label:"不重叠 20 日",title:"每 20 个存档日取一次",sort:function(r){return r.nov20&&r.nov20.mean;},fmt:function(r){return st(r.nov20,1);}},
+        {key:"ok",label:"方向",title:"20 日 IC 与预期方向一致（期数 ≥10 才判断）",fmt:function(r){ var x=r.ic20; if(!r.exp||!x||!(x.n>=10)) return el("span",{cls:"note"},"—"); var ok=x.mean*r.exp>0; return el("span",{style:"color:"+(ok?C.RED:C.INK)+";font-weight:600"},ok?"一致":"相反"); }}
+      ].concat(months.map(function(m){ return {key:"m"+m,label:m+" 月",title:"该月存档日的 20 日 IC 平均（没有 20 日的用 5 日，标 *）",sort:function(r){ return (r.m20||{})[m]; },fmt:function(r){ var v=(r.m20||{})[m]; if(Z.isNum(v)) return ic(v); v=(r.m5||{})[m]; if(Z.isNum(v)){ var w=el("span"); w.appendChild(ic(v)); w.appendChild(document.createTextNode("*")); return w; } return "—"; }}; }))
+       .concat([{key:"cover",label:"覆盖",cls:"num",title:"最近一个存档日有值的股票占比",fmt:function(r){return r.cover+"%";},sort:function(r){return r.cover;}}]);
+      Z.table(document.getElementById("trk-tbl"), cols, rows.filter(function(r){return r.kind===KIND;}), {limit:15});
+    }
+    draw();
+    function pair(a,b){ var w=el("span"); w.appendChild(a&&a.n?ic(a.mean):document.createTextNode("—")); w.appendChild(document.createTextNode(" / ")); w.appendChild(b&&b.n?ic(b.mean):document.createTextNode("—")); w.appendChild(el("span",{style:"display:block;font-size:10.5px;color:#888"},((a&&a.n)||0)+" / "+((b&&b.n)||0)+" 期")); return w; }
+    var CM=document.getElementById("trk-cmp");
+    if((T.compare||[]).length){
+      Z.table(CM,[
+        {key:"label",label:"指标",left:true,fmt:function(r){return r.label;}},
+        {key:"n",label:"样本",cls:"num",fmt:function(r){return r.n_stocks+" 只 · "+r.n_obs;}},
+        {key:"rc",label:"排名相关",title:"同一天两家数值的截面秩相关（平均）",fmt:function(r){return Z.isNum(r.rank_corr)?Z.f(r.rank_corr,2):"—";}},
+        {key:"ss",label:"方向一致",cls:"num",fmt:function(r){return Z.isNum(r.same_sign)?r.same_sign+"%":"—";}},
+        {key:"y",label:"Yahoo IC 20日 / 5日",fmt:function(r){return pair(r.y20,r.y5);}},
+        {key:"i",label:"iFinD IC 20日 / 5日",fmt:function(r){return pair(r.i20,r.i5);}}
+      ], T.compare, {limit:0});
+      CM.appendChild(el("div",{cls:"note",style:"margin-top:6px"},"同一批股票、同一天比较，差异只来自数据源。排名相关、方向一致看两家说的是不是一回事；IC 看哪家更能预测之后的相对收益。20 日 IC 两家都满 40 期、差距稳定后再决定港股修正因子用哪家（目前打分用 Yahoo）。"));
+    } else CM.appendChild(el("div",{cls:"placeholder"},"还没有两家都有值的样本"));
+    var S=T.series||{}, base=T.dates||[];
+    var ln=[["score","综合分",C.RED,1.8],["L_fundamental","预期层","#c06060",1.2],["L_technical","市场确认层",C.INK,1.2],["L_flow","资金面层",C.G3,1]];
+    var any=ln.some(function(x){ return ((S[x[0]]||{}).ic20||[]).some(Z.isNum); });
+    if(any){
+      Z.chart(document.getElementById("trk-chart"), base, ln.map(function(x){ return {label:x[1],values:(S[x[0]]||{}).ic20||[],color:x[2],width:x[3]}; }), {refs:[0]});
+      document.getElementById("trk-lg").appendChild(Z.legend(ln.map(function(x){return [x[1],x[2]];})));
+    } else document.getElementById("trk-chart").appendChild(el("div",{cls:"placeholder"},"每个存档日要等之后 20 个交易日才有 20 日 IC，第一个点约在 "+(T.first?new Date(new Date(T.first).getTime()+28*864e5).toISOString().slice(0,10):"—")+" 出现"));
+  }).catch(function(e){ document.getElementById("trk-prog").appendChild(el("div",{cls:"placeholder"},"滚动 IC 还没生成（下次全量运行后出现）")); });
 
 })();
 </script>

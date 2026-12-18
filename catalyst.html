@@ -27,6 +27,21 @@
 td.wrap{white-space:normal;width:200px}
 .t th{white-space:nowrap}
 .t td .s2{display:block;font-size:11px;color:#888}
+.pre td.wrap{white-space:normal;min-width:130px;max-width:230px}
+.pre .flag{white-space:normal}
+.tally{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
+.tally .u{color:#800000;font-weight:600}.tally .d{color:#2f7d55;font-weight:600}
+.pv{border:1px solid #ddd;border-left:4px solid #800000;padding:10px 12px;margin:0 0 14px;background:#fff}
+.pv h3{margin:0 0 6px}
+.pv .g2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.pv .g2{grid-template-columns:minmax(0,1fr)}}
+.pv table{border-collapse:collapse;width:100%;font-size:12.5px}
+.pv th{font-size:11.5px;color:#666;font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid #ccc}
+.pv td{text-align:right;padding:4px 6px;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}
+.pv th.l,.pv td.l{text-align:left}
+.pv .cat{font-size:12px;color:#777;margin:6px 0 2px}
+.pv ul{margin:0;padding-left:0;list-style:none}.pv li{font-size:12.5px;line-height:1.6}
+.pv .nt{font-size:11.5px;color:#888;margin-top:6px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -37,6 +52,12 @@ td.wrap{white-space:normal;width:200px}
     <div class="sec-h"><h1>催化剂与预期差</h1><span class="sub">自选股下次业绩前，市场预期多少、上几次是超还是不及、公布后股价怎么走，以及回购、解禁、指数调整等事件。研究看板，不参与打分</span></div>
     <div class="kpis" id="kpis"></div>
     <div class="mk" id="mkt"></div>
+  </section>
+
+  <section class="sec pre">
+    <div class="sec-h"><h2>业绩前检查表</h2><span class="sub">下次业绩前要核对的几件事：我的预测和一致预期差多少、行业跟踪数据、预期修正方向、历史规律、股价和空头已经反映了多少。只罗列，不给结论</span></div>
+    <div class="chips" id="pchips"></div>
+    <div id="ptbl" style="margin-top:8px"></div>
   </section>
 
   <section class="sec">
@@ -71,16 +92,18 @@ td.wrap{white-space:normal;width:200px}
       · <b>股价反应</b>：主上市地收盘价，业绩日前一个交易日收盘 → 业绩日后第一个交易日收盘（两日窗口，覆盖盘前 / 盘后发布和港美时差）；<b>相对</b> = 减去基准（港股 3033 恒生科技 ETF，美股 KWEB）同期涨跌。业绩前 20 日、业绩后 20 日同口径。价格只存近 2 年，最多 8 次。<br>
       · <b>期权隐含</b>：只对美国上市代码（ADR / 中概），75 天内有业绩时计算：业绩日之后最近一期到期、最接近现价的跨式（认购 + 认沽中间价）÷ 股价，近似市场给到期前的预期波动幅度（含到期前所有交易日，不只是业绩）。与"历史平均波动"比，≥1.3 倍标"期权定价波动偏大"，≤0.7 倍标"偏小"。<br>
       · <b>提示规则</b>：本季 EPS 30 天修正 ≥+2% / ≤−2% 标上修 / 下修；近 8 次至少 4 次有意外数据、且最多 1 次不及预期标"惯常超预期"，最多 1 次超预期标"惯常不及预期"；上次超预期但 2 日相对跌超 3%、或不及预期但相对涨超 3% 单独标出；30 天内有业绩且近 20 日相对基准涨 / 跌超 10% 标"业绩前已大涨 / 大跌"。<br>
+      · <b>业绩前检查表</b>：<b>预期差</b> = 我的模型（个股页「我的模型」，目前只有接入了模型的公司）当期预测 vs Yahoo 当季一致预期；EPS 用经调整口径，去年同期 EPS 与 Yahoo 去年同季差 10% 以内（同口径、同货币）才比绝对值，否则比同比增速差（pp）；EPS 差 ≥3%、收入差 ≥2% 才列出。<b>行业跟踪</b> = 个股页「行业跟踪」的本月边际信号（偏离我的模型、同比拐点、加速 / 减速），在浏览器里用进站口令解密。<b>预期动量</b> = 本季 / 下一财年 EPS 30 天修正 ≥2%（覆盖 <5 家的不看下一财年，与打分一致；超过 50% 多是基数小或转亏，不写具体数）。<b>历史</b> = 近 8 次至多 1 次不及 / 至多 1 次超预期，以及业绩后 2 日相对基准跑赢次数一边倒（≥4 次有数据）。<b>定价与持仓</b> = 近 20 日相对基准涨跌 ≥10%、期权定价波动 ≥1.3 / ≤0.7 倍历史、空头拥挤分 ≥70（空头拥挤页）、证监会淡仓 4 周变化 ≥20%（占流通股 ≥0.2% 才看）。红 = 偏多的证据，绿 = 偏空，黑框 = 已在价格或仓位里、方向要自己判断。<br>
       · <b>其他事件</b>：解禁、除息、指数调整来自催化剂与解禁页（未来 120 天）；回购、董事 / 大股东增减持、配售来自公司事件页（只有港股）；产品发布等没有公开数据源，可在 config.yaml 的 <code>catalysts.manual</code> 手动添加。
     </div>
   </section>
 </main>
 
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el, D=null, SEL=null, WIN="全部", SEC="全部";
+  var Z=ZZ, el=Z.el, D=null, SEL=null, WIN="全部", SEC="全部", PWIN="90", IND={};
   Z.header("catalyst");
   Z.foot("数据来源：Yahoo Finance（季度一致预期、EPS 实际与预期、期权），Alpha派（业绩日），港交所披露易（回购、权益披露、配售），规则推算（标\"预测\"）。仅供个人跟踪参考，不构成投资建议。");
 
@@ -144,6 +167,7 @@ td.wrap{white-space:normal;width:200px}
   function drawDetail(){
     var r=D.rows.filter(function(x){return x.code===SEL;})[0]; var B=document.getElementById("detbody"); B.innerHTML="";
     if(!r){ B.appendChild(el("div",{cls:"placeholder"},"点上表中的一行查看")); return; }
+    preview(B,r);
     document.getElementById("detsub").textContent=r.name+"（"+r.code+(r.yahoo!==r.code?"，预期取 "+r.yahoo:"")+"）· 基准 "+r.bench+(r.stale?" · Yahoo 本次未取到，沿用上次":"");
     var g=el("div",{cls:"grid"});
     function cell(k,v,s){ var c=el("div"); c.appendChild(document.createTextNode(k)); var b=el("b"); if(v instanceof Node) b.appendChild(v); else b.textContent=v; c.appendChild(b); if(s) c.appendChild(el("span",{style:"font-size:11px;color:#888"},s)); g.appendChild(c); }
@@ -187,6 +211,72 @@ td.wrap{white-space:normal;width:200px}
     if(!(r.events||[]).length&&!(r.recent||[]).length) ev.appendChild(el("div",{cls:"placeholder"},"未来 120 天没有已知事件"));
   }
 
+
+  // ===== 业绩前检查表 =====
+  var CATS=["预期差","行业跟踪","预期动量","历史","定价与持仓"];
+  function indFlags(code){
+    var sg=IND[code]; if(!sg) return [];
+    // 偏离我的模型全部列出，其余取最重要的两条
+    var a=sg.filter(function(x){return x.kind==="模型";}), b=sg.filter(function(x){return x.kind!=="模型";}).slice(0,2);
+    return a.concat(b).map(function(x){ var name=(x.text.split("：")[0]||"").trim(); var lab=x.kind==="模型"?(x.dir>0?"高于模型":"低于模型"):x.kind;
+      return [name+" "+lab, x.dir>0?"up":"dn", "行业跟踪", x.text]; });
+  }
+  function allPre(r){ return (r.pre||[]).concat(indFlags(r.code)); }
+  function catCell(r,cat){ var w=el("span"), fs=allPre(r).filter(function(f){return f[2]===cat;});
+    if(!fs.length){ w.textContent="—"; w.style.color="#bbb"; return w; }
+    fs.forEach(function(f){ var x=el("span",{cls:"flag "+f[1]},f[0]); if(f[3]) x.title=f[3]; w.appendChild(x); }); return w; }
+  function tally(r){ var fs=allPre(r), u=fs.filter(function(f){return f[1]==="up";}).length, d=fs.filter(function(f){return f[1]==="dn";}).length, w=el("span",{cls:"tally"});
+    w.appendChild(el("span",{cls:"u"},"↑"+u)); w.appendChild(document.createTextNode(" ")); w.appendChild(el("span",{cls:"d"},"↓"+d)); return w; }
+  function drawPre(){
+    var ch=document.getElementById("pchips"); ch.innerHTML=""; ch.appendChild(document.createTextNode("下次业绩："));
+    function inWin(r,w){ var d=r.next&&Z.isNum(r.next.days)?r.next.days:9999; return w==="全部"||(d>=0&&d<=+w); }
+    [["30","30 天内"],["60","60 天内"],["90","90 天内"],["全部","全部"]].forEach(function(o){ var n=D.rows.filter(function(r){return inWin(r,o[0]);}).length;
+      var b=el("button",{cls:o[0]===PWIN?"on":"",type:"button"},o[1]+" "+n); b.addEventListener("click",function(){ PWIN=o[0]; drawPre(); }); ch.appendChild(b); });
+    var nm=D.rows.filter(function(r){return r.mine;}).length, ni=Object.keys(IND).length;
+    ch.appendChild(el("span",{style:"margin-left:10px;color:#888"},"我的模型 "+nm+" 家 · 行业跟踪 "+ni+" 家"));
+    var rs=D.rows.filter(function(r){return inWin(r,PWIN);}), box=document.getElementById("ptbl");
+    if(!rs.length){ box.innerHTML=""; box.appendChild(el("div",{cls:"placeholder"},"这个时间段内没有业绩。多数公司 4Q 业绩在 3 月，选「90 天内」或「全部」")); return; }
+    var cols=[
+      {key:"name",label:"公司",left:true,fmt:function(r){ return two(r.name, r.sub||""); }},
+      {key:"date",label:"下次业绩",left:true,fmt:function(r){ if(!r.next||!r.next.date) return "—"; var w=el("span"); w.appendChild(document.createTextNode(r.next.date.slice(5)+" ")); w.appendChild(tag(r.next.status)); w.appendChild(el("span",{cls:"s2"},(r.next.period||"")+" · "+r.next.days+" 天后")); return w; },
+        sort:function(r){ return r.next&&Z.isNum(r.next.days)?r.next.days:null; }},
+      {key:"tally",label:"证据",title:"红 = 偏多证据条数，绿 = 偏空",fmt:tally,sort:function(r){ var fs=allPre(r); return fs.filter(function(f){return f[1]==="up";}).length-fs.filter(function(f){return f[1]==="dn";}).length; }}
+    ].concat(CATS.map(function(c){ return {key:"c_"+c,label:c,left:true,cls:"wrap",fmt:function(r){return catCell(r,c);},sort:function(r){ return allPre(r).filter(function(f){return f[2]===c;}).length; }}; }));
+    Z.table(box, cols, rs, {sortKey:"date", sortDir:1, limit:12, onClick:function(r){ SEL=r.code; drawTable(); drawDetail(); document.getElementById("det").scrollIntoView({behavior:"smooth",block:"start"}); }, selected:function(r){return r.code===SEL;}});
+  }
+  function preview(B,r){
+    var fs=allPre(r), m=r.mine;
+    if(!fs.length&&!m) return;
+    var w=el("div",{cls:"pv"}); B.appendChild(w);
+    w.appendChild(el("h3",null,"业绩前检查"+(r.next&&r.next.period?" · "+r.next.period:"")));
+    var g=el("div",{cls:"g2"}); w.appendChild(g); var L=el("div"), R=el("div"); g.appendChild(L); g.appendChild(R);
+    if(m){
+      L.appendChild(el("div",{cls:"cat"},"我的模型 vs 一致预期（"+m.period+(m.est?"E":"")+"，模型 "+(m.ver||"—")+(m.ver_note?" · "+m.ver_note:"")+"）"));
+      var t=el("table"), h=el("tr"); ["","我的预测","同比","一致预期","同比","差"].forEach(function(x,i){ h.appendChild(el("th",{cls:i?"":"l"},x)); }); t.appendChild(el("thead")).appendChild(h); var tb=el("tbody"); t.appendChild(tb);
+      function tr(lab,mv,my,cv,cy,gap,gpp){ var x=el("tr"); x.appendChild(el("td",{cls:"l"},lab)); [mv,my,cv,cy].forEach(function(v){ var c=el("td"); if(v instanceof Node) c.appendChild(v); else c.textContent=v; x.appendChild(c); });
+        var c=el("td"); var gv=Z.isNum(gap)?gap:gpp, su=Z.isNum(gap)?"%":"pp"; var sp=cspan(gv,1,su); if(Z.isNum(gv)&&Math.abs(gv)>=3) sp.style.fontWeight="700"; c.appendChild(sp); x.appendChild(c); tb.appendChild(x); }
+      var div=/mn/.test(m.unit||"")?1e3:1e9, uu=/mn/.test(m.unit||"")?" 十亿":"";
+      tr("收入", Z.isNum(m.rev)?Z.f(m.rev/div,1):"—", cspan(m.rev_yoy), Z.isNum(r.rev_q)?Z.f(r.rev_q/1e9,1):"—", cspan(r.rev_q_g), m.rev_gap, m.rev_gap_pp);
+      tr("EPS（"+m.eps_basis+"）", Z.isNum(m.eps)?Z.f(m.eps,2):"—", cspan(m.eps_yoy), Z.isNum(r.eps_q)?Z.f(r.eps_q,2):"—", cspan(r.eps_q_g), m.eps_gap, m.eps_gap_pp);
+      var x=el("tr"); x.appendChild(el("td",{cls:"l"},"经营利润")); var c1=el("td"); c1.textContent=""; x.appendChild(c1); var c2=el("td"); c2.appendChild(cspan(m.op_yoy)); x.appendChild(c2); ["—","—","—"].forEach(function(v){ x.appendChild(el("td",{style:"color:#bbb"},v)); }); tb.appendChild(x);
+      L.appendChild(t);
+      var sg=(m.segs||[]).filter(function(s){return Z.isNum(s.yoy);});
+      if(sg.length){ var p=el("div",{cls:"nt"}); p.appendChild(document.createTextNode("分部同比（我的模型）：")); sg.forEach(function(s,i){ if(i) p.appendChild(document.createTextNode("、")); p.appendChild(document.createTextNode((s.lvl?"其中":"")+s.name+" ")); p.appendChild(cspan(s.yoy)); }); L.appendChild(p); }
+      L.appendChild(el("div",{cls:"nt"},"收入单位"+uu+"（一致预期为 Yahoo 当季、报表货币）。差 = 我的 ÷ 一致 − 1；口径不同时改比同比增速（pp）。更多见个股页「我的模型」。"));
+      var a=el("a",{href:"score.html#"+r.code},"打开个股页 →"); a.style.fontSize="12px"; L.appendChild(a);
+    } else L.appendChild(el("div",{cls:"nt"},"这家公司还没有接入我的模型。把模型发来即可（格式同腾讯），这里会显示我的预测和一致预期的差。"));
+    CATS.forEach(function(c){ var xs=fs.filter(function(f){return f[2]===c;}); if(!xs.length) return; R.appendChild(el("div",{cls:"cat"},c)); var ul=el("ul"); xs.forEach(function(f){ var li=el("li"); li.appendChild(el("span",{cls:"flag "+f[1]},f[2]==="行业跟踪"?(f[1]==="up"?"↑":"↓"):(f[1]==="up"?"↑":(f[1]==="dn"?"↓":"·")))); li.appendChild(document.createTextNode(f[3]||f[0])); ul.appendChild(li); }); R.appendChild(ul); });
+    if(!fs.length) R.appendChild(el("div",{cls:"nt"},"没有触发任何提示。"));
+  }
+  function loadInd(){
+    if(!window.ZZV) return;
+    ZZV.index().then(function(I){
+      var codes=Object.keys(I||{}); if(!codes.length) return;
+      Promise.all(codes.map(function(c){ return ZZV.get(c).then(function(d){ IND[c]=d.signals||[]; }); })).then(function(){ if(D){ drawPre(); drawDetail(); } })
+        .catch(function(e){ if(e&&e.message==="need") window.addEventListener("zzunlock",function once(){ window.removeEventListener("zzunlock",once); loadInd(); }); });
+    });
+  }
+
   function drawCharts(){
     var pts=D.rows.filter(function(r){return r.last&&Z.isNum(r.last.surp)&&Z.isNum(r.last.r2_rel);}).map(function(r){
       var x=Math.max(-40,Math.min(40,r.last.surp));
@@ -201,7 +291,7 @@ td.wrap{white-space:normal;width:200px}
   Z.load("data/catalysts.json").then(function(d){
     D=d; Z.setMeta({as_of:d.today, updated:d.generated_at});
     var h=decodeURIComponent((location.hash||"").slice(1)); if(h&&d.rows.some(function(r){return r.code===h;})) SEL=h;
-    kpis(); drawTable(); drawDetail(); drawCharts();
+    kpis(); drawPre(); drawTable(); drawDetail(); drawCharts(); loadInd();
   }).catch(function(e){ document.getElementById("kpis").textContent="数据还没生成："+e.message; });
 })();
 </script>
