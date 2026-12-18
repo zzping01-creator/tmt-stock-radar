@@ -32,7 +32,8 @@
           return S.deriveKey({name:"PBKDF2",salt:ub(p.salt),iterations:p.iter,hash:"SHA-256"},b,{name:"AES-GCM",length:256},false,["decrypt"]);
         }).then(function(k){ return S.decrypt({name:"AES-GCM",iv:ub(p.iv)},k,ub(p.ct)); }); });
   }
-  function open(){ H.className=H.className.replace(/\s*zzlock/g,""); var g=d.getElementById("zzgate"); if(g) g.remove(); lockBtn(); }
+  function open(){ H.className=H.className.replace(/\s*zzlock/g,""); var g=d.getElementById("zzgate"); if(g) g.remove(); lockBtn();
+    try{ window.dispatchEvent(new Event("zzunlock")); }catch(e){} }
   function lockBtn(){ if(d.getElementById("zzlockbtn")) return; var b=d.createElement("span"); b.id="zzlockbtn"; b.title="清除本设备保存的口令"; b.textContent="锁定";
     b.onclick=function(){ clear(); location.reload(); }; d.body.appendChild(b); }
 

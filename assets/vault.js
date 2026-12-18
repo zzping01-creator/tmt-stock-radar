@@ -40,18 +40,13 @@
 
   /* 口令框：解锁成功后通知所有等待的块重画 */
   function lockBox(box, title){
+    /* 正常情况下进站口令（assets/gate.js）已经解锁，这里只在口令失效时出现 */
     box.innerHTML="";
-    var h=el("div",{cls:"it-h"}); h.appendChild(el("b",null,title||"行业跟踪")); h.appendChild(el("span",null,"已加密 · 输入口令查看")); box.appendChild(h);
-    var f=el("form",{cls:"it-lock"});
-    var inp=el("input",{type:"password",placeholder:"口令",autocomplete:"current-password"}); f.appendChild(inp);
-    var lb=el("label"); var cb=el("input",{type:"checkbox"}); lb.appendChild(cb); lb.appendChild(document.createTextNode(" 记住本设备")); f.appendChild(lb);
-    var bt=el("button",{type:"submit"},"解锁"); f.appendChild(bt);
-    var msg=el("span",{cls:"it-msg"}); f.appendChild(msg);
-    f.addEventListener("submit",function(ev){ ev.preventDefault(); var pw=inp.value; if(!pw) return; msg.textContent="解密中…"; bt.disabled=true;
-      unlock(pw).then(function(){ setPw(pw,cb.checked); var w=WAIT; WAIT=[]; w.forEach(function(fn){ try{ fn(); }catch(e){} }); })
-        .catch(function(){ msg.textContent="口令不对"; bt.disabled=false; }); });
-    box.appendChild(f);
+    var h=el("div",{cls:"it-h"}); h.appendChild(el("b",null,title||"行业跟踪")); h.appendChild(el("span",null,"口令已失效，请刷新页面重新输入进站口令")); box.appendChild(h);
   }
+
+  /* 进站口令通过后（gate.js 发 zzunlock），重画等待中的块 */
+  window.addEventListener("zzunlock",function(){ var w=WAIT; WAIT=[]; w.forEach(function(fn){ try{ fn(); }catch(e){} }); });
 
   function pct(v,d){ if(!Z.isNum(v)) return "—"; var x=(v*100).toFixed(d===undefined?0:d); if(Number(x)===0) x=Number(0).toFixed(d===undefined?0:d); return (Number(x)>0?"+":"")+x+"%"; }
   function pcs(v,d){ return Z.span(pct(v,d), Z.cls(v)); }
@@ -66,7 +61,6 @@
     box.innerHTML="";
     var h=el("div",{cls:"it-h"}); h.appendChild(el("b",null,"行业跟踪"));
     h.appendChild(el("span",null,"数据至 "+(D.latest||"—")+" · 上传 "+D.updated+(D.version&&D.version.note?" · "+D.version.note:"")));
-    var lk=el("a",{href:"javascript:void 0",cls:"it-out"},"锁定"); lk.addEventListener("click",function(){ clearPw(); location.reload(); }); h.appendChild(lk);
     box.appendChild(h);
 
     // 本月要点
