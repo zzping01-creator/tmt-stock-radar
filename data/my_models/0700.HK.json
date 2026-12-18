@@ -951,5 +951,12 @@
   "change_mind": [],
   "bull_tp": null,
   "bear_tp": null
+ },
+ "version": {
+  "file": "0700.xlsx",
+  "file_saved": "2026-11-19 14:42",
+  "sha": "3890f67879",
+  "uploaded": "2026-12-17",
+  "note": "首次上传"
  }
 }

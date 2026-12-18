@@ -1,18 +1,23 @@
 """我的模型：从用户自己的 Excel 财务模型里只抽数字，写成 data/my_models/<代码>.json，个股拆解页展示。
 
 用法（在本地或对话里跑，不在 Actions 里跑）：
-    python scripts/my_model.py 0700.HK /path/to/0700.xlsx
+    python scripts/my_model.py 0700.HK /path/to/0700.xlsx [--name 原文件名] [--note 版本说明] [--date 上传日期]
+
+版本记录（用户 2026-12-18 要求：模型会定期更新，要知道网站用的是哪一版）：每次抽取在
+data/my_models/versions.json 追加一条：文件名、Excel 最后保存时间、文件指纹（SHA-256 前 10 位）、
+上传日期、最新实际期、目标价、说明。不记录 Excel 里的作者等个人信息；文件名过机构名称屏蔽。
 
 - 读哪个工作表、哪些行，写在 config.yaml 的 my_models.<代码>（按行名称找，模型加删行不影响）。
 - 只抽损益表的指定行和 SOTP 估值表；不读、不保存模型里的第三方一致预期（VA 等）和工作表名称以外的文字。
 - Excel 原文件不入库。JSON 里已有的 view（投资逻辑、催化剂等手写内容）重新抽取时保留。
 - 一致预期对比在页面端用 data/consensus_detail.json（Yahoo / iFinD）现算，不用模型里的一致预期。
 """
+import hashlib
 import json
 import math
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -115,16 +120,45 @@ def extract_sotp(wb, spec):
     return {"blocks": blocks, "totals": totals}
 
 
+MASK = re.compile(r"ICBC|INDUSTRIAL AND COMMERCIAL BANK|工銀|工银|工商銀行|工商银行", re.I)  # 与 modules_ext 同一规则
+
+
+def register(entry):
+    """追加一条版本记录（财务模型、行业数据共用）。同一代码、同一指纹不重复记。"""
+    fp = OUT / "versions.json"
+    v = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else {"items": []}
+    items = [x for x in v["items"] if not (x.get("code") == entry.get("code") and x.get("kind") == entry.get("kind") and x.get("sha") == entry.get("sha"))]
+    items.append(entry)
+    items.sort(key=lambda x: (x.get("code", ""), x.get("kind", ""), x.get("uploaded", ""), x.get("file_saved") or ""))
+    v["items"] = items
+    fp.write_text(json.dumps(v, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def file_info(path, name=None):
+    b = Path(path).read_bytes()
+    nm = MASK.sub("某机构", name or Path(path).name)
+    return {"file": nm, "sha": hashlib.sha256(b).hexdigest()[:10], "size_kb": round(len(b) / 1024)}
+
+
 def main():
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    opt = {}
+    for k in ("--name", "--note", "--date"):
+        if k in args:
+            i = args.index(k)
+            opt[k] = args[i + 1]
+            del args[i:i + 2]
+    if len(args) < 2:
         print(__doc__)
         sys.exit(1)
-    code, path = sys.argv[1], sys.argv[2]
+    code, path = args[0], args[1]
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     spec = (cfg.get("my_models") or {}).get(code)
     if not spec:
         sys.exit(f"config.yaml my_models 里没有 {code}")
     wb = load_workbook(path, data_only=True, read_only=True)
+    saved = wb.properties.modified
+    uploaded = opt.get("--date") or date.today().isoformat()
     periods, series, missing = extract_pl(wb, spec)
     sotp = extract_sotp(wb, spec)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -134,7 +168,7 @@ def main():
     out = {
         "code": code,
         "name": names.get(code, code),
-        "updated": date.today().isoformat(),
+        "updated": uploaded,
         "unit": spec.get("unit", "RMB mn"),
         "periods": periods,
         "series": series,
@@ -146,6 +180,19 @@ def main():
     idx_fp = OUT / "index.json"
     idx = json.loads(idx_fp.read_text(encoding="utf-8")) if idx_fp.exists() else {}
     idx[code] = out["updated"]
+    act = [p["p"] for p in periods if not p["est"] and not p["fy"]]
+    tp = None
+    for t in (sotp or {}).get("totals", []):
+        if t["k"].startswith("TP"):
+            tp = t["v"][0]
+    ver = {"code": code, "name": out["name"], "kind": "财务模型", "uploaded": uploaded,
+           "file_saved": (saved + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M") if saved else None,  # Excel 记的是 UTC，换成香港时间
+           "last_actual": act[-1] if act else None, "tp": round(tp, 1) if tp else None,
+           "note": opt.get("--note", "")}
+    ver.update(file_info(path, opt.get("--name")))
+    register(ver)
+    out["version"] = {k: ver[k] for k in ("file", "file_saved", "sha", "uploaded", "note")}
+    fp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     idx_fp.write_text(json.dumps(dict(sorted(idx.items())), ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{code}: {len(periods)} 个期间，{len(series)} 行" + (f"；没找到：{', '.join(missing)}" if missing else "")
           + (f"；SOTP {len(sotp['blocks'])} 块" if sotp else ""))

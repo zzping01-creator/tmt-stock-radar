@@ -143,6 +143,7 @@
 
   <h2 id="detail-h">个股拆解 <span style="font-size:12px;color:#777;font-weight:400">（点击排名表中的股票切换）</span></h2>
   <div class="filters" id="mmbar"></div>
+  <div id="mmver" style="margin:-2px 0 8px"></div>
   <div id="cards"></div>
 
   <h2>方法说明</h2>
@@ -307,6 +308,26 @@
 
     var mb=document.getElementById("mmbar"); mb.innerHTML="";
     var mms=d.stocks.filter(function(x){ return MMIDX&&MMIDX[x.code]; });
+    var vb=document.getElementById("mmver"); vb.innerHTML="";
+    if(MMVER&&MMVER.items&&MMVER.items.length){
+      var its=MMVER.items, cur={};
+      its.forEach(function(x){ cur[x.code+"|"+x.kind]=x; });
+      var tg=el("button",{cls:"more-btn"},(VER_OPEN?"收起":"版本记录")+"（"+Object.keys(cur).length+" 份在用，共 "+its.length+" 个版本）"+(VER_OPEN?" ▴":" ▾"));
+      tg.addEventListener("click",function(){ VER_OPEN=!VER_OPEN; render(DATA); });
+      vb.appendChild(tg);
+      if(VER_OPEN){
+        var vt=el("table",{cls:"ftbl"}), vh=el("tr");
+        ["公司","类型","状态","文件","Excel 保存时间","指纹","上传日期","最新实际期","目标价","说明"].forEach(function(x,j){ vh.appendChild(el("th",{cls:j<4||j===9?"l":""},x)); });
+        var vth=el("thead"); vth.appendChild(vh); vt.appendChild(vth); var vtb=el("tbody");
+        its.slice().reverse().forEach(function(x){
+          var on=cur[x.code+"|"+x.kind]===x, tr=el("tr"); tr.style.cursor="default"; if(!on) tr.style.color="#999";
+          [x.name||x.code,x.kind,on?"在用":"旧版",x.file,x.file_saved||"—",x.sha,x.uploaded,x.last_actual||"—",x.tp?f1(x.tp,1):"—",x.note||""].forEach(function(v,j){ var td=el("td",{cls:(j<4||j===9?"l":"num")},v); if(j===2&&on){ td.style.color="#800000"; td.style.fontWeight="700"; } tr.appendChild(td); });
+          vtb.appendChild(tr);
+        });
+        vt.appendChild(vtb); var vw=el("div",{cls:"tblwrap"}); vw.appendChild(vt); vb.appendChild(vw);
+        vb.appendChild(el("div",{cls:"gaps"},"每次上传新模型都会追加一条；网站用的是「在用」那一版。指纹 = 文件内容的 SHA-256 前 10 位，文件内容一样指纹就一样，可用来核对本地是哪一版。Excel 保存时间为香港时间。"));
+      }
+    }
     if(mms.length){ mb.appendChild(el("span",null,"有我的模型：")); mms.forEach(function(x){ var bt=el("button",{cls:x.code===SEL?"on":""},x.name); bt.addEventListener("click",function(){ SEL=x.code; if(SECTOR!=="全部"&&x.sector!==SECTOR) SECTOR="全部"; history.replaceState(null,"","#"+x.code); render(DATA); document.getElementById("detail-h").scrollIntoView({behavior:"smooth",block:"start"}); }); mb.appendChild(bt); }); }
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
@@ -380,7 +401,8 @@
     var epsH1=v("ng_eps_hkd",String(fy1));
 
     var h=el("div",{cls:"mm-h"}); h.appendChild(el("b",null,"我的模型"));
-    h.appendChild(el("span",null,"更新 "+M.updated+" · 模型单位 "+M.unit+"（表中收入 / 利润为亿元）· 浅红底 = 预测期"+(VW.rating?" · 观点："+VW.rating:"")));
+    var VS=M.version||{};
+    h.appendChild(el("span",null,(VS.file?"版本 "+VS.file+"（Excel 保存于 "+(VS.file_saved||"—")+"，指纹 "+VS.sha+"）· 上传 ":"更新 ")+M.updated+" · 模型单位 "+M.unit+"（表中收入 / 利润为亿元）· 浅红底 = 预测期"+(VW.rating?" · 观点："+VW.rating:"")));
     box.appendChild(h);
 
     var K=el("div",{cls:"mm-k"});
@@ -730,6 +752,7 @@
   fetch("data/crowding.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.stocks){ SUBMAP={}; c.stocks.forEach(function(s){ if(s.sub) SUBMAP[s.code]=s.sub; }); if(DATA) drawFactorMap(); } }).catch(function(){});
   fetch("data/pe_band.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(p){ PEB=p||{stocks:{}}; if(DATA) render(DATA); }).catch(function(){ PEB={stocks:{}}; });
   var MMP=fetch("data/my_models/index.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; }).then(function(x){ MMIDX=x||{}; }).catch(function(){ MMIDX={}; });
+  var MMVER=null, VER_OPEN=false; fetch("data/my_models/versions.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(x){ MMVER=x; if(DATA) render(DATA); }).catch(function(){});
   MMP.then(function(){ return fetch("data/latest.json?ts="+Date.now(),{cache:"no-store"}); })
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
     .then(function(d){ var h=decodeURIComponent((location.hash||"").slice(1)); if(h && d.stocks.some(function(s){return s.code===h;})){ SEL=h; var st=d.stocks.filter(function(s){return s.code===h;})[0]; if(SECTOR!=="全部"&&st.sector!==SECTOR) SECTOR="全部"; }
