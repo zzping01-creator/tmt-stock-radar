@@ -1,6 +1,6 @@
 # ZZ工作台 · 交接手册（给接手的 Claude 看）
 
-新对话开始先读这份文件，再动手。仓库是**公开的**，本文件和代码里不放任何密钥、个人或机构名称。
+新对话开始先读这份文件，再动手。用户做过的决定和否决过的方案在 `docs/DECISIONS.md`；换用 OpenAI / 其他模型时看 `docs/MIGRATION.md`（`AGENTS.md` 是给其他助手的入口）。**新决定同时写进 docs/DECISIONS.md**，不只存在某个 AI 的记忆里。仓库是**公开的**，本文件和代码里不放任何密钥、个人或机构名称。
 
 - 网站：https://zzping01-creator.github.io/tmt-stock-radar/
 - 仓库：https://github.com/zzping01-creator/tmt-stock-radar
@@ -151,6 +151,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] **iFinD 账号是免费版，2026-12-31 到期**（Refresh Token 同日到期）：续期后要在 GitHub Secrets 更新 `IFIND_REFRESH_TOKEN`；不续期则 A 股拥挤度 / A 股 ETF / 国家队 / 一致预期都会停
 - [ ] 用户的 comp table 之后会定期导出纯数字 Excel：拿到第一份再写读取（仓库公开，券商 / VA 数字不能直接入库，先定存放位置）
 - [ ] 我的模型：腾讯已接入（2026-12-17）；其他公司等用户发模型，照 config.yaml `my_models.0700.HK` 加；用户补观点 / 牛熊目标价；之后把行业数据库的实际值（游戏流水、iOS 畅销榜等）和模型假设并排；仓库之后改私有
+- [x] 迁移交接文件（2026-12-18）：AGENTS.md、docs/MIGRATION.md、docs/DECISIONS.md
 - [ ] Alpha派正式启用（等用户确认；`scope` 改成 `full`，留意研值）
 - [ ] ETF 资金首页模块的 5 日数据还在积累
 - [ ] 宏观：之后可考虑把恐慌温度放到首页
