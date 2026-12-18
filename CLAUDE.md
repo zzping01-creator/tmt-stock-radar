@@ -109,6 +109,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 4. 前端约定
 
+- **访问口令门（2026-12-18 用户要求）**：每个页面 `<head>` 最前面有 `<script src="assets/gate.js"></script>` 和 `noindex` meta，**新页面必须照加**。口令与行业跟踪相同（用它解开 data/industry_db/vault.json 的私钥来校验，不存口令本身；rekey 换口令后网站口令一起变）。通过后存 sessionStorage，勾「记住本设备」存 localStorage（键 `zzv_pw`，与 vault.js 共用，行业跟踪自动解锁）；右下角「锁定」清除。**局限**：纯前端，仓库和 data/*.json 仍公开可读，只挡随手打开的人；只有 industry_db 是真加密。
 - 公共代码在 `assets/site.js`（命名空间 `ZZ`）和 `assets/site.css`。新页面一律复用它们，不另写一套。`score.html` 是早期页面，还有自己的样式。
 - **配色**：主色暗红 `#800000`，红涨绿跌（绿 `#2f7d55`），其余用黑灰。不要做成"AI 感"很重的花哨样式。
 - **表格**：默认显示 10 行，用 `moreBtn` 展开更多。
