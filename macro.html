@@ -107,6 +107,7 @@
       card(b,"CPI / PPI 同比，%",[["CPI",C.infl.cpi,RED],["PPI",C.infl.ppi,P[1]],["CPI−PPI",C.infl.gap,P[3],1]],{unit:"%",refs:[0]});
       card(b,"M1 / M2 同比，%",[["M1",C.money.m1,RED],["M2",C.money.m2,P[1]],["M1−M2",C.money.gap,P[3],1]],{unit:"%",refs:[0]},"M1−M2 回升代表资金活化，历史上领先 A 股盈利与风险偏好 1–2 个季度。");
       card(b,"新增人民币贷款（滚动 12 个月），万亿元",[["12 个月合计",C.credit.loans12,RED]],{},"信用脉冲的简化代理。");
+      if(C.credit.tsf_yoy&&C.credit.tsf_yoy.d&&C.credit.tsf_yoy.d.length>1)card(b,"社融存量同比，%",[["社融存量同比",C.credit.tsf_yoy,RED]],{unit:"%"},"人民银行每月金融统计数据报告；2025-10 起逐月积累。");
       if(C.retail) card(b,"社会消费品零售总额同比，%",[["当月",C.retail.m,RED],["累计",C.retail.ytd,P[1],1]],{unit:"%",refs:[0]});
       if(C.prod) card(b,"工业增加值与服务业生产指数同比，%",[["规上工业增加值",C.prod.ip,RED],["服务业生产指数",C.prod.svc,P[1]]],{unit:"%",refs:[0]});
       if(C.fai) card(b,"固定资产投资累计同比，%",[["全部",C.fai.fai,RED],["民间",C.fai.private,P[1]],["房地产开发",C.fai.re,P[2]]],{unit:"%",refs:[0]},"不含农户；均为年初至今累计。");

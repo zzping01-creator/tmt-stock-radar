@@ -1,12 +1,14 @@
-"""临时探测：人民银行金融统计数据报告里的社融、贷款句子（公开数据）。用完删除。"""
-import re, requests
-H = {"User-Agent": "Mozilla/5.0"}
-for u in ("http://www.pbc.gov.cn/diaochatongjisi/116219/116225/2026121417022052141/index.html",
-          "http://www.pbc.gov.cn/diaochatongjisi/116219/116225/2026101417073743604/index.html",
-          "http://www.pbc.gov.cn/diaochatongjisi/116219/116225/2026011515015720511/index.html",
-          "http://www.pbc.gov.cn/diaochatongjisi/116219/116225/2026021317031040775/index.html"):
-    r = requests.get(u, timeout=30, headers=H); r.encoding = r.apparent_encoding
-    t = re.sub(r"<[^>]+>", "", r.text); t = re.sub(r"&nbsp;|\s+", "", t)
-    print("\n=====", u)
-    for m in re.finditer(r"社会融资规模", t):
-        print("  ", t[max(0, m.start() - 30): m.start() + 90])
+"""临时测试：人民银行社融解析 + 海关进出口（公开数据，只打印数字和日期）。用完删除。"""
+import sys
+sys.path.insert(0, "scripts")
+import macro
+P = macro.pbc_social_financing()
+for k, v in P.items():
+    print(k, v.tail(14).to_dict())
+mof = macro.ak_monthly(["macro_china_social_financing"], {"社融增量": ("社会融资规模增量",)})["社融增量"]
+print("商务部 tail", mof.tail(8).to_dict())
+m = macro.merge_src(mof, P["社融增量_pbc"], "社融增量", tol=300)
+print("合并 tail", m.tail(10).to_dict(), macro.MERGE_LOG)
+E = macro.ak_monthly("macro_china_customs_trade", {"出口同比": ("当月出口额", "同比"), "出口额": ("当月出口额", "金额"), "进口额": ("当月进口额", "金额")})
+print("出口同比", E["出口同比"].tail(4).to_dict())
+print("顺差", ((E["出口额"] - E["进口额"]) / 1e5).tail(4).round(0).to_dict())

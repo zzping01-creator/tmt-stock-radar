@@ -376,10 +376,69 @@ def nbs_monthly(path, rows, period="2016-"):
     return out
 
 
+PBC_INDEX = "http://www.pbc.gov.cn/diaochatongjisi/116219/116225/index.html"
+
+
+def pbc_social_financing():
+    """人民银行官网「金融统计数据报告」→ 社融存量、存量同比、当年累计增量（万亿元），按月缓存在 mkt/pbc_sf.json。
+    商务部的社融增量表（akshare macro_china_social_financing）2026-04 后停更，用这里补。"""
+    from urllib.parse import urljoin
+    cache_p = DATA / "mkt" / "pbc_sf.json"
+    cache = json.loads(cache_p.read_text()) if cache_p.exists() else {}
+    hdr = {"User-Agent": "Mozilla/5.0"}
+    r = requests.get(PBC_INDEX, timeout=30, headers=hdr)
+    r.encoding = r.apparent_encoding
+    links = re.findall(r'<a[^>]+href="([^"]+)"[^>]*>\s*(\d{4}年[^<]{0,12}金融统计数据报告)\s*</a>', r.text)
+    got = 0
+    for href, title in links[:14]:
+        url = urljoin(PBC_INDEX, href)
+        if any(v.get("url") == url for v in cache.values()):
+            continue
+        try:
+            rr = requests.get(url, timeout=30, headers=hdr)
+            rr.encoding = rr.apparent_encoding
+        except Exception:  # noqa: BLE001
+            continue
+        t = re.sub(r"&nbsp;|\s+", "", re.sub(r"<[^>]+>", "", rr.text))
+        m = re.search(r"(\d{4})年(?:(\d{1,2})月)?末社会融资规模存量为([\d.]+)万亿元，同比增长([\d.]+)%", t)
+        c = re.search(r"初步统计，\d{4}年[^，。]{0,8}社会融资规模增量(?:累计)?为([\d.]+)万亿元", t)
+        if not m:
+            continue
+        key = f"{m.group(1)}-{int(m.group(2) or 12):02d}"
+        cache[key] = {"stock": float(m.group(3)), "yoy": float(m.group(4)),
+                      "cum": float(c.group(1)) if c else None, "url": url}
+        got += 1
+        time.sleep(0.3)
+    if got:
+        (DATA / "mkt").mkdir(exist_ok=True)
+        cache_p.write_text(json.dumps(dict(sorted(cache.items())), ensure_ascii=False, indent=0))
+    print(f"  人民银行金融统计报告：新增 {got} 期，共 {len(cache)} 期", flush=True)
+    out = {}
+    if cache:
+        idx = pd.PeriodIndex(sorted(cache), freq="M").to_timestamp()
+        ks = sorted(cache)
+        out["社融存量同比"] = pd.Series([cache[k]["yoy"] for k in ks], index=idx)
+        inc = {}
+        for k in ks:
+            y, mo = int(k[:4]), int(k[5:])
+            cum = cache[k].get("cum")
+            if cum is None:
+                continue
+            if mo == 1:
+                inc[k] = cum * 1e4
+            else:
+                prev = cache.get(f"{y}-{mo - 1:02d}", {}).get("cum")
+                if prev is not None:
+                    inc[k] = round((cum - prev) * 1e4)  # 万亿 → 亿元；累计数只到 0.01 万亿，当月值误差约 ±100 亿
+        if inc:
+            out["社融增量_pbc"] = pd.Series(list(inc.values()), index=pd.PeriodIndex(list(inc), freq="M").to_timestamp())
+    return out
+
+
 MERGE_LOG = []
 
 
-def merge_src(primary, backup, name=None):
+def merge_src(primary, backup, name=None, tol=0.3):
     """官方为主，备用源只补官方没有的月份（多为官方新站还没更新的最新一个月）。"""
     if primary is None or not len(primary):
         return backup
@@ -388,7 +447,7 @@ def merge_src(primary, backup, name=None):
     both = primary.index.intersection(backup.index)[-12:]
     if len(both) >= 3:
         gap = (primary[both] - backup[both]).abs().median()
-        if gap > 0.3:  # 口径不一致（如累计 vs 当月），不拿备用源续接
+        if gap > tol:  # 口径不一致（如累计 vs 当月），不拿备用源续接
             MERGE_LOG.append(f"{name or '?'} 口径差 {gap:.1f}，不续接")
             return primary
     elif len(both) == 0:
@@ -574,6 +633,14 @@ def build_macro(cfg):
             print(f"  {fn if isinstance(fn, str) else fn[0]}：{len(got)} 列，{time.time() - t0:.0f} 秒", flush=True)
         except Exception as e:  # noqa: BLE001
             warn(f"akshare {fn if isinstance(fn, str) else fn[0]} 失败：{type(e).__name__} {str(e)[:80]}")
+    try:
+        P = with_timeout(pbc_social_financing, 120)
+        if "社融存量同比" in P:
+            C["社融存量同比"] = P["社融存量同比"]
+        if "社融增量_pbc" in P:
+            C["社融增量"] = merge_src(C.get("社融增量"), P["社融增量_pbc"], "社融增量", tol=300) if C.get("社融增量") is not None else P["社融增量_pbc"]
+    except Exception as e:  # noqa: BLE001
+        warn(f"人民银行金融统计报告失败：{type(e).__name__}")
     # 国家统计局官网（优先）；东方财富只补官方还没更新的月份
     NBS_JOBS = [
         ("国内贸易 > 社会消费品零售总额", {"社零同比": ("社会消费品零售总额_同比增长",), "社零累计同比": ("社会消费品零售总额累计增长",)}),
@@ -602,12 +669,22 @@ def build_macro(cfg):
     for fn, cols in (("macro_china_consumer_goods_retail", {"社零同比": ("同比增长",), "社零累计同比": ("累计", "同比")}),
                      ("macro_china_industrial_value_added", {"工业增加值同比": ("同比增长",)}),
                      ("macro_china_fixed_asset_investment", {"固投累计同比": ("同比增长",)}),
-                     ("macro_china_customs_trade", {"出口同比": ("当月出口额", "同比"), "进口同比": ("当月进口额", "同比")})):
+                     ("macro_china_customs_trade", {"出口同比": ("当月出口额", "同比"), "进口同比": ("当月进口额", "同比"),
+                                                    "出口额": ("当月出口额", "金额"), "进口额": ("当月进口额", "金额")})):
         try:
             E.update(with_timeout(ak_monthly, 90, fn, cols))
         except Exception as e:  # noqa: BLE001
             warn(f"akshare {fn} 失败：{type(e).__name__}")
+    if "出口额" in E and "进口额" in E:
+        E["贸易差额"] = ((E.pop("出口额") - E.pop("进口额")) / 1e5).dropna()  # 千美元 → 亿美元
     SRC = {}
+    # 进出口以海关总署公布值为准（东方财富转载，发布当天就有）；统计局数据库约晚两周、且 2026 年出口同比与海关公布值不一致，只作备用
+    for k in ("出口同比", "进口同比", "贸易差额"):
+        if E.get(k) is not None and len(E[k]):
+            C[k] = E[k]
+            SRC[k] = "海关（东方财富）"
+            N.pop(k, None)
+            E.pop(k)
     for k in set(N) | set(E) | {"M1同比", "M2同比"}:
         prim, bak = N.get(k), (E.get(k) if k in E else C.get(k))
         m = merge_src(prim, bak, k)
@@ -615,8 +692,10 @@ def build_macro(cfg):
             continue
         C[k] = m
         SRC[k] = "统计局" if prim is not None and len(prim) and m.index.max() == prim.index.max() else ("统计局 + 东方财富" if prim is not None and len(prim) else "东方财富")
-    for k in ("制造业PMI", "非制造业PMI", "CPI同比", "PPI同比", "新增人民币贷款", "社融增量"):
+    for k in ("制造业PMI", "非制造业PMI", "CPI同比", "PPI同比", "新增人民币贷款"):
         SRC.setdefault(k, "东方财富")
+    SRC["社融增量"] = "商务部 + 人民银行"
+    SRC["社融存量同比"] = "人民银行"
     print(f"  东方财富备用：{len(E)} 列；{'；'.join(MERGE_LOG) or '口径一致'}", flush=True)
 
     # 中美国债收益率（东方财富）
@@ -883,7 +962,7 @@ def build_macro(cfg):
     # ---------- 中国宏观
     cn_rows = [("制造业 PMI", "制造业PMI", "", 1), ("非制造业 PMI", "非制造业PMI", "", 1), ("CPI 同比", "CPI同比", "%", 1),
                ("PPI 同比", "PPI同比", "%", 1), ("M2 同比", "M2同比", "%", 1), ("M1 同比", "M1同比", "%", 1),
-               ("新增人民币贷款（亿元）", "新增人民币贷款", "", 0), ("社融增量（亿元）", "社融增量", "", 0),
+               ("新增人民币贷款（亿元）", "新增人民币贷款", "", 0), ("社融增量（亿元）", "社融增量", "", 0), ("社融存量同比", "社融存量同比", "%", 1),
                ("社零当月同比", "社零同比", "%", 1), ("社零累计同比", "社零累计同比", "%", 1),
                ("规上工业增加值同比", "工业增加值同比", "%", 1), ("服务业生产指数同比", "服务业生产指数同比", "%", 1),
                ("固定资产投资累计同比", "固投累计同比", "%", 1), ("民间投资累计同比", "民间固投累计同比", "%", 1),
@@ -917,7 +996,7 @@ def build_macro(cfg):
         "pmi": {"mfg": packm(g(C, "制造业PMI"), 60, 1), "non": packm(g(C, "非制造业PMI"), 60, 1)},
         "infl": {"cpi": packm(g(C, "CPI同比"), 60, 1), "ppi": packm(g(C, "PPI同比"), 60, 1), "gap": packm(cpi_ppi, 60, 1)},
         "money": {"m1": packm(g(C, "M1同比"), 60, 1), "m2": packm(g(C, "M2同比"), 60, 1), "gap": packm(m1m2, 60, 1)},
-        "credit": {"loans12": packm(loans12, 60, 2)},
+        "credit": {"loans12": packm(loans12, 60, 2), "tsf_yoy": packm(g(C, "社融存量同比"), 60, 1)},
         "retail": {"m": packm(g(C, "社零同比"), 60, 1), "ytd": packm(g(C, "社零累计同比"), 60, 1)},
         "prod": {"ip": packm(g(C, "工业增加值同比"), 60, 1), "svc": packm(g(C, "服务业生产指数同比"), 60, 1)},
         "fai": {"fai": packm(g(C, "固投累计同比"), 60, 1), "private": packm(g(C, "民间固投累计同比"), 60, 1),
