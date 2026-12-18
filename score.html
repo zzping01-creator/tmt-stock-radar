@@ -116,6 +116,7 @@
 </head>
 <body>
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
 <script>ZZ.header("score");</script>
 <div class="wrap">
   <header>
@@ -571,6 +572,7 @@
     stat("基准", s.benchmark);
     c.appendChild(st);
     if(MMIDX&&MMIDX[s.code]){ var mmb=el("div",{cls:"mm",id:"mm-"+i}); mmb.appendChild(el("div",{cls:"pend"},"我的模型加载中…")); c.appendChild(mmb); loadMine(s,mmb); }
+    if(window.ZZV){ var itb=el("div",{cls:"it",id:"it-"+i}); itb.style.display="none"; c.appendChild(itb); ZZV.mount(itb,s.code); }
 
     var g=el("div",{cls:"grid3"});
     ["fundamental","technical","flow","crowd"].forEach(function(k){

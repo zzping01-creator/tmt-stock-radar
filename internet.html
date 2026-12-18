@@ -21,6 +21,11 @@ tr.hit td{background:#faf3f3}
     <div id="warn"></div>
   </section>
 
+  <section class="sec" id="track-sec">
+    <div class="sec-h"><h2>行业跟踪 · 本月边际变化</h2><span class="sub">公司数据库（游戏流水、广告等）只挑边际变化；加密存放，输入口令查看；点公司名看个股拆解里的完整跟踪</span></div>
+    <div class="it" id="track"></div>
+  </section>
+
   <section class="sec">
     <div class="sec-h"><h2>行业数据</h2><span class="sub">国家统计局（含国家邮政局、工信部数据）；"累计"为年初至今</span></div>
     <div id="ntbl"></div>
@@ -74,11 +79,13 @@ tr.hit td{background:#faf3f3}
 </main>
 
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
 <script>
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, RED=Z.C.RED, P=Z.PAL;
   Z.header("internet");
+  if(window.ZZV) ZZV.mountAll(document.getElementById("track"),{limit:10});
   Z.foot("数据来源：国家新闻出版署（游戏审批信息）、Apple iTunes RSS（中国区游戏畅销榜）、国家统计局。仅供个人跟踪参考，不构成投资建议。");
   function pc(v,d){ return Z.span(Z.sgn(v,d===undefined?1:d),Z.cls(v)); }
 

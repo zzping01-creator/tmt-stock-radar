@@ -386,3 +386,56 @@ my_models:
       - [others, "其他", 0]
     sotp_sheet: SOTP
     sotp_names: {"Game": "游戏", "Social subscription": "社交订阅", "Advertising": "广告", "Fintech & Cloud": "金融科技与云"}
+
+# 行业跟踪（2026-12-18 加）：定期收到的公司 / 行业数据库只抽少数指标，算边际信号，加密入库（scripts/industry_db.py）。
+# 页面输入口令才显示（assets/vault.js）。数据库原文件、出处不入库。按行名称匹配；after = 从哪一行之后开始找（区分重名行）。
+# kpis：key=重点指标（信号权重高）；model=对比我的模型的哪一行（季度至今跟踪同比 vs 模型当季同比）；mix=拉动 / 拖累拆分用哪组分项
+# mixes：from 那行之后到 to（不含）之间的各行，算近 3 月同比变化里各项的贡献
+industry_db:
+  0700.HK:
+    caveat: "游戏流水为第三方 iOS 渠道监测推算（国内按 iOS 占 30% 放大），与财报递延确认的收入有时间差；广告为渠道跟踪口径。"
+    accel_pp: 0.10      # 近 3 月同比与前 3 月相差 ≥10pp 算加速 / 减速
+    model_pp: 0.05      # 季度至今跟踪同比与我的模型当季同比相差 ≥5pp 标出
+    kpis:
+      - {id: dom_games, name: 国内重点手游流水, group: 游戏, sheet: 国内手游流水跟踪（SST）, label: 总流水（百万元）, unit: 百万元, key: true, model: dom_games, mix: dom_mix}
+      - {id: intl_games, name: 海外重点手游流水, group: 游戏, sheet: 海外手游流水跟踪（SST）, label: 腾讯海外重点手游合计流水（百万元）, unit: 百万元, key: true, model: intl_games, mix: intl_mix}
+      - {id: ads, name: 网络广告（月度跟踪）, group: 广告, sheet: 腾讯广告, label: 网络广告（亿元）, unit: 亿元, key: true, model: ads, mix: ads_ch}
+      - {id: ads_wxch, name: 视频号信息流广告, group: 广告, sheet: 腾讯广告, label: 视频号信息流, unit: 亿元}
+      - {id: ads_mini, name: 小程序广告, group: 广告, sheet: 腾讯广告, label: 小程序, unit: 亿元}
+      - {id: ads_moments, name: 朋友圈广告, group: 广告, sheet: 腾讯广告, label: 朋友圈, unit: 亿元}
+      - {id: ads_search, name: 搜一搜广告, group: 广告, sheet: 腾讯广告, label: 搜一搜, unit: 亿元}
+      - {id: ads_game_ind, name: 游戏行业广告, group: 广告分行业, sheet: 腾讯广告, after: 分行业广告收入（亿元）, label: 游戏, unit: 亿元}
+      - {id: ads_minigame_ind, name: 小游戏行业广告, group: 广告分行业, sheet: 腾讯广告, after: 分行业广告收入（亿元）, label: 小游戏, unit: 亿元}
+      - {id: ads_ecom_ind, name: 平台电商行业广告, group: 广告分行业, sheet: 腾讯广告, after: 分行业广告收入（亿元）, label: 平台电商, unit: 亿元}
+      - {id: ads_drama_ind, name: 短剧行业广告, group: 广告分行业, sheet: 腾讯广告, after: 分行业广告收入（亿元）, label: 短剧, unit: 亿元}
+      - {id: wxch_dau, name: 视频号 DAU（15 秒口径）, group: 视频号, sheet: "视频号&微信小店", label: DAU-15s口径, unit: 亿}
+      - {id: wxch_time, name: 视频号人均时长, group: 视频号, sheet: "视频号&微信小店", label: 人均单日使用时长（分钟）-15s口径, unit: 分钟}
+      - {id: wxch_ads, name: 视频号合计广告收入, group: 视频号, sheet: "视频号&微信小店", label: 视频号合计广告收入（亿元）, unit: 亿元}
+      - {id: wb_mau, name: WorkBuddy MAU, group: AI, sheet: WorkBuddy相关, label: MAU（万人）, unit: 万}
+      - {id: wb_paid, name: WorkBuddy 付费用户, group: AI, sheet: WorkBuddy相关, label: 付费用户数, unit: 万}
+    mixes:
+      - {id: dom_mix, name: 国内手游, sheet: 国内手游流水跟踪（SST）, from: 国内总渠道流水（百万元）, to: 总流水（百万元）, total: 总流水（百万元）, unit: 百万元}
+      - {id: intl_mix, name: 海外手游, sheet: 海外手游流水跟踪（SST）, from: 单位：百万美元, to: 腾讯自发重点手游合计流水（百万美元）, total: 腾讯自发重点手游合计流水（百万美元）, unit: 百万美元}
+      - {id: ads_ch, name: 广告渠道, sheet: 腾讯广告, from: 社交和效果广告（亿元）, unit: 亿元, exclude: [媒体广告（亿元）]}
+      - {id: ads_ind, name: 广告行业, sheet: 腾讯广告, from: 分行业广告收入（亿元）, unit: 亿元}
+    pipeline: {sheet: "游戏Pipeline&预期", cols: [游戏名称, 端游/手游, 游戏类型, 进度/预计上线时间, 流水预期], status_col: 进度/预计上线时间, skip: [已上线], limit: 15}
+  9999.HK:
+    caveat: "游戏流水为第三方 iOS 渠道监测推算（国内为 iOS 推算全渠道；海外为 iOS + 安卓），与财报递延确认的收入有时间差。"
+    kpis:
+      - {id: dom_games, name: 国内重点手游流水, group: 游戏, sheet: 网易国内手游流水跟踪, label: 总流水, unit: 百万元, scale: 10, key: true, mix: dom_mix}
+    mixes:
+      - {id: dom_mix, name: 国内手游（iOS）, sheet: 网易国内手游流水跟踪, from: 单位：百万美元, to: 美元兑人民币汇率, unit: 百万美元}
+      - {id: intl_mix, name: 海外手游, sheet: 网易出海手游流水跟踪, from: 单位：百万美元, unit: 百万美元, kpi: {id: intl_games, name: 海外重点手游流水, group: 游戏, unit: 百万美元, key: true, front: false}}
+  9626.HK:
+    caveat: "游戏流水为第三方 iOS 渠道监测（独代全额确认收入，联运按约 10% 渠道分成确认）；广告为效果广告分行业投放跟踪口径；电商数据更新较慢。"
+    kpis:
+      - {id: g_own, name: 独代游戏 iOS 流水, group: 游戏, sheet: 游戏侧, label: 合计, unit: 百万美元, key: true, mix: g_own_mix}
+      - {id: g_joint, name: 联运游戏 iOS 流水, group: 游戏, sheet: 游戏侧, label: 合计, nth: 2, unit: 百万美元}
+      - {id: g_rev, name: 游戏收入端测算, group: 游戏, sheet: 游戏侧, label: 合计收入端测算, unit: 百万美元, key: true}
+      - {id: ad_game, name: 手机游戏行业效果广告, group: 广告, sheet: 广告分行业数据（月度）, label: 手机游戏, unit: 亿元, scale: 0.0001}
+      - {id: ad_ecom, name: 电商平台行业效果广告, group: 广告, sheet: 广告分行业数据（月度）, label: 电商平台, unit: 亿元, scale: 0.0001}
+      - {id: ec_gmv, name: 电商总 GMV, group: 电商, sheet: 电商侧, label: 电商总GMV（亿元）, unit: 亿元}
+    mixes:
+      - {id: g_own_mix, name: 独代游戏, sheet: 游戏侧, from: 单位：百万美元, to: 合计, total: 合计, unit: 百万美元}
+      - {id: ad_mix, name: 效果广告行业, sheet: 广告分行业数据（月度）, from: 效果(万）, unit: 万元, kpi: {id: ad_eff, name: 效果广告（分行业合计）, group: 广告, unit: 亿元, scale: 0.0001, key: true}}
+    pipeline: {sheet: 游戏pipeline, cols: [游戏名称, 端游/手游, 游戏类型, 上线时间, 代理/自研, 预约人数], status_col: 上线时间, skip: [已上线], limit: 15}
