@@ -56,6 +56,10 @@
         <div class="li" id="changes"></div>
       </div>
       <div class="sec">
+        <div class="sec-h"><h2>观点提醒</h2><a class="right" href="views.html">观点跟踪 →</a></div>
+        <div class="li" id="vwalert"></div>
+      </div>
+      <div class="sec">
         <div class="sec-h"><h2>空头候选</h2><a class="right" href="shorts.html">明细 →</a></div>
         <div class="li" id="shortc"></div>
       </div>
@@ -73,11 +77,14 @@
 </main>
 
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/views.js"></script>
 <script>
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, C=Z.C, isNum=Z.isNum;
   Z.header("home");
+  if(window.ZZVIEW) ZZVIEW.mountAlerts(document.getElementById("vwalert"),{limit:5});
   Z.foot("数据来源：Yahoo Finance、东方财富、港交所、证监会、申万宏源、FRED、国家统计局、同花顺 iFinD 等。模型与统计为机械计算，仅供个人跟踪参考，不构成投资建议或研究评级。");
 
   // ===== 自选股象限 + 板块热力图

@@ -119,6 +119,7 @@
 <body>
 <script src="assets/site.js"></script>
 <script src="assets/vault.js"></script>
+<script src="assets/views.js"></script>
 <script>ZZ.header("score");</script>
 <div class="wrap">
   <header>
@@ -535,9 +536,9 @@
     // 5. 观点
     var V=[["投资逻辑","thesis"],["催化剂","catalysts"],["主要风险","risks"],["什么情况下改观点","change_mind"]];
     var any=V.some(function(x){ return VW[x[1]]&&VW[x[1]].length; });
-    box.appendChild(el("h4",null,"我的观点"));
-    if(!any){ box.appendChild(el("div",{cls:"pend"},"待填写：投资逻辑、催化剂、主要风险、改观点的条件、牛 / 熊目标价。把要点发给我即可，存在 data/my_models/"+s.code+".json 的 view 里，重新抽模型数字时保留。")); }
-    else {
+    // 观点已移到加密的观点跟踪（assets/views.js，个股卡片上方「我的观点」块）；这里只兼容旧的明文 view
+    if(any){
+      box.appendChild(el("h4",null,"我的观点"));
       var VG=el("div",{cls:"mm-g"});
       V.forEach(function(x){ var a=VW[x[1]]; if(!a||!a.length) return; var d=el("div"); d.appendChild(el("h4",null,x[0])); var ul=el("ul"); a.forEach(function(z){ ul.appendChild(el("li",null,z)); }); d.appendChild(ul); VG.appendChild(d); });
       box.appendChild(VG);
@@ -573,6 +574,7 @@
     if(s.events&&s.events.length) stat("事件", s.events.map(function(e){return e.title;}).join("；"));
     stat("基准", s.benchmark);
     c.appendChild(st);
+    if(window.ZZVIEW){ var vwb=el("div",{cls:"vw",id:"vw-"+i}); vwb.style.display="none"; c.appendChild(vwb); ZZVIEW.mount(vwb,s.code); }
     if(MMIDX&&MMIDX[s.code]){ var mmb=el("div",{cls:"mm",id:"mm-"+i}); mmb.appendChild(el("div",{cls:"pend"},"我的模型加载中…")); c.appendChild(mmb); loadMine(s,mmb); }
     if(window.ZZV){ var itb=el("div",{cls:"it",id:"it-"+i}); itb.style.display="none"; c.appendChild(itb); ZZV.mount(itb,s.code); }
 

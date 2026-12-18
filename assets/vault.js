@@ -27,13 +27,16 @@
     var pw=getPw(); if(!pw) return Promise.reject(new Error("need"));
     return unlock(pw).catch(function(){ clearPw(); throw new Error("need"); });
   }
-  function get(code){
-    if(CACHE[code]) return Promise.resolve(CACHE[code]);
-    return ensureKey().then(function(){ return j(BASE+encodeURIComponent(code)+".enc.json"); }).then(function(e){
+  function get(code){ return getPath(BASE+encodeURIComponent(code)+".enc.json", code); }
+  /* 任意密文文件（同一把钥匙），如观点跟踪 data/views.enc.json */
+  function getPath(path, ck){
+    ck=ck||path;
+    if(CACHE[ck]) return Promise.resolve(CACHE[ck]);
+    return ensureKey().then(function(){ return j(path); }).then(function(e){
       var S=crypto.subtle;
       return S.decrypt({name:"RSA-OAEP"},KEY,ub(e.key)).then(function(raw){ return S.importKey("raw",raw,"AES-GCM",false,["decrypt"]); })
         .then(function(k){ return S.decrypt({name:"AES-GCM",iv:ub(e.iv)},k,ub(e.ct)); })
-        .then(function(buf){ var d=JSON.parse(new TextDecoder().decode(buf)); CACHE[code]=d; return d; });
+        .then(function(buf){ var d=JSON.parse(new TextDecoder().decode(buf)); CACHE[ck]=d; return d; });
     });
   }
   function index(){ return IDX?Promise.resolve(IDX):j(BASE+"index.json").then(function(x){ IDX=x||{}; return IDX; }).catch(function(){ IDX={}; return IDX; }); }
@@ -173,5 +176,5 @@
     ".it-all td{vertical-align:top}.it-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}.it-mix,.it-mix div,.it-sig li,.it-note{white-space:normal}.it td.wrap{min-width:110px}@media(max-width:600px){.it-sc table{min-width:520px}}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 
-  window.ZZV={mount:mount, mountAll:mountAll, index:index, get:get, lock:clearPw};
+  window.ZZV={mount:mount, mountAll:mountAll, index:index, get:get, getPath:getPath, onUnlock:function(fn){ WAIT.push(fn); }, lock:clearPw};
 })();

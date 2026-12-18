@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script src="assets/gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观点跟踪 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.vt{width:100%;border-collapse:collapse;font-size:12.5px}
+.vt th{font-size:11.5px;color:#555;text-align:right;padding:5px 7px;border-bottom:1px solid #ccc;white-space:nowrap}
+.vt td{text-align:right;padding:5px 7px;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vt .l{text-align:left}.vt td.wrap{white-space:normal;min-width:180px}
+.vt tr.click{cursor:pointer}.vt tr.click:hover td{background:#faf6f6}
+.vt small{display:block;font-size:10.5px;color:#777}
+.todo{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}
+.todo b{font-size:12px;color:#555;margin-right:2px}
+.how code{background:#f4f4f4;padding:0 4px;font-size:12px}
+.how table{border-collapse:collapse;font-size:12px;margin:4px 0}.how td{padding:2px 10px 2px 0;vertical-align:top}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+  <section class="sec">
+    <div class="sec-h"><h1>观点跟踪</h1><span class="sub">每只股票的投资逻辑、改观条件和牛熊目标价；条件每次数据更新后自动检查，触发或接近时在这里和首页提醒</span></div>
+    <div class="lead" id="lead">加载中…</div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>提醒</h2><span class="sub">触发 = 条件已满足；接近 = 离阈值很近（价格 / PE 5% 内，百分比指标 2 个百分点内）；提示 = 业绩临近、观点过期、打分与观点方向相反</span></div>
+    <div id="alerts"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>观点一览</h2><span class="sub">点一行看详情</span></div>
+    <div id="tbl"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>个股观点</h2></div>
+    <div id="cards"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>还没写观点的自选股</h2></div>
+    <div id="todo" class="todo"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>怎么写、怎么检查</h2></div>
+    <div class="note how" id="how"></div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/views.js"></script>
+<script>
+(function(){
+  "use strict";
+  var Z=ZZ, el=Z.el, isN=Z.isNum, V=ZZVIEW;
+  Z.header("views");
+  Z.foot("观点内容加密存放（与行业跟踪同一口令），只在本机浏览器解密。检查用的数据：Yahoo 行情与一致预期、PE band、证监会淡仓、业绩日历、我的模型、行业跟踪。仅供个人研究参考。");
+
+  var how=document.getElementById("how");
+  how.innerHTML='<p>把某只股票的观点口述给 Claude 即可：方向（多 / 空 / 中性 / 观察）、评级和信心、基准 / 牛市 / 熊市目标价、投资逻辑、催化剂、主要风险、什么情况下改观点、复核日期。改观条件能量化的会写成检查规则，不能量化的（如管理层变动）只列出来，自己判断。</p>'+
+    '<p>可检查的指标（写法「指标 比较符 数值」，如 <code>eps30 &lt; -5</code>）：</p><table>'+
+    [["price","现价（本币）"],["ret / rel","建立观点以来涨跌 / 相对基准（%）"],["eps30 / eps90","Yahoo EPS 预期 30 / 90 天修正（%）"],["breadth","上调广度（上调 − 下调家数占比，%）"],["pe / pe_z","下一年 PE（PE band 口径）/ 相对 5 年均值几个标准差"],["score / crowd","综合分 / 拥挤度（0–100）"],["short / short_chg4","淡仓占流通股（%）/ 淡仓 4 周变化（%）"],["kpi:&lt;指标&gt; / kpi1:&lt;指标&gt;","行业跟踪指标近 3 月同比 / 单月同比（%），如 kpi:dom_games"]]
+      .map(function(r){ return "<tr><td><code>"+r[0]+"</code></td><td>"+r[1]+"</td></tr>"; }).join("")+'</table>'+
+    '<p>自动检查（不用写）：到牛市 / 熊市目标价（及 5% 内）、多头到基准目标价、到复核日期（及两周内）、两周内有业绩、观点超过 90 天没更新、打分信号与观点方向相反。基准目标价没写时用我的模型的 SOTP。</p>'+
+    '<p>「建立以来」从第一次写观点（或方向改变）那天的收盘价算起；目标价、评级、方向每次变化都记进变更记录。检查在打开页面时用最新数据做，数据每个交易日更新两次（07:30、17:30）。</p>';
+
+  function nm(code,name){ var s=el("span"); s.appendChild(el("b",null,name)); s.appendChild(el("span",{cls:"code"},code)); return s; }
+
+  function draw(A){
+    var rows=A.rows, C=A.C, lead=document.getElementById("lead");
+    rows.sort(function(a,b){ return b.E.level-a.E.level || (b.E.nHit-a.E.nHit) || (b.E.nNear-a.E.nNear); });
+    var nh=rows.filter(function(r){ return r.E.nHit; }).length, nn=rows.filter(function(r){ return !r.E.nHit&&r.E.nNear; }).length;
+    lead.textContent=rows.length? rows.length+" 只有观点："+(nh?nh+" 只有条件触发，":"没有条件触发，")+(nn?nn+" 只接近触发。":"没有接近触发的。")+"数据 "+(C.latest.as_of||"")+"。"
+      : "还没有写观点。把某只股票的观点发给 Claude（见页面最下方的写法），这里就会开始跟踪。";
+
+    // 提醒
+    var ab=document.getElementById("alerts"), L=V.alerts(rows);
+    if(!L.length) ab.appendChild(el("div",{cls:"note"},rows.length?"没有触发或接近的条件。":"—"));
+    else {
+      var t=el("table",{cls:"vt"}), h=el("tr"); ["股票","级别","类型","内容","当前 / 条件"].forEach(function(x,i){ h.appendChild(el("th",{cls:"l"},x)); }); t.appendChild(el("thead")).appendChild(h); var b=el("tbody"); t.appendChild(b);
+      L.forEach(function(a){ var tr=el("tr",{cls:"click"}); tr.addEventListener("click",function(){ go(a.code); });
+        var c=el("td",{cls:"l"}); c.appendChild(nm(a.code,a.name)); tr.appendChild(c);
+        var c2=el("td",{cls:"l"}); c2.appendChild(V.lvTag(a.level)); tr.appendChild(c2);
+        tr.appendChild(el("td",{cls:"l"},a.kind)); tr.appendChild(el("td",{cls:"l wrap"},a.text)); tr.appendChild(el("td",{cls:"l wrap"},a.detail)); b.appendChild(tr); });
+      var w=el("div",{cls:"tblwrap",style:"overflow-x:auto"}); w.appendChild(t); ab.appendChild(w);
+    }
+
+    // 一览
+    var tb=document.getElementById("tbl");
+    if(rows.length){
+      var t2=el("table",{cls:"vt"}), h2=el("tr");
+      ["股票","方向","信心","现价","基准目标","牛市","熊市","建立以来","相对基准","改观条件","更新"].forEach(function(x,i){ h2.appendChild(el("th",{cls:i<3||i===9?"l":""},x)); });
+      t2.appendChild(el("thead")).appendChild(h2); var b2=el("tbody"); t2.appendChild(b2);
+      rows.forEach(function(x){ var E=x.E, Vw=x.V, px=E.px, tr=el("tr",{cls:"click"}); tr.addEventListener("click",function(){ go(x.code); });
+        var up=function(v){ return isN(v)&&isN(px)?(v/px-1)*100:null; };
+        var c=el("td",{cls:"l"}); c.appendChild(nm(x.code,E.name)); tr.appendChild(c);
+        var c1=el("td",{cls:"l"}); c1.appendChild(V.stTag(Vw.stance)); if(Vw.rating) c1.appendChild(document.createTextNode(" "+Vw.rating)); tr.appendChild(c1);
+        tr.appendChild(el("td",{cls:"l"},Vw.conviction||""));
+        tr.appendChild(el("td",null,V.fmt("price",px)));
+        [E.tp,Vw.bull_tp,Vw.bear_tp].forEach(function(v){ var td=el("td"); if(isN(v)){ td.appendChild(document.createTextNode(Z.f(v,0))); var s=el("small"); s.appendChild(Z.span(Z.sgn(up(v),0)+"%",Z.cls(up(v)))); td.appendChild(s); } else td.textContent="—"; tr.appendChild(td); });
+        var r1=el("td"); r1.appendChild(Z.span(isN(E.ret)?Z.sgn(E.ret,1)+"%":"—",Z.cls(E.ret))); if(Vw.set_date) r1.appendChild(el("small",null,"自 "+Vw.set_date)); tr.appendChild(r1);
+        var r2=el("td"); r2.appendChild(Z.span(isN(E.rel)?Z.sgn(E.rel,1)+"%":"—",Z.cls(E.rel))); tr.appendChild(r2);
+        var c9=el("td",{cls:"l"}); var nq=E.rules.filter(function(r){ return r.key; }).length;
+        if(E.nHit) c9.appendChild(V.lvTag("hit")); else if(E.nNear) c9.appendChild(V.lvTag("near"));
+        c9.appendChild(document.createTextNode(E.rules.length+" 条"+(nq<E.rules.length?"（"+nq+" 条自动检查）":""))); tr.appendChild(c9);
+        tr.appendChild(el("td",null,Vw.updated||"—")); b2.appendChild(tr); });
+      var w2=el("div",{style:"overflow-x:auto"}); w2.appendChild(t2); tb.appendChild(w2);
+    } else tb.appendChild(el("div",{cls:"note"},"—"));
+
+    // 卡片
+    var cb=document.getElementById("cards");
+    rows.forEach(function(x){ var d=el("div",{cls:"vw",id:"v-"+x.code}); cb.appendChild(d); V.renderCard(d,x,{title:x.E.name+" "+x.code, link:"score.html#"+x.code, linkText:"个股拆解 →"}); });
+    if(!rows.length) cb.appendChild(el("div",{cls:"placeholder"},"还没有观点"));
+
+    // 待写
+    var have={}; rows.forEach(function(r){ have[r.code]=1; });
+    var bySec={}; (C.latest.stocks||[]).forEach(function(s){ if(have[s.code]) return; (bySec[s.sector]=bySec[s.sector]||[]).push(s); });
+    var td=document.getElementById("todo");
+    Object.keys(bySec).forEach(function(k){ var d=el("div"); d.appendChild(el("b",null,k)); bySec[k].forEach(function(s,i){ if(i) d.appendChild(document.createTextNode("、")); d.appendChild(el("a",{href:"score.html#"+s.code},s.name)); }); td.appendChild(d); });
+
+    if(location.hash) setTimeout(function(){ go(decodeURIComponent(location.hash.slice(1))); },50);
+  }
+  function go(code){ var n=document.getElementById("v-"+code); if(n) n.scrollIntoView({behavior:"smooth",block:"start"}); }
+
+  function run(){ V.all().then(function(A){ Z.setMeta({as_of:A.C.latest.as_of}); draw(A); }).catch(function(e){
+      if(e.message==="need"){ document.getElementById("lead").textContent="请刷新页面重新输入进站口令。"; ZZV.onUnlock(run); }
+      else document.getElementById("lead").textContent="读取失败："+e.message; }); }
+  run();
+})();
+</script>
+</body>
+</html>
