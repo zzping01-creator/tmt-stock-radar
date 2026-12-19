@@ -4,6 +4,11 @@
 本脚本：校验条件写法 → 补建立观点时的股价 / 基准价 → 内容变化时记 updated 和变更记录 → 写回源文件 →
 用 data/industry_db/vault.json 的公钥加密成 data/views.enc.json（加密不需要口令）。
 
+data/views.enc.json（v2）按股票分别加密：{"v": 2, "items": {代码: {key, iv, ct, at, src}}}。
+网页上也能编辑（views.html「编辑」，浏览器加密后用用户自己的 GitHub 令牌提交，src = "web"）。
+**以密文为准**：本脚本看不到网页改过的内容（没有口令），所以某只股票在网页上改过（at 晚于源文件里记的 _synced）时，
+默认跳过这只、保留网页版本，只更新其他股票；确认要用源文件覆盖时加 --force 代码。源文件里没有的股票原样保留，删除用 --delete 代码。
+
     python3 -I scripts/views.py                  # 校验 + 加密
     python3 -I scripts/views.py --check          # 只校验，不写文件
     python3 -I scripts/views.py --template 0700.HK   # 打印一只股票的空模板
@@ -169,6 +174,8 @@ def main():
     ap.add_argument("--src", default=str(DEFAULT_SRC))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--template")
+    ap.add_argument("--force", nargs="*", default=[], help="网页改过也用源文件覆盖的股票代码")
+    ap.add_argument("--delete", nargs="*", default=[], help="从密文里删除的股票代码")
     a = ap.parse_args()
     if a.template:
         print(TEMPLATE.format(code=a.template))
@@ -190,13 +197,40 @@ def main():
         print(f"校验通过：{len(views)} 只")
         return
     views = stamp(views, latest)
-    head = "# 观点跟踪源文件（明文，不入库）。改完运行 python3 -I scripts/views.py 加密进 data/views.enc.json。\n# updated / set_* / history / _hash 由脚本维护，不用手改。\n"
-    src.write_text(head + yaml.safe_dump(views, allow_unicode=True, sort_keys=False, width=200))
     from vault import encrypt_to
-    out = {"v": 1, "generated": today(), "views": {k: {kk: vv for kk, vv in v.items() if kk != "_hash"} for k, v in views.items()}}
-    encrypt_to(json.loads(json.dumps(out, default=str)), OUT)
-    print(f"已加密 {len(views)} 只 → {OUT.relative_to(ROOT)}")
-
+    import tempfile
+    old = {}
+    if OUT.exists():
+        try:
+            e = json.loads(OUT.read_text())
+            old = e.get("items", {}) if e.get("v") == 2 else {}
+        except Exception:
+            old = {}
+    items, skipped = dict(old), []
+    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for code, v in views.items():
+        it = old.get(code)
+        if it and it.get("src") == "web" and it.get("at", "") > str(v.get("_synced") or "") and code not in a.force:
+            skipped.append(code)
+            continue
+        with tempfile.NamedTemporaryFile("r+", suffix=".json") as tf:
+            body = {kk: vv for kk, vv in v.items() if kk not in ("_hash", "_synced")}
+            encrypt_to(json.loads(json.dumps(body, default=str)), tf.name)
+            blob = json.loads(Path(tf.name).read_text())
+        items[code] = {"key": blob["key"], "iv": blob["iv"], "ct": blob["ct"], "at": now, "src": "claude"}
+        v["_synced"] = now
+    for code in a.delete:
+        items.pop(code, None)
+        views.pop(code, None)
+    head = "# 观点跟踪源文件（明文，不入库）。改完运行 python3 -I scripts/views.py 加密进 data/views.enc.json。\n# 以密文为准：网页上改过的股票脚本会跳过（--force 代码 才覆盖）。updated / set_* / history / _hash / _synced 由脚本维护。\n"
+    src.write_text(head + yaml.safe_dump(views, allow_unicode=True, sort_keys=False, width=200))
+    OUT.write_text(json.dumps({"v": 2, "items": dict(sorted(items.items()))}, separators=(",", ":")))
+    print(f"已加密 {len(views) - len(skipped)} 只，密文共 {len(items)} 只 → {OUT.relative_to(ROOT)}")
+    for c in skipped:
+        print(f"跳过 {c}：网页上改过（{old[c]['at']}），源文件是旧的。以网页为准；确认要覆盖加 --force {c}")
+    extra = sorted(set(items) - set(views))
+    if extra:
+        print("只在密文里（网页上新增）：" + "、".join(extra))
 
 if __name__ == "__main__":
     main()

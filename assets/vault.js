@@ -39,6 +39,24 @@
         .then(function(buf){ var d=JSON.parse(new TextDecoder().decode(buf)); CACHE[ck]=d; return d; });
     });
   }
+  /* 解一个密文块 {key, iv, ct}（要口令） */
+  function decryptBlob(e){
+    var S=crypto.subtle;
+    return ensureKey().then(function(){ return S.decrypt({name:"RSA-OAEP"},KEY,ub(e.key)); })
+      .then(function(raw){ return S.importKey("raw",raw,"AES-GCM",false,["decrypt"]); })
+      .then(function(k){ return S.decrypt({name:"AES-GCM",iv:ub(e.iv)},k,ub(e.ct)); })
+      .then(function(buf){ return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+  /* 加密成 {key, iv, ct}：只用 vault.json 的公钥，格式与 scripts/vault.py encrypt_to 相同 */
+  function b64(u){ var s="", a=new Uint8Array(u); for(var i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); }
+  function encryptBlob(obj){
+    var S=crypto.subtle, iv=crypto.getRandomValues(new Uint8Array(12)), raw=crypto.getRandomValues(new Uint8Array(32));
+    return (VAULT?Promise.resolve(VAULT):j(BASE+"vault.json").then(function(v){ VAULT=v; return v; })).then(function(V){
+      return Promise.all([S.importKey("spki",ub(V.pub),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]), S.importKey("raw",raw,"AES-GCM",false,["encrypt"])]);
+    }).then(function(k){
+      return Promise.all([S.encrypt({name:"RSA-OAEP"},k[0],raw), S.encrypt({name:"AES-GCM",iv:iv},k[1],new TextEncoder().encode(JSON.stringify(obj)))]);
+    }).then(function(r){ return {key:b64(r[0]), iv:b64(iv), ct:b64(r[1])}; });
+  }
   function index(){ return IDX?Promise.resolve(IDX):j(BASE+"index.json").then(function(x){ IDX=x||{}; return IDX; }).catch(function(){ IDX={}; return IDX; }); }
 
   /* 口令框：解锁成功后通知所有等待的块重画 */
@@ -176,5 +194,5 @@
     ".it-all td{vertical-align:top}.it-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}.it-mix,.it-mix div,.it-sig li,.it-note{white-space:normal}.it td.wrap{min-width:110px}@media(max-width:600px){.it-sc table{min-width:520px}}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 
-  window.ZZV={mount:mount, mountAll:mountAll, index:index, get:get, getPath:getPath, onUnlock:function(fn){ WAIT.push(fn); }, lock:clearPw};
+  window.ZZV={mount:mount, mountAll:mountAll, index:index, get:get, getPath:getPath, decryptBlob:decryptBlob, encryptBlob:encryptBlob, onUnlock:function(fn){ WAIT.push(fn); }, lock:clearPw};
 })();

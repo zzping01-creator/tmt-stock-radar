@@ -16,6 +16,7 @@
 .vt small{display:block;font-size:10.5px;color:#777}
 .todo{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}
 .todo b{font-size:12px;color:#555;margin-right:2px}
+.ve-add{font:inherit;font-size:12px;padding:1px 10px;border:1px solid #800000;background:#fff;color:#800000;cursor:pointer;margin-left:6px}
 .how code{background:#f4f4f4;padding:0 4px;font-size:12px}
 .how table{border-collapse:collapse;font-size:12px;margin:4px 0}.how td{padding:2px 10px 2px 0;vertical-align:top}
 </style>
@@ -36,7 +37,7 @@
     <div id="tbl"></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>个股观点</h2></div>
+    <div class="sec-h"><h2>个股观点</h2><span class="sub">点「编辑」直接在网页上改，保存时在浏览器里加密，用你自己的 GitHub 令牌提交</span><span class="right"><button class="ve-add" id="addv">＋ 新增观点</button></span></div>
     <div id="cards"></div>
   </section>
   <section class="sec">
@@ -51,6 +52,7 @@
 <script src="assets/site.js"></script>
 <script src="assets/vault.js"></script>
 <script src="assets/views.js"></script>
+<script src="assets/views_edit.js"></script>
 <script>
 (function(){
   "use strict";
@@ -59,7 +61,7 @@
   Z.foot("观点内容加密存放（与行业跟踪同一口令），只在本机浏览器解密。检查用的数据：Yahoo 行情与一致预期、PE band、证监会淡仓、业绩日历、我的模型、行业跟踪。仅供个人研究参考。");
 
   var how=document.getElementById("how");
-  how.innerHTML='<p>把某只股票的观点口述给 Claude 即可：方向（多 / 空 / 中性 / 观察）、评级和信心、基准 / 牛市 / 熊市目标价、投资逻辑、催化剂、主要风险、什么情况下改观点、复核日期。改观条件能量化的会写成检查规则，不能量化的（如管理层变动）只列出来，自己判断。</p>'+
+  how.innerHTML='<p><b>两种改法：</b>① 在本页点「编辑」直接改（第一次要在这台设备上存一个 GitHub 令牌，步骤在编辑框里）；② 口述给 Claude。两边改的是同一份加密数据；网页上改过的股票以网页为准，Claude 之后改这只时会先提醒你。</p><p>口述给 Claude 时说清：方向（多 / 空 / 中性 / 观察）、评级和信心、基准 / 牛市 / 熊市目标价、投资逻辑、催化剂、主要风险、什么情况下改观点、复核日期。改观条件能量化的会写成检查规则，不能量化的（如管理层变动）只列出来，自己判断。</p>'+
     '<p>可检查的指标（写法「指标 比较符 数值」，如 <code>eps30 &lt; -5</code>）：</p><table>'+
     [["price","现价（本币）"],["ret / rel","建立观点以来涨跌 / 相对基准（%）"],["eps30 / eps90","Yahoo EPS 预期 30 / 90 天修正（%）"],["breadth","上调广度（上调 − 下调家数占比，%）"],["pe / pe_z","下一年 PE（PE band 口径）/ 相对 5 年均值几个标准差"],["score / crowd","综合分 / 拥挤度（0–100）"],["short / short_chg4","淡仓占流通股（%）/ 淡仓 4 周变化（%）"],["kpi:&lt;指标&gt; / kpi1:&lt;指标&gt;","行业跟踪指标近 3 月同比 / 单月同比（%），如 kpi:dom_games"]]
       .map(function(r){ return "<tr><td><code>"+r[0]+"</code></td><td>"+r[1]+"</td></tr>"; }).join("")+'</table>'+
@@ -111,17 +113,24 @@
 
     // 卡片
     var cb=document.getElementById("cards");
-    rows.forEach(function(x){ var d=el("div",{cls:"vw",id:"v-"+x.code}); cb.appendChild(d); V.renderCard(d,x,{title:x.E.name+" "+x.code, link:"score.html#"+x.code, linkText:"个股拆解 →"}); });
+    rows.forEach(function(x){ var d=el("div",{cls:"vw",id:"v-"+x.code}); cb.appendChild(d); V.renderCard(d,x,{title:x.E.name+" "+x.code, link:"score.html#"+x.code, linkText:"个股拆解 →"});
+      var eb=el("button",{cls:"ve-add"},"编辑"); eb.onclick=function(){ edit(x.code); }; d.querySelector(".vw-h").appendChild(eb);
+      if(x.V._src==="web") d.appendChild(el("div",{cls:"vw-n"},"最近一次在网页上编辑（"+String(x.V._at||"").replace("T"," ").replace("Z"," UTC")+"）")); });
     if(!rows.length) cb.appendChild(el("div",{cls:"placeholder"},"还没有观点"));
 
     // 待写
     var have={}; rows.forEach(function(r){ have[r.code]=1; });
     var bySec={}; (C.latest.stocks||[]).forEach(function(s){ if(have[s.code]) return; (bySec[s.sector]=bySec[s.sector]||[]).push(s); });
     var td=document.getElementById("todo");
-    Object.keys(bySec).forEach(function(k){ var d=el("div"); d.appendChild(el("b",null,k)); bySec[k].forEach(function(s,i){ if(i) d.appendChild(document.createTextNode("、")); d.appendChild(el("a",{href:"score.html#"+s.code},s.name)); }); td.appendChild(d); });
+    Object.keys(bySec).forEach(function(k){ var d=el("div"); d.appendChild(el("b",null,k)); bySec[k].forEach(function(s,i){ if(i) d.appendChild(document.createTextNode("、")); var a=el("a",{href:"#edit="+s.code},s.name); a.onclick=function(ev){ ev.preventDefault(); edit(s.code,true); }; d.appendChild(a); }); td.appendChild(d); });
+    document.getElementById("addv").onclick=function(){ edit(null,true); };
 
-    if(location.hash) setTimeout(function(){ go(decodeURIComponent(location.hash.slice(1))); },50);
+    var hs=decodeURIComponent(location.hash.slice(1));
+    if(/^edit=/.test(hs)){ var c=hs.slice(5); history.replaceState(null,"",location.pathname); edit(c, !have[c]); }
+    else if(hs) setTimeout(function(){ go(hs); },50);
   }
+  /* isNew：这只还没有观点（新增，股票已选定） */
+  function edit(code, isNew){ ZZEDIT.open(code, function(){ location.reload(); }); }
   function go(code){ var n=document.getElementById("v-"+code); if(n) n.scrollIntoView({behavior:"smooth",block:"start"}); }
 
   function run(){ V.all().then(function(A){ Z.setMeta({as_of:A.C.latest.as_of}); draw(A); }).catch(function(e){

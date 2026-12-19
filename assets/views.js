@@ -40,11 +40,22 @@
     });
     return P;
   }
+  /* data/views.enc.json：v2 按股票分别加密 {v:2, items:{代码:{key,iv,ct,at,src}}}；v1 是整份加密的旧格式 */
+  var RAW=null;
   function views(){
     if(VIEWS) return VIEWS;
-    VIEWS=window.ZZV.getPath("data/views.enc.json").then(function(d){ return d.views||{}; }, function(e){ if(e.message==="need") { VIEWS=null; throw e; } return {}; });
+    var ZV=window.ZZV;
+    VIEWS=fetch("data/views.enc.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ if(r.status===404) return null; if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(e){
+        RAW=e;
+        if(!e) return {};
+        if(e.v!==2) return ZV.decryptBlob(e).then(function(d){ return d.views||{}; });
+        var codes=Object.keys(e.items||{});
+        return Promise.all(codes.map(function(c){ return ZV.decryptBlob(e.items[c]); })).then(function(a){ var o={}; codes.forEach(function(c,i){ o[c]=a[i]; o[c]._at=e.items[c].at; o[c]._src=e.items[c].src; }); return o; });
+      }).catch(function(e){ VIEWS=null; throw e; });
     return VIEWS;
   }
+  function reset(){ VIEWS=null; }
   /* 每只股票额外要读的：基准价格、我的模型 SOTP、行业跟踪 */
   function extra(C, code, V){
     var s=C.S[code]||{}, b=V.set_bench||s.benchmark, jobs=[];
@@ -220,7 +231,7 @@
     if(V.rating) h.appendChild(el("span",{cls:"vw-rt"},V.rating));
     if(V.conviction) h.appendChild(el("span",{cls:"vw-m"},"信心 "+V.conviction));
     h.appendChild(el("span",{cls:"vw-m"},"更新 "+(V.updated||"—")+(V.horizon?" · "+V.horizon:"")));
-    h.appendChild(el("a",{cls:"vw-lk",href:"views.html#"+x.code},"完整观点与改观条件 →"));
+    h.appendChild(el("a",{cls:"vw-lk",href:"views.html#"+x.code},"完整观点与改观条件 →")); h.appendChild(el("a",{cls:"vw-ed",href:"views.html#edit="+x.code},"编辑"));
     box.appendChild(h);
     var thesis=V.summary||((V.thesis||[]).filter(Boolean).slice(0,2).join("；"));
     box.appendChild(thesis? el("p",{cls:"vw-sum"},thesis) : el("p",{cls:"vw-sum vw-pend"},"投资 thesis 待补（一两句话）"));
@@ -241,7 +252,7 @@
   function renderEmpty(box, code){
     box.innerHTML=""; box.className="vw vw-c vw-e";
     var h=el("div",{cls:"vw-h"}); h.appendChild(el("b",null,"我的观点")); h.appendChild(el("span",{cls:"vw-m"},"还没写：方向、一两句投资 thesis、牛 / 基准 / 熊目标价、改观条件，口述给 Claude 即可"));
-    h.appendChild(el("a",{cls:"vw-lk",href:"views.html"},"观点跟踪 →")); box.appendChild(h);
+    h.appendChild(el("a",{cls:"vw-lk",href:"views.html#edit="+code},"写观点 →")); box.appendChild(h);
   }
   function lockMsg(box,title){ box.innerHTML=""; box.appendChild(el("div",{cls:"vw-n"},(title||"我的观点")+"：口令已失效，请刷新页面重新输入进站口令")); }
 
@@ -278,11 +289,11 @@
     ".vw-rm.u{background:#800000}.vw-rm.u span{color:#800000}.vw-rm.b{background:#2f7d55}.vw-rm.b span{color:#2f7d55}.vw-rm.p{background:#111;width:3px;height:16px;top:-6px}.vw-rm.p span{color:#111;font-weight:700;bottom:auto;top:17px}"+
     ".vw-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 18px}.vw h4{margin:8px 0 3px;font-size:13px}.vw ul{margin:0;padding-left:18px}.vw li{font-size:13px;line-height:1.55;white-space:normal}"+
     ".vw-t{width:100%;border-collapse:collapse}.vw-t th{font-size:11.5px;padding:4px 6px;text-align:right;color:#555;background:none!important;border-bottom:1px solid #ccc;font-weight:600}.vw-t td{font-size:12.5px;padding:4px 6px;text-align:right;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}.vw-t .l{text-align:left}.vw-t td.wrap{white-space:normal;min-width:160px}.vw-t tr.vw-hit td{background:#fbf1f1}"+
-    ".vw-sum{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#222;white-space:normal}.vw-pend{color:#999;font-style:italic}"+
+    ".vw-ed{font-size:12px;border:1px solid #800000;padding:0 6px;line-height:18px}.vw-sum{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#222;white-space:normal}.vw-pend{color:#999;font-style:italic}"+
     ".vw-c{padding:8px 12px}.vw-e{border-color:#ddd;border-left-color:#ccc;background:#fcfcfc}.vw-e .vw-h{margin:0}.vw-e b{font-size:13px;color:#777}"+
     ".vw-row{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:2px}.vw-row>div{min-width:70px}.vw-row i{display:block;font-style:normal;font-size:11px;color:#777}.vw-row b{font-size:15px;font-variant-numeric:tabular-nums;margin-right:6px}.vw-row span{font-size:12px}"+
     ".vw-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}@media(max-width:600px){.vw-t{min-width:520px}}ul.vw-au{list-style:none;padding:0;margin:8px 0 0}ul.vw-au li{font-size:12.5px;padding:2px 0}.vw-n{font-size:11.5px;color:#777;margin-top:6px;line-height:1.5;white-space:normal}.vw-d{font-size:11.5px;color:#777}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 
-  window.ZZVIEW={all:all, alerts:alerts, renderCard:renderCard, renderCompact:renderCompact, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
+  window.ZZVIEW={reset:reset, metricOK:function(w){ var m=RE.exec(w||""); if(!m) return false; var k=m[1].split(":")[0]; return !!M[k]&&(k.indexOf("kpi")===0? m[1].indexOf(":")>0 : m[1].indexOf(":")<0); }, ctx:ctx, all:all, alerts:alerts, renderCard:renderCard, renderCompact:renderCompact, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
 })();
