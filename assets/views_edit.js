@@ -10,7 +10,8 @@
   function setTok(t){ try{ if(t) localStorage.setItem(TK,t); else localStorage.removeItem(TK); }catch(e){} }
   function today(){ return new Date(Date.now()+8*3600e3).toISOString().slice(0,10); }
   function gh(method, url, body){
-    return fetch("https://api.github.com/repos/"+REPO+"/"+url,{method:method, cache:"no-store", headers:{"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}, body:body?JSON.stringify(body):undefined})
+    return fetch("https://api.github.com/repos/"+REPO+(url?"/"+url:""),{method:method, cache:"no-store", headers:{"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}, body:body?JSON.stringify(body):undefined})
+      .catch(function(e){ throw new Error("连不上 GitHub（"+e.message+"）：可能是网络或浏览器插件拦截了 api.github.com"); })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e=new Error(r.status===401?"令牌无效或已过期":(r.status===403||r.status===404?"令牌没有这个仓库的 Contents 写权限":(r.status===409?"冲突":"GitHub "+r.status+"："+(j.message||"")))); e.status=r.status; throw e; } return j; }); });
   }
   /* 读当前密文文件 → 改一只 → 提交；遇到并发冲突重读一次 */
