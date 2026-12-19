@@ -178,6 +178,7 @@
     if(E.level>=2) h.appendChild(lvTag(E.nHit?"hit":"near"));
     if(opt.link) { var a=el("a",{cls:"vw-lk",href:opt.link},opt.linkText||"观点跟踪 →"); h.appendChild(a); }
     box.appendChild(h);
+    if(V.summary) box.appendChild(el("p",{cls:"vw-sum"},String(V.summary)));
 
     var K=el("div",{cls:"vw-k"});
     function kp(k,b,sm,c){ var d=el("div"); d.appendChild(el("i",null,k)); var bb=el("b",{cls:c||""}); if(typeof b==="string") bb.textContent=b; else bb.appendChild(b); d.appendChild(bb); if(sm) d.appendChild(el("small",null,sm)); K.appendChild(d); }
@@ -211,12 +212,45 @@
     }
   }
 
+
+  /* 个股拆解页的精简卡片：方向、简短 thesis、目标价与距离、已触发 / 接近的提醒；完整内容在观点跟踪页 */
+  function renderCompact(box, x){
+    var V=x.V, E=x.E, px=E.px; box.innerHTML=""; box.className="vw vw-c";
+    var h=el("div",{cls:"vw-h"}); h.appendChild(el("b",null,"我的观点")); h.appendChild(stTag(V.stance));
+    if(V.rating) h.appendChild(el("span",{cls:"vw-rt"},V.rating));
+    if(V.conviction) h.appendChild(el("span",{cls:"vw-m"},"信心 "+V.conviction));
+    h.appendChild(el("span",{cls:"vw-m"},"更新 "+(V.updated||"—")+(V.horizon?" · "+V.horizon:"")));
+    h.appendChild(el("a",{cls:"vw-lk",href:"views.html#"+x.code},"完整观点与改观条件 →"));
+    box.appendChild(h);
+    var thesis=V.summary||((V.thesis||[]).filter(Boolean).slice(0,2).join("；"));
+    box.appendChild(thesis? el("p",{cls:"vw-sum"},thesis) : el("p",{cls:"vw-sum vw-pend"},"投资 thesis 待补（一两句话）"));
+    var row=el("div",{cls:"vw-row"});
+    function it(lab,v,sub){ var d=el("div"); d.appendChild(el("i",null,lab)); d.appendChild(el("b",null,v)); if(sub) d.appendChild(sub); row.appendChild(d); }
+    function dist(t){ if(!isN(t)||!isN(px)) return null; var u=(t/px-1)*100; return Z.span(Z.sgn(u,0)+"%",Z.cls(u)); }
+    it("现价",fmt("price",px));
+    if(isN(V.bear_tp)) it("熊市",Z.f(V.bear_tp,0),dist(V.bear_tp));
+    if(isN(E.tp)) it("基准"+(E.tpSrc?"（模型）":""),Z.f(E.tp,0),dist(E.tp));
+    if(isN(V.bull_tp)) it("牛市",Z.f(V.bull_tp,0),dist(V.bull_tp));
+    if(V.set_date&&isN(E.ret)){ var s=el("span"); s.appendChild(pctS(E.ret)); if(isN(E.rel)){ s.appendChild(document.createTextNode(" · 相对 ")); s.appendChild(pctS(E.rel)); } it("建立以来（"+V.set_date.slice(5)+"）","",s); }
+    box.appendChild(row);
+    var rl=ruler(px,V.bear_tp,E.tp,V.bull_tp); if(rl) box.appendChild(rl);
+    var L=alerts([x]).filter(function(a){ return a.level!=="info"; });
+    if(L.length){ var ul=el("ul",{cls:"vw-au"}); L.forEach(function(a){ var li=el("li"); li.appendChild(lvTag(a.level)); li.appendChild(document.createTextNode(a.text+(a.detail?"（"+a.detail+"）":""))); ul.appendChild(li); }); box.appendChild(ul); }
+    else { var n=E.rules.length; box.appendChild(el("div",{cls:"vw-n"},n? n+" 条改观条件都未触发或接近" : "还没写改观条件")); }
+  }
+  function renderEmpty(box, code){
+    box.innerHTML=""; box.className="vw vw-c vw-e";
+    var h=el("div",{cls:"vw-h"}); h.appendChild(el("b",null,"我的观点")); h.appendChild(el("span",{cls:"vw-m"},"还没写：方向、一两句投资 thesis、牛 / 基准 / 熊目标价、改观条件，口述给 Claude 即可"));
+    h.appendChild(el("a",{cls:"vw-lk",href:"views.html"},"观点跟踪 →")); box.appendChild(h);
+  }
   function lockMsg(box,title){ box.innerHTML=""; box.appendChild(el("div",{cls:"vw-n"},(title||"我的观点")+"：口令已失效，请刷新页面重新输入进站口令")); }
 
-  /* 打分页个股卡片：有观点才显示 */
+  /* 打分页个股卡片：精简观点；没写的显示占位（opt.hideEmpty 时隐藏） */
   function mount(box, code, opt){
-    var go=function(){ all().then(function(A){ var x=A.rows.filter(function(r){ return r.code===code; })[0];
-        if(!x){ box.style.display="none"; return; } box.style.display=""; renderCard(box,x,opt||{link:"views.html#"+code}); })
+    opt=opt||{};
+    var go=function(){ all().then(function(A){ var x=A.rows.filter(function(r){ return r.code===code; })[0]; box.style.display="";
+        if(!x){ if(opt.hideEmpty) box.style.display="none"; else renderEmpty(box,code); return; }
+        if(opt.full) renderCard(box,x,{link:"views.html#"+code}); else renderCompact(box,x); })
       .catch(function(e){ if(e.message==="need"){ box.style.display=""; lockMsg(box); window.ZZV.onUnlock(go); } else box.style.display="none"; }); };
     go();
   }
@@ -239,13 +273,16 @@
     ".vw-st{display:inline-block;font-size:11.5px;line-height:18px;padding:0 7px;color:#fff;background:#777}.vw-st.l{background:#800000}.vw-st.s{background:#2f7d55}"+
     ".vw-lv{display:inline-block;font-size:11px;line-height:17px;padding:0 5px;border:1px solid #bbb;color:#777;white-space:nowrap;margin-right:6px;vertical-align:1px}.vw-lv.hit{background:#800000;border-color:#800000;color:#fff}.vw-lv.near{border-color:#111;color:#111;font-weight:600}.vw-lv.info{border-color:#b5b5b5;color:#555}.vw-lv.ok{border-color:#ddd;color:#999}"+
     ".vw-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:#e4e4e4;border:1px solid #e4e4e4;margin-bottom:8px}.vw-k>div{background:#fff;padding:6px 9px}.vw-k i{display:block;font-style:normal;font-size:11px;color:#777}.vw-k b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.vw-k b.up{color:#800000}.vw-k b.dn{color:#2f7d55}.vw-k small{display:block;font-size:10.5px;color:#777;line-height:1.3}"+
-    ".vw-rl{padding:22px 8px 6px;margin-bottom:6px}.vw-rb{position:relative;height:4px;background:#e4e4e4}.vw-rz{position:absolute;top:0;height:4px;background:#e6c5c5}"+
+    ".vw-rl{padding:22px 8px 20px;margin-bottom:2px}.vw-rb{position:relative;height:4px;background:#e4e4e4}.vw-rz{position:absolute;top:0;height:4px;background:#e6c5c5}"+
     ".vw-rm{position:absolute;top:-4px;width:2px;height:12px;margin-left:-1px;background:#777}.vw-rm span{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);font-size:10.5px;color:#777;white-space:nowrap}"+
     ".vw-rm.u{background:#800000}.vw-rm.u span{color:#800000}.vw-rm.b{background:#2f7d55}.vw-rm.b span{color:#2f7d55}.vw-rm.p{background:#111;width:3px;height:16px;top:-6px}.vw-rm.p span{color:#111;font-weight:700;bottom:auto;top:17px}"+
     ".vw-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 18px}.vw h4{margin:8px 0 3px;font-size:13px}.vw ul{margin:0;padding-left:18px}.vw li{font-size:13px;line-height:1.55;white-space:normal}"+
     ".vw-t{width:100%;border-collapse:collapse}.vw-t th{font-size:11.5px;padding:4px 6px;text-align:right;color:#555;background:none!important;border-bottom:1px solid #ccc;font-weight:600}.vw-t td{font-size:12.5px;padding:4px 6px;text-align:right;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums}.vw-t .l{text-align:left}.vw-t td.wrap{white-space:normal;min-width:160px}.vw-t tr.vw-hit td{background:#fbf1f1}"+
+    ".vw-sum{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#222;white-space:normal}.vw-pend{color:#999;font-style:italic}"+
+    ".vw-c{padding:8px 12px}.vw-e{border-color:#ddd;border-left-color:#ccc;background:#fcfcfc}.vw-e .vw-h{margin:0}.vw-e b{font-size:13px;color:#777}"+
+    ".vw-row{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:2px}.vw-row>div{min-width:70px}.vw-row i{display:block;font-style:normal;font-size:11px;color:#777}.vw-row b{font-size:15px;font-variant-numeric:tabular-nums;margin-right:6px}.vw-row span{font-size:12px}"+
     ".vw-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}@media(max-width:600px){.vw-t{min-width:520px}}ul.vw-au{list-style:none;padding:0;margin:8px 0 0}ul.vw-au li{font-size:12.5px;padding:2px 0}.vw-n{font-size:11.5px;color:#777;margin-top:6px;line-height:1.5;white-space:normal}.vw-d{font-size:11.5px;color:#777}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 
-  window.ZZVIEW={all:all, alerts:alerts, renderCard:renderCard, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
+  window.ZZVIEW={all:all, alerts:alerts, renderCard:renderCard, renderCompact:renderCompact, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
 })();

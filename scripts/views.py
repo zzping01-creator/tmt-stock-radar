@@ -35,7 +35,7 @@ OUT = ROOT / "data" / "views.enc.json"
 METRICS = {"price", "ret", "rel", "eps30", "eps90", "breadth", "pe", "pe_z", "score", "crowd", "short", "short_chg4"}
 RULE = re.compile(r"^\s*([a-z_][a-z0-9_]*(?::[A-Za-z0-9_]+)?)\s*(<=|>=|<|>)\s*(-?\d+(?:\.\d+)?)\s*%?\s*$")
 STANCES = {"多", "空", "中性", "观察"}
-CONTENT = ["stance", "rating", "conviction", "tp", "bull_tp", "bear_tp", "horizon", "review", "thesis", "catalysts", "risks", "change_mind", "note"]
+CONTENT = ["summary", "stance", "rating", "conviction", "tp", "bull_tp", "bear_tp", "horizon", "review", "thesis", "catalysts", "risks", "change_mind", "note"]
 HIST = ["stance", "rating", "tp", "bull_tp", "bear_tp"]
 
 TEMPLATE = """{code}:
@@ -47,6 +47,7 @@ TEMPLATE = """{code}:
   bear_tp: null
   horizon: 12 个月
   review: null          # 复核日期 YYYY-MM-DD，可选
+  summary: ""           # 简短 thesis，一两句话，显示在个股拆解页的观点卡片
   thesis:
     - ""
   catalysts:
@@ -99,6 +100,10 @@ def check(views, latest):
         if not isinstance(v, dict):
             errs.append(f"{code}: 格式不对")
             continue
+        if v.get("summary") is not None and not isinstance(v["summary"], str):
+            errs.append(f"{code}: summary 写成一段文字")
+        elif len(v.get("summary") or "") > 160:
+            warns.append(f"{code}: summary 有 {len(v['summary'])} 字，个股卡片里建议 80 字以内")
         if v.get("stance") and v["stance"] not in STANCES:
             errs.append(f"{code}: stance 只能是 {'/'.join(sorted(STANCES))}")
         for k in ("tp", "bull_tp", "bear_tp"):
