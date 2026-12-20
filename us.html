@@ -25,6 +25,8 @@
 .fac td.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fac tr.ref td{color:var(--g2)}
 .fac tr.lh td{font-weight:700;border-bottom:1px solid var(--g3);padding-top:8px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:1100px){.mapgrid{grid-template-columns:1fr}}
 .gaps{font-size:12px;color:var(--g2);line-height:1.7;margin-top:6px}
 .reason{font-size:13px;line-height:1.7;margin:4px 0}
 .reason b{color:var(--red)}
@@ -45,14 +47,18 @@
     <div class="kpis" id="kpis"></div>
   </section>
 
+  <div class="mapgrid">
   <section class="sec">
-    <div class="sec-h"><h2>板块地图</h2><span class="sub">方块大小 = 市值，颜色 = 涨跌；大组标题后是市值加权涨跌</span><span class="right"><span class="chips" id="perchips" style="display:inline-flex;margin:0"></span></span></div>
+    <div class="sec-h"><h2>板块地图</h2><span class="right"><span class="chips" id="perchips" style="display:inline-flex;margin:0"></span></span></div>
+    <div class="note" style="margin:-4px 0 6px">方块大小 = 市值，颜色 = 涨跌；大组标题后是市值加权涨跌；点方块看个股</div>
     <div id="tmap"></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>板块轮动</h2><span class="sub">各组涨跌中位数（括号内只数）；点大组展开细分，点细分筛选下方排名</span></div>
+    <div class="sec-h"><h2>板块轮动</h2></div>
+    <div class="note" style="margin:-4px 0 6px">各组涨跌中位数（括号内只数）；点大组展开细分，点细分筛选下方排名</div>
     <div id="rot"></div>
   </section>
+  </div>
 
   <section class="sec">
     <div class="sec-h"><h2>业绩日历</h2><span class="sub">只列已公布日期（Alpha派 公告、公司已确认），未来 60 天；隐含波动 = 业绩后最近一期平值跨式 ÷ 股价</span><span class="right" id="ecnt"></span></div>
@@ -218,7 +224,7 @@
       return {name:g, note:Z.sgn(w,1,"%"), avg:w, items:byG[g].map(function(s){
         return {label:s.cn||s.code, sub:s.code, value:s[PER], size:Math.max(s.mcap_usd_b||0,1), id:s.code,
           note:s.name+" · "+s.sector+(isNum(s.mcap_usd_b)?" · 市值 "+Z.f(s.mcap_usd_b*10,0)+" 亿美元":"")}; })};
-    }), {lo:-lim, mid:0, hi:lim, fmt:function(v){return Z.sgn(v,1,"%");}, onClick:function(it){ show(it.id,true); }});
+    }), {h:Math.round(Math.min(400,Math.max(280,(document.getElementById("tmap").clientWidth||700)*0.55))), lo:-lim, mid:0, hi:lim, fmt:function(v){return Z.sgn(v,1,"%");}, onClick:function(it){ show(it.id,true); }});
   }
 
   function drawCal(){
