@@ -1,271 +1,235 @@
 {
+ "res": [
+  {
+   "name": "alpha-open-api-auth-prod",
+   "url": "/alpha/open-api/v1/auth/v2/api-docs",
+   "location": "/alpha/open-api/v1/auth/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-scheduler-prod",
+   "url": "/alpha/api/v2/async/job/schedule/v2/api-docs",
+   "location": "/alpha/api/v2/async/job/schedule/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-executor-prod",
+   "url": "/alpha/api/v2/async/job/execute/v2/api-docs",
+   "location": "/alpha/api/v2/async/job/execute/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-service-prod-paipai-sse",
+   "url": "/alpha/open-api/v1/paipai/qa-text",
+   "location": "/alpha/open-api/v1/paipai/qa-text",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-service-v2-prod",
+   "url": "/alpha/mcp",
+   "location": "/alpha/mcp",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-service-prod-paipai-deeptask-report",
+   "url": "/alpha/open-api/v1/paipai/deeptask-report",
+   "location": "/alpha/open-api/v1/paipai/deeptask-report",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "alpha-open-api-service-prod",
+   "url": "/alpha/open-api/v1/file/v2/api-docs",
+   "location": "/alpha/open-api/v1/file/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "translate-api",
+   "url": "/alpha/open-api/translate/v2/api-docs",
+   "location": "/alpha/open-api/translate/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "bilin-wechat-bot",
+   "url": "/bilin-wechat/api/v1/v2/api-docs",
+   "location": "/bilin-wechat/api/v1/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "bilin-openim-bot",
+   "url": "/bilin/api/v1/v2/api-docs",
+   "location": "/bilin/api/v1/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "api_admin_route",
+   "url": "/api-admin/v2/api-docs",
+   "location": "/api-admin/v2/api-docs",
+   "swaggerVersion": "2.0"
+  },
+  {
+   "name": "skilllite-batch",
+   "url": "/lang-chain-skill/v2/api-docs",
+   "location": "/lang-chain-skill/v2/api-docs",
+   "swaggerVersion": "2.0"
+  }
+ ],
  "docs": {
-  "/v3/api-docs": {
-   "status": 404,
-   "len": 144,
-   "code": null
+  "/alpha/open-api/v1/auth/v2/api-docs": {},
+  "/alpha/api/v2/async/job/schedule/v2/api-docs": {},
+  "/alpha/api/v2/async/job/execute/v2/api-docs": {},
+  "/alpha/open-api/v1/paipai/qa-text": {},
+  "/alpha/mcp": {
+   "err": "JSONDecodeError"
   },
-  "/v2/api-docs": {
-   "status": 404,
-   "len": 144,
-   "code": null
+  "/alpha/open-api/v1/paipai/deeptask-report": {},
+  "/alpha/open-api/v1/file/v2/api-docs": {},
+  "/alpha/open-api/translate/v2/api-docs": {},
+  "/bilin-wechat/api/v1/v2/api-docs": {},
+  "/bilin/api/v1/v2/api-docs": {},
+  "/api-admin/v2/api-docs": {
+   "err": "JSONDecodeError"
   },
-  "/doc.html": {
-   "status": 404,
-   "len": 141,
-   "code": null
-  },
-  "/swagger-resources": {
-   "status": 200,
-   "len": 1770
-  },
-  "/alpha/open-api/v3/api-docs": {
-   "status": 404,
-   "len": 159,
-   "code": null
-  },
-  "/alpha/open-api/v2/api-docs": {
-   "status": 404,
-   "len": 159,
-   "code": null
-  },
-  "/alpha/open-api/doc.html": {
-   "status": 404,
-   "len": 156,
-   "code": null
-  },
-  "/alpha/v3/api-docs": {
-   "status": 404,
-   "len": 150,
-   "code": null
-  },
-  "/alpha/open-api/v1/api-docs": {
-   "status": 404,
-   "len": 159,
-   "code": null
-  }
- },
- "post": {
-  "calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "calendar/event/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "calendar/performance/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "event/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "events/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "schedule/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "roadshow/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "road-show/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "meeting/list": {
-   "status": 200,
-   "code": 401001,
-   "msg": "暂无接口:【/alpha/open-api/v1/meeting/list】 调用权限，请联系管理员配置"
-  },
-  "meeting/schedule/list": {
-   "status": 200,
-   "code": 401001,
-   "msg": "暂无接口:【/alpha/open-api/v1/meeting/schedule/list】 调用权限，请联系管理员配置"
-  },
-  "meeting/calendar/list": {
-   "status": 200,
-   "code": 401001,
-   "msg": "暂无接口:【/alpha/open-api/v1/meeting/calendar/list】 调用权限，请联系管理员配置"
-  },
-  "conference/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "earnings/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "earnings/calendar": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "earnings-calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "performance/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "performance/calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "finance/calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "financial-calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "investor/calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "stock/calendar/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "stock/event/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "activity/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "live/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "meeting/preview/list": {
-   "status": 200,
-   "code": 401001,
-   "msg": "暂无接口:【/alpha/open-api/v1/meeting/preview/list】 调用权限，请联系管理员配置"
-  },
-  "summary/schedule/list": {
-   "status": 200,
-   "code": 401001,
-   "msg": "暂无接口:【/alpha/open-api/v1/summary/schedule/list】 调用权限，请联系管理员配置"
-  },
-  "notice/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "big-event/list": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "calendar": {
-   "status": 404,
-   "code": null,
-   "msg": ""
-  },
-  "summary/list": {
-   "status": 200,
-   "code": 200000,
-   "data_keys": [
-    "data",
-    "pageNum",
-    "pageSize",
-    "totalPageNum",
-    "totalSize"
-   ],
-   "n": 0,
-   "item_keys": null
-  }
+  "/lang-chain-skill/v2/api-docs": {}
  },
  "ann": {
-  "NVDA": {
-   "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
-  },
-  "NVDA.O": {
-   "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
-  },
-  "NVDA.US": {
+  "APH": {
    "code": 200000,
    "n": 5,
-   "n_earn_kw": 0,
-   "item_keys": [
-    "actualPublishTime",
-    "announcementId",
-    "announcementType",
-    "announcementTypeCode",
-    "endDate",
-    "hasPdf",
-    "industryTag",
-    "market",
-    "publishTime",
-    "score",
-    "stockTag",
-    "title"
-   ]
+   "n_pat": 0,
+   "types": {
+    "8-K": 4,
+    "10-Q": 1
+   },
+   "last": "2026-11-25"
   },
-  "NVDA.OQ": {
+  "SAP": {
    "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
+   "n": 1,
+   "n_pat": 0,
+   "types": {
+    "6-K": 1
+   },
+   "last": "2026-10-26"
   },
-  "AAPL.O": {
+  "PYPL": {
    "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
+   "n": 3,
+   "n_pat": 0,
+   "types": {
+    "8-K": 2,
+    "10-Q": 1
+   },
+   "last": "2026-11-20"
   },
-  "MSFT.O": {
+  "CSCO": {
    "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
+   "n": 5,
+   "n_pat": 0,
+   "types": {
+    "8-K": 3,
+    "10-Q": 1,
+    "10-K": 1
+   },
+   "last": "2026-12-18"
   },
-  "ORCL.N": {
+  "AVGO": {
    "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
+   "n": 5,
+   "n_pat": 0,
+   "types": {
+    "10-K": 1,
+    "8-K": 3,
+    "10-Q": 1
+   },
+   "last": "2026-12-17"
   },
-  "CRM.N": {
+  "ASML": {
    "code": 200000,
-   "n": 0,
-   "n_earn_kw": 0,
-   "item_keys": null
+   "n": 1,
+   "n_pat": 0,
+   "types": {
+    "6-K": 1
+   },
+   "last": "2026-10-14"
+  },
+  "GLW": {
+   "code": 200000,
+   "n": 5,
+   "n_pat": 0,
+   "types": {
+    "8-K": 4,
+    "10-Q": 1
+   },
+   "last": "2026-12-03"
+  },
+  "NVDA": {
+   "code": 200000,
+   "n": 6,
+   "n_pat": 0,
+   "types": {
+    "10-Q": 1,
+    "8-K": 5
+   },
+   "last": "2026-12-10"
+  },
+  "MSFT": {
+   "code": 200000,
+   "n": 7,
+   "n_pat": 0,
+   "types": {
+    "8-K": 6,
+    "10-Q": 1
+   },
+   "last": "2026-12-10"
+  },
+  "AAPL": {
+   "code": 200000,
+   "n": 3,
+   "n_pat": 0,
+   "types": {
+    "8-K": 2,
+    "10-K": 1
+   },
+   "last": "2026-11-10"
+  },
+  "META": {
+   "code": 200000,
+   "n": 7,
+   "n_pat": 0,
+   "types": {
+    "8-K": 6,
+    "10-Q": 1
+   },
+   "last": "2026-12-09"
+  },
+  "NFLX": {
+   "code": 200000,
+   "n": 2,
+   "n_pat": 0,
+   "types": {
+    "10-Q": 1,
+    "8-K": 1
+   },
+   "last": "2026-10-22"
+  },
+  "TSM": {
+   "code": 200000,
+   "n": 14,
+   "n_pat": 0,
+   "types": {
+    "6-K": 14
+   },
+   "last": "2026-12-17"
+  },
+  "INTC": {
+   "code": 200000,
+   "n": 2,
+   "n_pat": 0,
+   "types": {
+    "10-Q": 1,
+    "8-K": 1
+   },
+   "last": "2026-10-30"
   }
  }
 }
