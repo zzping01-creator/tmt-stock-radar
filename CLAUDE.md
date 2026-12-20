@@ -95,6 +95,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 **已知限制**：
 - 东方财富 push2 接口对 GitHub IP 不通。
+- **Alpha派 没有可用的日历接口（2026-12-20 探针，0 研值）**：calendar / event / roadshow / earnings 等路径 404；`/alpha/open-api/v1/meeting/list`、`meeting/schedule/list`、`meeting/calendar/list`、`meeting/preview/list`、`summary/schedule/list` 存在但返回 401001「暂无接口调用权限，请联系管理员配置」（要 Alpha派 开通）；MCP（/alpha/mcp）17 个工具也没有日历。美股公告 `announcement/list` 代码格式是 `XXX.US`，内容只有 SEC 8-K / 10-Q / 10-K / 6-K，基本没有业绩日期通知。用户开通 meeting 日程接口后再接。
 - iFinD 业绩日期：`ths_regular_report_actual_dd_stock`（参数报告期如 2026-09-30）只有 A 股有值；问财"定期报告预计披露日期 YYYYMMDD"给 A 股预约披露日；港股、美股基本为空。港美业绩日只能靠 Alpha派 公告 / 业绩会，没有就推算。
 - FRED（fred.stlouisfed.org）CSV 对 GitHub Actions 基本超时。用户已在 GitHub Secrets 加了 `FRED_API_KEY`（2026-12-15），macro.py 走官方 API（api.stlouisfed.org），28 个序列都能取到；API 失败时才退回 CSV 和备用源。日志只打印取到几个序列，不打印 URL（URL 里有 key）。单位注意：WALCL、WTREGEN 是百万美元，RRPONTSYD 是十亿美元。
 - akshare 接口会改名（如 bond_zh_us_rate → bond_zh_us_yield_em），macro.py 用 `ak_call` 按新旧名依次尝试；数据源停更超过约 4 个月的月度指标不显示，停更超过 10 天的恐慌指标不计入温度。

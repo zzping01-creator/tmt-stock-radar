@@ -56,7 +56,7 @@ def num(x):
 
 
 # ---------------- 1. 业绩日期 ----------------
-def earnings(stocks, cons, max_calls=140):
+def earnings(stocks, cons, max_calls=60):
     cp = UD / "earnings_dates.json"
     cache = load(cp, {})
     import modules as M  # Alpha派 公告接口与日期解析（与 A/H 同一套）
@@ -76,7 +76,8 @@ def earnings(stocks, cons, max_calls=140):
                 break
             try:
                 data = M.ap_post("/alpha/open-api/v1/announcement/list",
-                                 {"stockCode": [code, code + ".O", code + ".N"], "publishFrom": start, "pageNum": 1,
+                                 {"stockCode": [code + ".US"],  # Alpha派 美股代码格式 XXX.US（2026-12-20 探针确认）
+                                  "publishFrom": start, "pageNum": 1,
                                   "pageSize": 30, "sortBy": "actual_publish_time", "sortOrder": "desc"})
                 calls += 1
                 best = None
