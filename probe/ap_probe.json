@@ -1,235 +1,187 @@
 {
- "res": [
+ "mcp": [
   {
-   "name": "alpha-open-api-auth-prod",
-   "url": "/alpha/open-api/v1/auth/v2/api-docs",
-   "location": "/alpha/open-api/v1/auth/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "hello",
+   "desc": "健康检查：验证 API 连通性与 app-agent 鉴权是否正常",
+   "args": []
   },
   {
-   "name": "alpha-open-api-scheduler-prod",
-   "url": "/alpha/api/v2/async/job/schedule/v2/api-docs",
-   "location": "/alpha/api/v2/async/job/schedule/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "qa-text",
+   "desc": "投研知识问答：向 Alpha派投研助手 PaiPai 提问，获取答案（SSE 流式，需完整呈现正文与引用来源）",
+   "args": [
+    "context",
+    "endTime",
+    "isDeepReasoning",
+    "isWebSearch",
+    "mode",
+    "question",
+    "startTime"
+   ]
   },
   {
-   "name": "alpha-open-api-executor-prod",
-   "url": "/alpha/api/v2/async/job/execute/v2/api-docs",
-   "location": "/alpha/api/v2/async/job/execute/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "recall-knowledge",
+   "desc": "投研知识检索（基于RAG）：获取会被送入大模型的原始底层数据，适合自行加工或构建自定义 RAG 流程",
+   "args": [
+    "endTime",
+    "noCutoff",
+    "query",
+    "startTime",
+    "type"
+   ]
   },
   {
-   "name": "alpha-open-api-service-prod-paipai-sse",
-   "url": "/alpha/open-api/v1/paipai/qa-text",
-   "location": "/alpha/open-api/v1/paipai/qa-text",
-   "swaggerVersion": "2.0"
+   "name": "stock-report",
+   "desc": "获取股票公告列表：查询某只股票在交易所公开的公告列表，用于获取业绩点评所需的 stockReportId",
+   "args": [
+    "code"
+   ]
   },
   {
-   "name": "alpha-open-api-service-v2-prod",
-   "url": "/alpha/mcp",
-   "location": "/alpha/mcp",
-   "swaggerVersion": "2.0"
+   "name": "watchlist",
+   "desc": "查看自选股列表：查询当前用户在 Alpha派 中的自选股，按分组返回",
+   "args": []
   },
   {
-   "name": "alpha-open-api-service-prod-paipai-deeptask-report",
-   "url": "/alpha/open-api/v1/paipai/deeptask-report",
-   "location": "/alpha/open-api/v1/paipai/deeptask-report",
-   "swaggerVersion": "2.0"
+   "name": "search-image-chart",
+   "desc": "搜图表：输入文本内容，根据语义从研报和公告中搜索相关图片和表格",
+   "args": [
+    "endDate",
+    "filesRange",
+    "query",
+    "recallMode",
+    "startDate",
+    "topk",
+    "useLlmRank"
+   ]
   },
   {
-   "name": "alpha-open-api-service-prod",
-   "url": "/alpha/open-api/v1/file/v2/api-docs",
-   "location": "/alpha/open-api/v1/file/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "agent-performance-comment",
+   "desc": "个股业绩点评（agentMode=1）：根据公司公告、业绩会路演、研报，对公司最新财务报告进行点评。需先用 stock-report 获取公告信息",
+   "args": [
+    "concern",
+    "question",
+    "reportType",
+    "stockCode",
+    "stockName",
+    "stockReportId",
+    "stockReportPeriod",
+    "stockReportTitle"
+   ]
   },
   {
-   "name": "translate-api",
-   "url": "/alpha/open-api/translate/v2/api-docs",
-   "location": "/alpha/open-api/translate/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "stock-one-page",
+   "desc": "公司一页纸（agentMode=2）：基于最新公告、路演、研报、点评，对公司进行初步完整分析",
+   "args": [
+    "language",
+    "question",
+    "stockCode",
+    "stockName",
+    "templateText"
+   ]
   },
   {
-   "name": "bilin-wechat-bot",
-   "url": "/bilin-wechat/api/v1/v2/api-docs",
-   "location": "/bilin-wechat/api/v1/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "stock-survey-outline",
+   "desc": "个股调研大纲（agentMode=3）：快速生成调研一家公司时应该问的问题清单",
+   "args": [
+    "question",
+    "stockCode",
+    "stockName",
+    "templateText"
+   ]
   },
   {
-   "name": "bilin-openim-bot",
-   "url": "/bilin/api/v1/v2/api-docs",
-   "location": "/bilin/api/v1/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "theme-stock-pick",
+   "desc": "主题选股（agentMode=5）：根据事件、主题、关键词筛选相关股票",
+   "args": [
+    "question",
+    "templateText"
+   ]
   },
   {
-   "name": "api_admin_route",
-   "url": "/api-admin/v2/api-docs",
-   "location": "/api-admin/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "stock-investment-logic",
+   "desc": "投资逻辑（agentMode=7）：梳理一家公司近期事件，提炼投资逻辑",
+   "args": [
+    "onlyAnswer",
+    "question",
+    "stockCode",
+    "stockName",
+    "templateText"
+   ]
   },
   {
-   "name": "skilllite-batch",
-   "url": "/lang-chain-skill/v2/api-docs",
-   "location": "/lang-chain-skill/v2/api-docs",
-   "swaggerVersion": "2.0"
+   "name": "comparable-companies",
+   "desc": "可比公司（agentMode=8）：从业务经营、产业链位置上，检索最具对标性的其他公司",
+   "args": [
+    "concern",
+    "question",
+    "stockCode",
+    "stockName"
+   ]
+  },
+  {
+   "name": "view-challenge",
+   "desc": "观点 Challenge（agentMode=9）：利用 Alpha派信息，对用户观点进行逻辑挑战，启发多角度思考",
+   "args": [
+    "concern",
+    "endTime",
+    "question",
+    "startTime",
+    "templateText"
+   ]
+  },
+  {
+   "name": "industry-one-pager",
+   "desc": "行业一页纸（agentMode=11）：基于最新公告、路演、研报、点评，对一个行业进行初步完整分析（细粒度行业通常更佳）",
+   "args": [
+    "industry",
+    "question",
+    "templateText"
+   ]
+  },
+  {
+   "name": "stock-fund-select",
+   "desc": "个股选基（agentMode=12）：根据个股及公募基金定期报告，查找持仓个股权重最高的基金",
+   "args": [
+    "fundType",
+    "ifAnnual",
+    "question",
+    "reportDate",
+    "stockList"
+   ]
+  },
+  {
+   "name": "theme-fund-select",
+   "desc": "主题选基（agentMode=13）：根据事件、主题、关键词筛选相关基金",
+   "args": [
+    "fundType",
+    "ifAnnual",
+    "question",
+    "reportDate"
+   ]
+  },
+  {
+   "name": "research-chart-draw",
+   "desc": "画图（agentMode=15）：分析用户 query 并以图片方式展示调研结果",
+   "args": [
+    "pictureColor",
+    "pictureStyle",
+    "question",
+    "source"
+   ]
   }
  ],
- "docs": {
-  "/alpha/open-api/v1/auth/v2/api-docs": {},
-  "/alpha/api/v2/async/job/schedule/v2/api-docs": {},
-  "/alpha/api/v2/async/job/execute/v2/api-docs": {},
-  "/alpha/open-api/v1/paipai/qa-text": {},
-  "/alpha/mcp": {
-   "err": "JSONDecodeError"
+ "steps": [
+  {
+   "path": "/alpha/mcp",
+   "init_status": 200,
+   "ctype": "application/json",
+   "sid": false,
+   "head": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"rabyte-paipai-server\",\"vers"
   },
-  "/alpha/open-api/v1/paipai/deeptask-report": {},
-  "/alpha/open-api/v1/file/v2/api-docs": {},
-  "/alpha/open-api/translate/v2/api-docs": {},
-  "/bilin-wechat/api/v1/v2/api-docs": {},
-  "/bilin/api/v1/v2/api-docs": {},
-  "/api-admin/v2/api-docs": {
-   "err": "JSONDecodeError"
-  },
-  "/lang-chain-skill/v2/api-docs": {}
- },
- "ann": {
-  "APH": {
-   "code": 200000,
-   "n": 5,
-   "n_pat": 0,
-   "types": {
-    "8-K": 4,
-    "10-Q": 1
-   },
-   "last": "2026-11-25"
-  },
-  "SAP": {
-   "code": 200000,
-   "n": 1,
-   "n_pat": 0,
-   "types": {
-    "6-K": 1
-   },
-   "last": "2026-10-26"
-  },
-  "PYPL": {
-   "code": 200000,
-   "n": 3,
-   "n_pat": 0,
-   "types": {
-    "8-K": 2,
-    "10-Q": 1
-   },
-   "last": "2026-11-20"
-  },
-  "CSCO": {
-   "code": 200000,
-   "n": 5,
-   "n_pat": 0,
-   "types": {
-    "8-K": 3,
-    "10-Q": 1,
-    "10-K": 1
-   },
-   "last": "2026-12-18"
-  },
-  "AVGO": {
-   "code": 200000,
-   "n": 5,
-   "n_pat": 0,
-   "types": {
-    "10-K": 1,
-    "8-K": 3,
-    "10-Q": 1
-   },
-   "last": "2026-12-17"
-  },
-  "ASML": {
-   "code": 200000,
-   "n": 1,
-   "n_pat": 0,
-   "types": {
-    "6-K": 1
-   },
-   "last": "2026-10-14"
-  },
-  "GLW": {
-   "code": 200000,
-   "n": 5,
-   "n_pat": 0,
-   "types": {
-    "8-K": 4,
-    "10-Q": 1
-   },
-   "last": "2026-12-03"
-  },
-  "NVDA": {
-   "code": 200000,
-   "n": 6,
-   "n_pat": 0,
-   "types": {
-    "10-Q": 1,
-    "8-K": 5
-   },
-   "last": "2026-12-10"
-  },
-  "MSFT": {
-   "code": 200000,
-   "n": 7,
-   "n_pat": 0,
-   "types": {
-    "8-K": 6,
-    "10-Q": 1
-   },
-   "last": "2026-12-10"
-  },
-  "AAPL": {
-   "code": 200000,
-   "n": 3,
-   "n_pat": 0,
-   "types": {
-    "8-K": 2,
-    "10-K": 1
-   },
-   "last": "2026-11-10"
-  },
-  "META": {
-   "code": 200000,
-   "n": 7,
-   "n_pat": 0,
-   "types": {
-    "8-K": 6,
-    "10-Q": 1
-   },
-   "last": "2026-12-09"
-  },
-  "NFLX": {
-   "code": 200000,
-   "n": 2,
-   "n_pat": 0,
-   "types": {
-    "10-Q": 1,
-    "8-K": 1
-   },
-   "last": "2026-10-22"
-  },
-  "TSM": {
-   "code": 200000,
-   "n": 14,
-   "n_pat": 0,
-   "types": {
-    "6-K": 14
-   },
-   "last": "2026-12-17"
-  },
-  "INTC": {
-   "code": 200000,
-   "n": 2,
-   "n_pat": 0,
-   "types": {
-    "10-Q": 1,
-    "8-K": 1
-   },
-   "last": "2026-10-30"
+  {
+   "path": "/alpha/mcp",
+   "list_status": 200,
+   "n": 17
   }
- }
+ ]
 }
