@@ -12,7 +12,7 @@
       {id:"pairs", name:"配对与相对价值", href:"pairs.html"},
       {id:"shorts", name:"空头候选", href:"shorts.html"},
       {id:"views", name:"观点跟踪", href:"views.html"}]},
-    {id:"us", name:"美股", href:"us.html"},
+    {id:"us", name:"全球股市", href:"us.html"},
     {id:"macro_top", name:"宏观", sub:[
       {id:"risk", name:"恐慌与风险", href:"risk.html"},
       {id:"macro", name:"中美宏观", href:"macro.html"}]},
@@ -392,6 +392,50 @@
     var bar=el("i"); bar.style.background="linear-gradient(90deg,"+rgb(C_LO)+","+rgb(C_MID)+","+rgb(C_HI)+")"; lg.appendChild(bar);
     lg.appendChild(el("span",null,opt.fmt?opt.fmt(opt.hi):f(opt.hi,1))); box.appendChild(lg);
   }
+  /* 方块地图（squarified treemap）：groups=[{name, note, items:[{label,sub,value,size,id,note}]}]
+     方块面积 ∝ size（如市值），颜色按 value（lo/mid/hi，同 tiles）；opt={h,lo,mid,hi,fmt,onClick,tipLabel} */
+  function squarify(items, x, y, w, h){
+    // items: [{v (面积权重), ...}] → 每项加 {x,y,w,h}
+    var out=[], tot=0; items.forEach(function(it){ tot+=it.v; }); if(!tot||w<=0||h<=0) return out;
+    var sc=w*h/tot, rest=items.map(function(it){ return {it:it, a:it.v*sc}; });
+    function worst(row, side){ var s=0, mx=0, mn=Infinity; row.forEach(function(r){ s+=r.a; mx=Math.max(mx,r.a); mn=Math.min(mn,r.a); }); return Math.max(side*side*mx/(s*s), s*s/(side*side*mn)); }
+    while(rest.length){
+      var side=Math.min(w,h), row=[rest[0]], i=1;
+      while(i<rest.length && worst(row.concat([rest[i]]),side)<=worst(row,side)){ row.push(rest[i]); i++; }
+      var s=0; row.forEach(function(r){ s+=r.a; });
+      if(w>=h){ var cw=s/h, cy=y; row.forEach(function(r){ var rh=r.a/cw; r.it.x=x; r.it.y=cy; r.it.w=cw; r.it.h=rh; cy+=rh; out.push(r.it); }); x+=cw; w-=cw; }
+      else { var ch=s/w, cx=x; row.forEach(function(r){ var rw=r.a/ch; r.it.x=cx; r.it.y=y; r.it.w=rw; r.it.h=ch; cx+=rw; out.push(r.it); }); y+=ch; h-=ch; }
+      rest=rest.slice(i);
+    }
+    return out;
+  }
+  function treemap(box, groups, opt){
+    opt=opt||{}; box.innerHTML="";
+    var W=Math.max(300, box.clientWidth||900), H=opt.h||Math.round(Math.min(620, Math.max(380, W*0.5)));
+    var wrap=el("div",{cls:"tm"}); wrap.style.cssText="position:relative;width:100%;height:"+H+"px";
+    var gs=groups.map(function(g){ var v=0; g.items.forEach(function(it){ v+=Math.max(it.size||0,0); }); return {g:g, v:v}; }).filter(function(x){ return x.v>0; }).sort(function(a,b){ return b.v-a.v; });
+    squarify(gs,0,0,W,H).forEach(function(G){
+      var gb=el("div",{cls:"tm-g"}); gb.style.cssText="position:absolute;left:"+(G.x/W*100)+"%;top:"+G.y+"px;width:"+(G.w/W*100)+"%;height:"+G.h+"px";
+      var hd=el("div",{cls:"tm-h"}); hd.appendChild(el("b",null,G.g.name)); if(G.g.note){ var nt=el("span",null," "+G.g.note); if(isNum(G.g.avg)) nt.style.color=G.g.avg>0?"#ffd5d5":(G.g.avg<0?"#cde8d9":"#ddd"); hd.appendChild(nt); }
+      gb.appendChild(hd); wrap.appendChild(gb);
+      var top=16, its=G.g.items.filter(function(it){ return (it.size||0)>0; }).map(function(it){ return {v:it.size, it:it}; }).sort(function(a,b){ return b.v-a.v; });
+      squarify(its,0,0,G.w,Math.max(1,G.h-top)).forEach(function(R){
+        var it=R.it, c=heatColor(it.value,opt.lo,opt.mid,opt.hi)||C_MID, t=el("div",{cls:"tm-c"});
+        t.style.cssText="position:absolute;left:"+(R.x/G.w*100)+"%;top:"+(top+R.y)+"px;width:"+(R.w/G.w*100)+"%;height:"+R.h+"px;background:"+rgb(c)+";color:"+ink(c);
+        var big=R.w>=46&&R.h>=26;
+        if(big){ var fs=Math.max(10,Math.min(18,Math.sqrt(R.w*R.h)/7)); var b=el("b",null,it.label); b.style.fontSize=fs+"px"; t.appendChild(b);
+          if(R.h>=40) t.appendChild(el("span",null,isNum(it.value)?(opt.fmt?opt.fmt(it.value):f(it.value,1)):"—")); }
+        var html="<b>"+esc(it.label)+"</b>"+(it.sub?" "+esc(it.sub):"")+"<br>"+(opt.tipLabel||"")+(isNum(it.value)?(opt.fmt?opt.fmt(it.value):f(it.value,2)):"—")+(it.note?"<br>"+esc(it.note):"");
+        t.addEventListener("mousemove",function(e){ showTip(e,html); }); t.addEventListener("mouseleave",hideTip);
+        t.addEventListener("click",function(e){ showTip(e,html); if(opt.onClick) opt.onClick(it); });
+        gb.appendChild(t);
+      });
+    });
+    box.appendChild(wrap);
+    var lg=el("div",{cls:"hm-lg"}); lg.appendChild(el("span",null,opt.fmt?opt.fmt(opt.lo):f(opt.lo,1)));
+    var bar=el("i"); bar.style.background="linear-gradient(90deg,"+rgb(C_LO)+","+rgb(C_MID)+","+rgb(C_HI)+")"; lg.appendChild(bar);
+    lg.appendChild(el("span",null,opt.fmt?opt.fmt(opt.hi):f(opt.hi,1))); box.appendChild(lg);
+  }
   function moreBtn(open, total, fn){
     var b=el("button",{cls:"more-btn",type:"button"},open?"收起 ▲":"展开更多（共 "+total+" 条）▼");
     b.addEventListener("click",fn); var w=el("div",{cls:"more"}); w.appendChild(b); return w;
@@ -415,5 +459,5 @@
     chart(box, a.dates, series, opt);
   }
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    chart:chart,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();

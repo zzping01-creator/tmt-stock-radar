@@ -354,6 +354,9 @@ def get_consensus(code):
         elif v:
             ed = v
     out["next_earnings"] = str(ed)[:10] if ed else None
+    # Yahoo 标记业绩日是否仍是估计值（False = 公司已公布）；美股板块用，A/H 仍不用 Yahoo 业绩日
+    est_flag = info.get("isEarningsDateEstimate")
+    out["earn_confirmed"] = None if est_flag is None else (not bool(est_flag))
     # ---- 预期修正模块和催化剂日历用的补充字段 ----
     r0 = _row(trend, "0y")
     out["eps_fy0"] = _col(r0, "current")

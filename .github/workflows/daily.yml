@@ -193,6 +193,16 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/us.py
 
+      # 全球股市补充：已公布业绩日（Alpha派 公告列表，不耗研值 + Yahoo 已确认）、PE band（每周）、期权、13F 变化
+      - name: Build global stocks extras
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          PYTHONUNBUFFERED: "1"
+          ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+        run: python scripts/us_extra.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'

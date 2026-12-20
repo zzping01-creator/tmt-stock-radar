@@ -73,7 +73,8 @@ def get_consensus_all(stocks):
     old = dict(cache.get("items") or {})
     if cache.get("date") != today_s or os.environ.get("FORCE_CONSENSUS") == "1":
         cache = {"date": today_s, "items": {}}
-    need = [s["code"] for s in stocks if s["code"] not in cache["items"]]
+    # 2026-12-20 之前的缓存没有 earn_confirmed（业绩日是否公司已公布），重抓一次
+    need = [s["code"] for s in stocks if s["code"] not in cache["items"] or "earn_confirmed" not in cache["items"][s["code"]]]
 
     def _get(code):
         try:
@@ -103,6 +104,7 @@ def get_consensus_all(stocks):
 
 
 FX = {}
+EARN = {}
 
 
 def fx(a, b):
@@ -162,6 +164,11 @@ def main():
 
     sig = cfg["signal"]
     today = now.date()
+    global EARN
+    try:
+        EARN = json.loads((UD / "earnings_dates.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        EARN = {}
     ctx, raws, is_hk = {}, {}, {}
     for s in stocks:
         code = s["code"]
@@ -209,7 +216,13 @@ def main():
         layers, comp, signal = r["layers"], r["score"], r["signal"]
         c = px["close"]
         as_of = px.index[-1].date()
-        ne = cons.get("next_earnings")
+        # 业绩日只放已公布的（用户 2026-12-20）：Alpha派 公告（us_extra.py 缓存）> Yahoo 标记已确认；估计日期不用
+        ne, ne_src = None, None
+        a = EARN.get(code) or {}
+        if a.get("date") and a["date"] >= (today - timedelta(days=7)).isoformat():
+            ne, ne_src = a["date"], "Alpha派 公告"
+        elif cons.get("earn_confirmed") and cons.get("next_earnings") and cons["next_earnings"] >= (today - timedelta(days=7)).isoformat():
+            ne, ne_src = cons["next_earnings"], "公司已公布（Yahoo 确认）"
         days_to = None
         try:
             days_to = (datetime.strptime(ne, "%Y-%m-%d").date() - today).days if ne else None
@@ -259,7 +272,7 @@ def main():
             "rev_growth": r4(fraw.get("growth_fy1"), 1), "tp_upside": r4(fraw.get("tp_upside"), 1),
             "n_analysts": n_an or None, "short_float": r4(flraw.get("short_float"), 2),
             "short_chg_1m": r4(flraw.get("short_chg_1m"), 1),
-            "next_earnings": ne, "score": comp, "signal": signal,
+            "next_earnings": ne, "earn_src": ne_src, "score": comp, "signal": signal,
             "L": {k: layers[k]["score"] for k in ("fundamental", "technical", "flow")},
             "crowd": r["crowd"], "x": r["x"], "y": r["y"],
             "reason": U.reason_text(layers, r["crowd"]),
@@ -312,6 +325,7 @@ def main():
         "weights": cfg["weights"], "signal": {k: sig.get(k) for k in ("positive", "cautious", "min_analysts")},
         "layers": list(dict.fromkeys(s["layer"] for s in stocks)),
         "sectors": list(dict.fromkeys(s["sector"] for s in stocks)),
+        "groups": (cfg.get("us") or {}).get("groups") or {},
         "missing": missing, "stocks": rows, "warnings": U.WARNINGS,
     }
     (DATA / "us.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

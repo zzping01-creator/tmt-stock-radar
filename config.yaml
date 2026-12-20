@@ -449,6 +449,14 @@ industry_db:
 # 打分沿用上面 factors / weights / signal（截面百分位，美股只在美股池内排名）；资金面只有空头数据（沽空占流通股、空头月变化）
 # 表里与代码对不上的已改：F（福特）→ FN（Fabrinet）；2330_TW → TSM（表里写 ADR）；SEMR（已被 Adobe 收购）、UDMY（并入 Coursera）去掉
 us:
+  # 板块地图 / 热力表用的大组（细分组 → 大组），2026-12-20
+  groups:
+    半导体: [算力与AI芯片, 半导体设备与EDA, 代工与封装, 模拟芯片]
+    存储与硬件: [存储, 服务器与AI云, 终端与物联网, PCB与材料]
+    网络与光通信: [光通信与互联]
+    大型平台: [大型平台]
+    软件: [AI应用软件, 数据与基础软件, 网络安全, SaaS应用, 基础设施软件]
+    消费互联网: [消费互联网, 内容与游戏, 支付与商户]
   stocks:
     - {code: "TSM", name: "Taiwan Semiconductor", cn: "台积电", layer: "AI 硬件", sector: "代工与封装", desc: "AI芯片代工 (TSMC)", benchmark: "SOXX"}
     - {code: "ADI", name: "Analog Devices", cn: "亚德诺", layer: "AI 硬件", sector: "模拟芯片", desc: "模拟芯片 / AI电源", benchmark: "SOXX", pe_5y_avg: 25.4}

@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <script src="assets/gate.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>美股板块 · ZZ工作台</title>
+<title>全球股市 · ZZ工作台</title>
 <link rel="stylesheet" href="assets/site.css">
 <style>
 .bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 8px}
@@ -36,7 +36,7 @@
 <main class="zz-main">
   <div id="banners"></div>
   <section class="sec">
-    <div class="sec-h"><h1>美股板块</h1><span class="sub">非中概美股科技（含少量台 / 韩 / 日产业链），单独排名，不和 A/H 股自选股混排</span><span class="right" id="dt"></span></div>
+    <div class="sec-h"><h1>全球股市</h1><span class="sub">美股科技（不含中概）+ 台 / 韩 / 日产业链，单独排名，不和 A/H 股自选股混排</span><span class="right" id="dt"></span></div>
     <div class="lead">名单来自 Coverage Tracker 的 Dashboard US，分三大类：AI 硬件、AI 软件、非 AI 科技；细分组先按行业拆（config.yaml <code>us.stocks</code> 的 sector，可改）。打分口径与自选股相同（预期 35% + 市场确认 45% + 资金面 20%，截面百分位），但只在美股池内比较；相对强弱基准：半导体 SOXX、软件 IGV、平台与消费互联网 QQQ，台 / 韩 / 日股用当地指数。</div>
     <div class="chips" id="laychips"></div>
   </section>
@@ -46,12 +46,17 @@
   </section>
 
   <section class="sec">
-    <div class="sec-h"><h2>细分板块</h2><span class="sub">各组中位数</span><span class="right">点一行筛选下方排名</span></div>
-    <div id="sectbl"></div>
+    <div class="sec-h"><h2>板块地图</h2><span class="sub">方块大小 = 市值，颜色 = 涨跌；大组标题后是市值加权涨跌</span><span class="right"><span class="chips" id="perchips" style="display:inline-flex;margin:0"></span></span></div>
+    <div id="tmap"></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>板块热力图</h2><span class="sub">按市值排序；点色块看个股</span><span class="right"><span class="chips" id="perchips" style="display:inline-flex;margin:0"></span></span></div>
-    <div id="tiles"></div>
+    <div class="sec-h"><h2>板块轮动</h2><span class="sub">各组涨跌中位数（括号内只数）；点大组展开细分，点细分筛选下方排名</span></div>
+    <div id="rot"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>业绩日历</h2><span class="sub">只列已公布日期（Alpha派 公告、公司已确认），未来 60 天；隐含波动 = 业绩后最近一期平值跨式 ÷ 股价</span><span class="right" id="ecnt"></span></div>
+    <div id="ecal"></div>
   </section>
 
   <div class="grid2">
@@ -97,16 +102,32 @@
         <div class="gaps" id="d_gaps"></div>
       </div>
     </div>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <div class="sec-h"><h2 style="font-size:14px">PE band（下一年 PE，近 5 年）</h2><span class="right" id="d_pebs"></span></div>
+        <div class="chart" id="d_peb"></div>
+        <div id="d_peblg"></div>
+        <div class="gaps" id="d_pebn"></div>
+      </div>
+      <div>
+        <div class="sec-h"><h2 style="font-size:14px">期权</h2><span class="right" id="d_opts"></span></div>
+        <div class="kpis" id="d_opt"></div>
+        <div class="sec-h" style="margin-top:10px"><h2 style="font-size:14px">13F 机构持仓</h2><span class="right" id="d_f13s"></span></div>
+        <div id="d_f13"></div>
+      </div>
+    </div>
   </section>
 
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note" style="line-height:1.8">
-      行情与一致预期都来自 Yahoo Finance：一致预期一天抓一次（下一财年 = Yahoo "+1y"，EPS 为经调整口径，PE = 股价 ÷ 下一财年 EPS，财报货币与股价货币不同时按当日汇率换算）。
-      覆盖券商少于 5 家的，一致预期类因子不计分。资金面只有 Yahoo 的沽空占流通股和空头股数月变化（约半月更新），台 / 韩 / 日股没有，按 50 分。
-      业绩日期取 Yahoo 日历（美股大多是公司已公布日期，未经 Alpha派 核实），业绩前 7 天内不给"积极"。
-      PE 相对 5 年均值只用 Coverage Tracker 里有 5 年均值的股票（目前主要是 AI 硬件）。
-      这一版还没有：美股 PE band、13F 持仓变化、期权、美股业绩日历页；之后再接。
+      行情与一致预期来自 Yahoo Finance：一致预期一天抓一次（下一财年 = Yahoo "+1y"，EPS 为经调整口径，PE = 股价 ÷ 下一财年 EPS；ADR 的一致预期多为每 ADR 美元口径，自动识别）。
+      覆盖券商少于 5 家的，一致预期类因子不计分。资金面只有 Yahoo 的沽空占流通股和空头股数月变化，台 / 韩 / 日股没有，按 50 分。<br>
+      业绩日期只放已公布的：① Alpha派 公告（美国上市代码近 45 天的业绩日期公告）；② Yahoo 标记为公司已确认的日期。估计日期不放，所以没公布的显示"—"。业绩前 7 天内不给"积极"。<br>
+      PE band：下一年 PE（12 月年结的 2026 年各周用 FY2027）。Yahoo 没有历史一致预期，已披露完的财年用实际 EPS（经调整，四季相加），没披露完的两年用 Yahoo 当前一致预期，所以往年是事后实际值、有前视；每周重算一次。EPS ≤ 0、PE > 300 或超过自身中位数 3 倍的点不画。<br>
+      期权（只有美国上市代码）：约 30 天到期的平值隐含波动率、put/call（该到期日全部行权价的成交量 / 持仓量之比）；隐含波动率每天存档，满 20 天后显示历史分位。<br>
+      13F：工作台已跟踪的知名对冲基金 / 长线机构（13F 机构持仓页同一份），不是全市场机构；季度数据，约晚 45 天。
+    </div>
     </div>
   </section>
 </main>
@@ -116,7 +137,7 @@
   "use strict";
   var Z=ZZ, el=Z.el, isNum=Z.isNum, RED=Z.C.RED, GREEN=Z.C.GREEN;
   Z.header("us");
-  var D=null, LAY="全部", SEC="", PER="chg_20d", SEL=null, CACHE={};
+  var D=null, EX=null, LAY="全部", SEC="", PER="chg_1d", SEL=null, CACHE={}, PBC={};
   var PERS=[["chg_1d","1 日"],["chg_5d","5 日"],["chg_20d","20 日"],["chg_60d","60 日"],["chg_ytd","年初至今"]];
 
   function med(a){ a=a.filter(isNum).sort(function(x,y){return x-y;}); if(!a.length) return null; var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
@@ -158,30 +179,66 @@
     });
   }
 
-  function drawSectors(){
-    var S=sectors();
-    Z.table(document.getElementById("sectbl"),[
-      {key:"name",label:"细分板块",left:true,fmt:function(r){ var w=el("span"); w.appendChild(el("b",null,r.name)); if(LAY==="全部") w.appendChild(el("span",{cls:"lay"}," "+r.layer)); return w; }},
-      {key:"n",label:"只数",sort:function(r){return r.n;},fmt:function(r){return Z.span(String(r.n),"num");}},
-      {key:"c1",label:"1日",sort:function(r){return r.c1;},fmt:function(r){return pctS(r.c1,2);}},
-      {key:"c5",label:"5日",sort:function(r){return r.c5;},fmt:function(r){return pctS(r.c5);}},
-      {key:"c20",label:"20日",sort:function(r){return r.c20;},fmt:function(r){return pctS(r.c20);}},
-      {key:"c60",label:"60日",sort:function(r){return r.c60;},fmt:function(r){return pctS(r.c60);}},
-      {key:"ytd",label:"年初至今",sort:function(r){return r.ytd;},fmt:function(r){return pctS(r.ytd);}},
-      {key:"pe",label:"PE FY1",title:"下一财年 PE 中位数",sort:function(r){return r.pe;},fmt:function(r){return Z.span(isNum(r.pe)?Z.f(r.pe,1):"—","num");}},
-      {key:"rev",label:"EPS 30天",title:"下一财年 EPS 30 天修正中位数（覆盖 ≥5 家）",sort:function(r){return r.rev;},fmt:function(r){return pctS(r.rev,2);}},
-      {key:"sc",label:"综合分",sort:function(r){return r.sc;},fmt:function(r){return scCell(r.sc);}}
-    ], S, {limit:0, selected:function(r){return r.name===SEC;}, onClick:function(r){ SEC=(SEC===r.name?"":r.name); document.getElementById("fsec").value=SEC; drawSectors(); drawRank(); document.getElementById("rank").scrollIntoView({behavior:"smooth",block:"start"}); }});
+  function grpOf(sec){ var G=D.groups||{}; for(var k in G){ if(G[k].indexOf(sec)>=0) return k; } return "其他"; }
+  function wavg(it,f){ var sw=0, sv=0; it.forEach(function(s){ if(isNum(s[f])&&isNum(s.mcap_usd_b)){ sw+=s.mcap_usd_b; sv+=s[f]*s.mcap_usd_b; } }); return sw?sv/sw:null; }
+  var OPEN={};
+  function drawRot(){
+    var P=pool(), byG={};
+    P.forEach(function(s){ var g=grpOf(s.sector); (byG[g]=byG[g]||{}); (byG[g][s.sector]=byG[g][s.sector]||[]).push(s); });
+    var cols=[["chg_1d","1 日",3],["chg_5d","5 日",6],["chg_20d","20 日",15],["chg_60d","60 日",30],["chg_ytd","年初至今",50]];
+    var t=el("table",{cls:"t"}), th=el("thead"), tr=el("tr");
+    tr.appendChild(el("th",{cls:"l"},"板块")); cols.forEach(function(c){ tr.appendChild(el("th",null,c[1])); });
+    tr.appendChild(el("th",{title:"下一财年 PE 中位数"},"PE FY1")); tr.appendChild(el("th",{title:"EPS 30 天修正中位数（覆盖 ≥5 家）"},"EPS 30天")); tr.appendChild(el("th",null,"综合分"));
+    th.appendChild(tr); t.appendChild(th); var tb=el("tbody");
+    function cell(v,lim){ var td=el("td",{cls:"num"},Z.sgn(v,1,"%")); var c=Z.heatColor(v,-lim,0,lim); if(c&&isNum(v)){ td.style.background="rgb("+c.join(",")+")"; td.style.color=(c[0]*0.299+c[1]*0.587+c[2]*0.114)<140?"#fff":"#222"; } return td; }
+    function row(name,it,lvl,onClick,sel){
+      var r=el("tr"); if(sel) r.className="sel"; r.style.cursor="pointer"; r.addEventListener("click",onClick);
+      var n=el("td",{cls:"l"}); if(lvl){ n.style.paddingLeft="22px"; n.appendChild(document.createTextNode(name)); } else { n.appendChild(el("b",null,(OPEN[name]?"▾ ":"▸ ")+name)); }
+      n.appendChild(el("span",{cls:"lay"}," ("+it.length+")")); r.appendChild(n);
+      cols.forEach(function(c){ r.appendChild(cell(med(it.map(function(s){return s[c[0]];})),c[2])); });
+      var pe=med(it.map(function(s){return s.pe_fy1;})); r.appendChild(el("td",{cls:"num"},isNum(pe)?Z.f(pe,1):"—"));
+      var rv=med(it.filter(function(s){return (s.n_analysts||0)>=5;}).map(function(s){return s.eps_rev_30d;})); var td=el("td",{cls:"num "+Z.cls(rv)},Z.sgn(rv,2,"%")); r.appendChild(td);
+      var sc=el("td"); sc.appendChild(scCell(med(it.map(function(s){return s.score;})))); r.appendChild(sc);
+      tb.appendChild(r);
+    }
+    Object.keys(D.groups||{}).concat(["其他"]).forEach(function(g){
+      if(!byG[g]) return; var all=[]; Object.keys(byG[g]).forEach(function(k){ all=all.concat(byG[g][k]); });
+      row(g,all,0,function(){ OPEN[g]=!OPEN[g]; drawRot(); });
+      if(OPEN[g]) D.sectors.forEach(function(sec){ if(byG[g][sec]) row(sec,byG[g][sec],1,function(){ SEC=(SEC===sec?"":sec); document.getElementById("fsec").value=SEC; drawRot(); drawRank(); document.getElementById("rank").scrollIntoView({behavior:"smooth",block:"start"}); }, SEC===sec); });
+    });
+    t.appendChild(tb); var box=document.getElementById("rot"); box.innerHTML=""; var w=el("div",{cls:"tw"}); w.appendChild(t); box.appendChild(w);
   }
 
-  function drawTiles(){
-    chips(document.getElementById("perchips"), PERS, PER, function(k){ PER=k; drawTiles(); });
-    var S=sectors(), lim=PER==="chg_1d"?3:(PER==="chg_5d"?6:(PER==="chg_20d"?15:30));
-    Z.tiles(document.getElementById("tiles"), S.map(function(g){
-      return {name:g.name, note:Z.sgn(g.per,1,"%"), avg:g.per, items:g.items.slice().sort(function(a,b){return (b.mcap_usd_b||0)-(a.mcap_usd_b||0);}).map(function(s){
-        return {label:s.cn||s.code, value:s[PER], id:s.code, note:s.name+" · "+s.code+(isNum(s.mcap_usd_b)?" · 市值 "+Z.f(s.mcap_usd_b,0)+" 亿美元":"")}; })};
-    }), {lo:-lim, mid:0, hi:lim, rows:true, fmt:function(v){return Z.sgn(v,1,"%");}, onClick:function(it){ show(it.id,true); }});
+  function drawMap(){
+    chips(document.getElementById("perchips"), PERS, PER, function(k){ PER=k; drawMap(); });
+    var P=pool(), byG={}, lim=PER==="chg_1d"?3:(PER==="chg_5d"?6:(PER==="chg_20d"?15:30));
+    P.forEach(function(s){ var g=grpOf(s.sector); (byG[g]=byG[g]||[]).push(s); });
+    Z.treemap(document.getElementById("tmap"), Object.keys(byG).map(function(g){
+      var w=wavg(byG[g],PER);
+      return {name:g, note:Z.sgn(w,1,"%"), avg:w, items:byG[g].map(function(s){
+        return {label:s.cn||s.code, sub:s.code, value:s[PER], size:Math.max(s.mcap_usd_b||0,1), id:s.code,
+          note:s.name+" · "+s.sector+(isNum(s.mcap_usd_b)?" · 市值 "+Z.f(s.mcap_usd_b*10,0)+" 亿美元":"")}; })};
+    }), {lo:-lim, mid:0, hi:lim, fmt:function(v){return Z.sgn(v,1,"%");}, onClick:function(it){ show(it.id,true); }});
   }
+
+  function drawCal(){
+    var lim=new Date(Date.now()+60*864e5).toISOString().slice(0,10), td=new Date(Date.now()-864e5).toISOString().slice(0,10);
+    var P=pool().filter(function(s){ return s.next_earnings&&s.next_earnings>=td&&s.next_earnings<=lim; });
+    document.getElementById("ecnt").textContent=P.length+" 只已公布 · "+pool().filter(function(s){return !s.next_earnings;}).length+" 只尚未公布";
+    Z.table(document.getElementById("ecal"),[
+      {key:"d",label:"日期",left:true,sort:function(s){return -Date.parse(s.next_earnings);},fmt:function(s){ var d=new Date(s.next_earnings+"T00:00:00"); return Z.span(s.next_earnings.slice(5)+" 周"+"日一二三四五六"[d.getDay()],"num"); }},
+      {key:"n",label:"公司",left:true,fmt:function(s){ return nm(s); }},
+      {key:"c",label:"代码",left:true,fmt:function(s){ return el("span",{cls:"code"},s.code); }},
+      {key:"sec",label:"细分",left:true,fmt:function(s){ return el("span",{cls:"lay"},s.sector); }},
+      {key:"mv",label:"隐含波动",title:"业绩后最近一期平值跨式 ÷ 股价",sort:function(s){var o=X(s,"opt");return o&&o.move;},fmt:function(s){ var o=X(s,"opt"); return Z.span(o&&isNum(o.move)?"±"+Z.f(o.move,1)+"%":"—","num"); }},
+      {key:"r30",label:"EPS 30天",sort:function(s){return s.eps_rev_30d;},fmt:function(s){return pctS(s.eps_rev_30d,2);}},
+      {key:"c20",label:"20日",sort:function(s){return s.chg_20d;},fmt:function(s){return pctS(s.chg_20d);}},
+      {key:"pez",label:"PE 分位",title:"下一年 PE 在近 5 年的分位",sort:function(s){var p=X(s,"pe");return p&&p.pctile;},fmt:function(s){ var p=X(s,"pe"); return Z.span(p&&isNum(p.pctile)?Z.f(p.pctile,0)+"%":"—","num"); }},
+      {key:"sc",label:"综合分",sort:function(s){return s.score;},fmt:function(s){return scCell(s.score);}},
+      {key:"src",label:"来源",left:true,fmt:function(s){ return el("span",{cls:"lay"},s.earn_src||""); }}
+    ], P, {sortKey:"d", sortDir:-1, limit:15, onClick:function(s){ show(s.code,true); }});
+  }
+  function X(s,k){ var e=EX&&EX.stocks&&EX.stocks[s.code]; return e?e[k]:null; }
 
   function drawQuad(){
     var P=pool(), ok=P.filter(function(s){ return isNum(s.score)&&isNum(s.crowd)&&(s.n_analysts||0)>=5; });
@@ -229,6 +286,9 @@
       {key:"r30",label:"EPS 30天",sort:function(s){return s.eps_rev_30d;},fmt:function(s){return pctS(s.eps_rev_30d,2);}},
       {key:"eg",label:"利润增速",title:"下一财年 EPS 增速",sort:function(s){return s.eps_growth;},fmt:function(s){return pctS(s.eps_growth,0);}},
       {key:"rg",label:"收入增速",sort:function(s){return s.rev_growth;},fmt:function(s){return pctS(s.rev_growth,0);}},
+      {key:"pep",label:"PE 分位",title:"下一年 PE 在近 5 年的分位（PE band）",sort:function(s){var p=X(s,"pe");return p&&p.pctile;},fmt:function(s){ var p=X(s,"pe"); return Z.span(p&&isNum(p.pctile)?Z.f(p.pctile,0):"—","num"); }},
+      {key:"iv",label:"IV",title:"约 30 天平值隐含波动率 %",sort:function(s){var o=X(s,"opt");return o&&o.iv;},fmt:function(s){ var o=X(s,"opt"); return Z.span(o&&isNum(o.iv)?Z.f(o.iv,0):"—","num"); }},
+      {key:"f13",label:"13F 家数",title:"跟踪机构中持有的家数（括号 = 较上季变化）",sort:function(s){var o=X(s,"f13");return o&&o.dn;},fmt:function(s){ var o=X(s,"f13"); if(!o) return "—"; return Z.span(o.n+(isNum(o.dn)&&o.dn!==0?"（"+(o.dn>0?"+":"")+o.dn+"）":""),"num "+Z.cls(o.dn)); }},
       {key:"sf",label:"沽空%",title:"沽空占流通股",sort:function(s){return s.short_float;},fmt:function(s){return Z.span(isNum(s.short_float)?Z.f(s.short_float,1):"—","num");}},
       {key:"mc",label:"市值",title:"亿美元",sort:function(s){return s.mcap_usd_b;},fmt:function(s){return Z.span(isNum(s.mcap_usd_b)?Z.f(s.mcap_usd_b*10,0):"—","num");}},
       {key:"ne",label:"下次业绩",sort:function(s){return s.next_earnings?Date.parse(s.next_earnings):null;},fmt:function(s){ return Z.span(s.next_earnings?s.next_earnings.slice(5):"—","num"); }}
@@ -251,8 +311,8 @@
     kpi("EPS 修正 30 / 90 天", Z.sgn(s.eps_rev_30d,1,"%")+" / "+Z.sgn(s.eps_rev_90d,1,"%"), "覆盖 "+(s.n_analysts||0)+" 家 · 广度 "+Z.sgn(s.rev_breadth,0,"%"), Z.cls(s.eps_rev_30d));
     kpi("增速 FY1", "EPS "+Z.sgn(s.eps_growth,0,"%"), "收入 "+Z.sgn(s.rev_growth,0,"%"));
     kpi("拥挤度", isNum(s.crowd)?Z.f(s.crowd,0):"—", "沽空占流通 "+(isNum(s.short_float)?Z.f(s.short_float,1)+"%":"—"), s.crowd>=70?"up":"");
-    kpi("市值", isNum(s.mcap_usd_b)?Z.f(s.mcap_usd_b,0)+" 亿美元":"—", "日均成交 "+(isNum(s.adv_usd_m)?Z.f(s.adv_usd_m,0)+" 百万美元":"—"));
-    kpi("下次业绩", s.next_earnings||"—", "Yahoo 日历");
+    kpi("市值", isNum(s.mcap_usd_b)?Z.f(s.mcap_usd_b*10,0)+" 亿美元":"—", "日均成交 "+(isNum(s.adv_usd_m)?Z.f(s.adv_usd_m,0)+" 百万美元":"—"));
+    kpi("下次业绩", s.next_earnings||"未公布", s.earn_src||"只放已公布日期");
     document.getElementById("d_reason").innerHTML="";
     var rr=document.getElementById("d_reason"); rr.appendChild(el("b",null,"打分要点：")); rr.appendChild(document.createTextNode(s.reason||"—"));
     document.getElementById("d_bm").textContent="对 "+s.benchmark+"，起点 = 100";
@@ -278,33 +338,74 @@
       (d.gaps||[]).forEach(function(x){ lines.push(x); });
       lines.forEach(function(x){ g.appendChild(el("div",null,"· "+x)); });
     }
+    extras(s);
     if(CACHE[code]) fill(CACHE[code]);
     else Z.load("data/us/detail/"+encodeURIComponent(code)+".json").then(function(d){ CACHE[code]=d; if(SEL===code) fill(d); }).catch(function(){ document.getElementById("d_fac").innerHTML="<tr><td>个股明细加载失败</td></tr>"; });
   }
 
+  function extras(s){
+    var code=s.code, pe=X(s,"pe"), o=X(s,"opt"), f=X(s,"f13");
+    // PE band
+    var pb=document.getElementById("d_peb"), pn=document.getElementById("d_pebn"), ps=document.getElementById("d_pebs"), pl=document.getElementById("d_peblg");
+    pb.innerHTML=""; pn.textContent=""; ps.textContent=""; pl.innerHTML="";
+    if(!pe){ pb.appendChild(el("div",{cls:"empty"},EX?"没有 PE band（EPS 为负、历史不足一年，或 Yahoo 没有历史业绩）":"数据加载中")); }
+    else {
+      ps.textContent="当前 "+Z.f(pe.cur,1)+"x · 均值 "+Z.f(pe.mean,1)+"x · "+(isNum(pe.z)?Z.sgn(pe.z,1)+"σ":"")+(isNum(pe.pctile)?" · 分位 "+Z.f(pe.pctile,0)+"%":"");
+      var drawPB=function(B){
+        var c=function(m){ return B.dates.map(function(){return m;}); }, PBc=["#b5b5b5","#8a8a8a",RED,"#8a8a8a","#b5b5b5"];
+        var lv=[[B.mean+2*B.sd,"6,3","+2σ"],[B.mean+B.sd,"3,3","+1σ"],[B.mean,"","均值"],[B.mean-B.sd,"3,3","-1σ"],[B.mean-2*B.sd,"6,3","-2σ"]];
+        var ser=lv.filter(function(x){return x[0]>0;}).map(function(x,i){ return {values:c(x[0]),color:PBc[i],dash:x[1],label:x[2]}; });
+        ser.push({values:B.pe,color:"#111",width:1.8,label:"PE"});
+        Z.chart(pb,B.dates,ser,{h:200});
+        pl.appendChild(Z.legend([["PE","#111"],["均值",RED],["±1σ","#8a8a8a",1],["±2σ","#b5b5b5",1]]));
+        pn.textContent="自 "+B.start+"，"+B.n_weeks+" 周。"+(B.fy_actual&&B.fy_actual.length?"FY"+B.fy_actual[0]+"–FY"+B.fy_actual[B.fy_actual.length-1]+" 用实际 EPS（事后值），":"")+((B.fy_est||[]).length?"FY"+B.fy_est.join(" / FY")+" 用 Yahoo 当前一致预期。":"")+(B.eps_fx==="fx"?"EPS 按周汇率换算成股价货币。":"");
+      };
+      if(PBC[code]) drawPB(PBC[code]); else Z.load("data/us/peband/"+encodeURIComponent(code)+".json").then(function(B){ PBC[code]=B; if(SEL===code) drawPB(B); }).catch(function(){ pb.innerHTML='<div class="empty">PE band 加载失败</div>'; });
+    }
+    // 期权
+    var ob=document.getElementById("d_opt"); ob.innerHTML=""; document.getElementById("d_opts").textContent=o?"到期 "+o.exp+"（"+o.days+" 天）":"";
+    function k(t,v,sub){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},t)); d.appendChild(el("div",{cls:"v num"},v)); if(sub) d.appendChild(el("div",{cls:"s"},sub)); ob.appendChild(d); }
+    if(!o) ob.appendChild(el("div",{cls:"empty"},/\./.test(code)?"非美国上市，没有期权数据":(EX?"Yahoo 没有期权链":"数据加载中")));
+    else {
+      k("隐含波动率", isNum(o.iv)?Z.f(o.iv,0)+"%":"—", isNum(o.iv_pct)?"历史分位 "+Z.f(o.iv_pct,0)+"%":"存档 "+(o.iv_n||0)+" 天，满 20 天出分位");
+      k("Put / Call 成交", isNum(o.pc_vol)?Z.f(o.pc_vol,2):"—", "持仓 "+(isNum(o.pc_oi)?Z.f(o.pc_oi,2):"—"));
+      k("业绩隐含波动", isNum(o.move)?"±"+Z.f(o.move,1)+"%":"—", o.move_exp?"跨式到期 "+o.move_exp:"业绩日未公布或超过 75 天");
+    }
+    // 13F
+    var fb=document.getElementById("d_f13"); fb.innerHTML=""; document.getElementById("d_f13s").textContent=f?f.period+" · 跟踪机构持有 "+f.n+" 家"+(isNum(f.dn)?"（"+Z.sgn(f.dn,0)+"）":"")+(isNum(f.chg_sh)?" · 持股 "+Z.sgn(f.chg_sh,1,"%"):""):"";
+    if(!f) fb.appendChild(el("div",{cls:"empty"},"跟踪的 13F 机构都没有持有"));
+    else Z.table(fb,[
+      {key:"h",label:"机构",left:true,fmt:function(r){ return r.h; }},
+      {key:"v",label:"市值（亿美元）",fmt:function(r){ return Z.span(isNum(r.v)?Z.f(r.v,1):"—","num"); }},
+      {key:"c",label:"较上季",fmt:function(r){ return isNum(r.chg)?pctS(r.chg,0):Z.span(r.chg||"—",r.chg==="新进"?"up":(r.chg==="清仓"?"dn":"")); }}
+    ], f.top||[], {limit:0});
+  }
+
   function drawAll(){
     chips(document.getElementById("laychips"), [["全部","全部"]].concat(D.layers.map(function(x){return [x,x];})), LAY, function(k){ LAY=k; SEC=""; fillSec(); drawAll(); });
-    drawKpis(); drawSectors(); drawTiles(); drawQuad(); drawRev(); drawRank();
+    drawKpis(); drawMap(); drawRot(); drawCal(); drawQuad(); drawRev(); drawRank();
   }
   function fillSec(){
     var f=document.getElementById("fsec"); f.innerHTML=""; f.appendChild(el("option",{value:""},"全部细分板块"));
-    sectors().forEach(function(g){ f.appendChild(el("option",{value:g.name},g.name+"（"+g.n+"）")); }); f.value=SEC;
+    var P=pool(), n={}; P.forEach(function(x){ n[x.sector]=(n[x.sector]||0)+1; });
+    D.sectors.forEach(function(k){ if(n[k]) f.appendChild(el("option",{value:k},k+"（"+n[k]+"）")); }); f.value=SEC;
   }
 
+  Z.load("data/us/extra.json").then(function(x){ EX=x; if(D){ drawCal(); drawRank(); if(SEL) show(SEL,false); } }).catch(function(){ EX={stocks:{}}; });
   Z.load("data/us.json").then(function(d){
     D=d;
     Z.setMeta({as_of:d.as_of, updated:d.updated_at});
     document.getElementById("dt").textContent=d.stocks.length+" 只"+(d.missing&&d.missing.length?"（"+d.missing.length+" 只没取到行情："+d.missing.slice(0,8).join("、")+(d.missing.length>8?"…":"")+"）":"");
     if(d.demo) document.getElementById("banners").appendChild(el("div",{cls:"demo"},"演示数据（随机生成），只用来看版式"));
     fillSec();
-    document.getElementById("fsec").addEventListener("change",function(){ SEC=this.value; drawSectors(); drawRank(); });
+    document.getElementById("fsec").addEventListener("change",function(){ SEC=this.value; drawRot(); drawRank(); });
     document.getElementById("fq").addEventListener("input",drawRank);
     drawAll();
     var h=decodeURIComponent(location.hash.slice(1)); if(h) show(h,true);
     window.addEventListener("hashchange",function(){ var c=decodeURIComponent(location.hash.slice(1)); if(c&&c!==SEL) show(c,true); });
-    var rz=null; window.addEventListener("resize",function(){ clearTimeout(rz); rz=setTimeout(function(){ drawTiles(); drawQuad(); if(SEL) show(SEL,false); },200); });
+    var rz=null; window.addEventListener("resize",function(){ clearTimeout(rz); rz=setTimeout(function(){ drawMap(); drawQuad(); if(SEL) show(SEL,false); },200); });
   }).catch(function(e){ document.getElementById("kpis").textContent="数据加载失败："+e.message+"（data/us.json 还没生成时，等下一次自动运行）"; });
-  Z.foot("数据来源：Yahoo Finance（行情、一致预期、沽空）；名单来自 Coverage Tracker。模型与统计为机械计算，仅供个人跟踪参考，不构成投资建议或研究评级。");
+  Z.foot("数据来源：Yahoo Finance（行情、一致预期、沽空、期权）、Alpha派（业绩公告）、SEC 13F；名单来自 Coverage Tracker。模型与统计为机械计算，仅供个人跟踪参考，不构成投资建议或研究评级。");
 })();
 </script>
 </body>
