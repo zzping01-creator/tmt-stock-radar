@@ -1,0 +1,271 @@
+{
+ "docs": {
+  "/v3/api-docs": {
+   "status": 404,
+   "len": 144,
+   "code": null
+  },
+  "/v2/api-docs": {
+   "status": 404,
+   "len": 144,
+   "code": null
+  },
+  "/doc.html": {
+   "status": 404,
+   "len": 141,
+   "code": null
+  },
+  "/swagger-resources": {
+   "status": 200,
+   "len": 1770
+  },
+  "/alpha/open-api/v3/api-docs": {
+   "status": 404,
+   "len": 159,
+   "code": null
+  },
+  "/alpha/open-api/v2/api-docs": {
+   "status": 404,
+   "len": 159,
+   "code": null
+  },
+  "/alpha/open-api/doc.html": {
+   "status": 404,
+   "len": 156,
+   "code": null
+  },
+  "/alpha/v3/api-docs": {
+   "status": 404,
+   "len": 150,
+   "code": null
+  },
+  "/alpha/open-api/v1/api-docs": {
+   "status": 404,
+   "len": 159,
+   "code": null
+  }
+ },
+ "post": {
+  "calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "calendar/event/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "calendar/performance/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "event/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "events/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "schedule/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "roadshow/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "road-show/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "meeting/list": {
+   "status": 200,
+   "code": 401001,
+   "msg": "暂无接口:【/alpha/open-api/v1/meeting/list】 调用权限，请联系管理员配置"
+  },
+  "meeting/schedule/list": {
+   "status": 200,
+   "code": 401001,
+   "msg": "暂无接口:【/alpha/open-api/v1/meeting/schedule/list】 调用权限，请联系管理员配置"
+  },
+  "meeting/calendar/list": {
+   "status": 200,
+   "code": 401001,
+   "msg": "暂无接口:【/alpha/open-api/v1/meeting/calendar/list】 调用权限，请联系管理员配置"
+  },
+  "conference/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "earnings/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "earnings/calendar": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "earnings-calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "performance/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "performance/calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "finance/calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "financial-calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "investor/calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "stock/calendar/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "stock/event/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "activity/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "live/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "meeting/preview/list": {
+   "status": 200,
+   "code": 401001,
+   "msg": "暂无接口:【/alpha/open-api/v1/meeting/preview/list】 调用权限，请联系管理员配置"
+  },
+  "summary/schedule/list": {
+   "status": 200,
+   "code": 401001,
+   "msg": "暂无接口:【/alpha/open-api/v1/summary/schedule/list】 调用权限，请联系管理员配置"
+  },
+  "notice/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "big-event/list": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "calendar": {
+   "status": 404,
+   "code": null,
+   "msg": ""
+  },
+  "summary/list": {
+   "status": 200,
+   "code": 200000,
+   "data_keys": [
+    "data",
+    "pageNum",
+    "pageSize",
+    "totalPageNum",
+    "totalSize"
+   ],
+   "n": 0,
+   "item_keys": null
+  }
+ },
+ "ann": {
+  "NVDA": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "NVDA.O": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "NVDA.US": {
+   "code": 200000,
+   "n": 5,
+   "n_earn_kw": 0,
+   "item_keys": [
+    "actualPublishTime",
+    "announcementId",
+    "announcementType",
+    "announcementTypeCode",
+    "endDate",
+    "hasPdf",
+    "industryTag",
+    "market",
+    "publishTime",
+    "score",
+    "stockTag",
+    "title"
+   ]
+  },
+  "NVDA.OQ": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "AAPL.O": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "MSFT.O": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "ORCL.N": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  },
+  "CRM.N": {
+   "code": 200000,
+   "n": 0,
+   "n_earn_kw": 0,
+   "item_keys": null
+  }
+ }
+}
