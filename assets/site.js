@@ -12,6 +12,7 @@
       {id:"pairs", name:"配对与相对价值", href:"pairs.html"},
       {id:"shorts", name:"空头候选", href:"shorts.html"},
       {id:"views", name:"观点跟踪", href:"views.html"}]},
+    {id:"us", name:"美股", href:"us.html"},
     {id:"macro_top", name:"宏观", sub:[
       {id:"risk", name:"恐慌与风险", href:"risk.html"},
       {id:"macro", name:"中美宏观", href:"macro.html"}]},

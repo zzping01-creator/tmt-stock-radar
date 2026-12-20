@@ -59,6 +59,7 @@
       var codes=[norm(s.code)];
       if(s.cons_code && s.cons_code!==s.code) codes.push(norm(s.cons_code));
       var m=/^(\d+)\.hk$/.exec(norm(s.code));
+      if(s.cn) keys.push(norm(s.cn));
       return {s:s, keys:keys, codes:codes, num:m?parseInt(m[1],10):null,
               sub:norm(s.sub), sector:norm(s.sector)};
     });
@@ -96,7 +97,8 @@
     box.appendChild(inp); box.appendChild(list); host.appendChild(box);
     var IDX=[], hits=[], cur=0;
 
-    function go(code){ location.href="score.html#"+encodeURIComponent(code); }
+    function href(s){ return (s._us?"us.html#":"score.html#")+encodeURIComponent(s.code); }
+    function go(s){ location.href=href(s); }
     function render(){
       list.innerHTML="";
       var q=norm(inp.value);
@@ -105,11 +107,11 @@
         .sort(function(a,b){ return b.sc-a.sc || (b.it.s.mcap_hkd_b||0)-(a.it.s.mcap_hkd_b||0); }).slice(0,8);
       if(cur>=hits.length) cur=0;
       if(!hits.length){
-        list.appendChild(el("div",{cls:"none"},"自选股里没有找到「"+inp.value.trim()+"」。可搜公司名、简称、英文名或代码；不在自选股名单的股票暂时没有个股页。"));
+        list.appendChild(el("div",{cls:"none"},"自选股和美股板块里都没有找到「"+inp.value.trim()+"」。可搜公司名、简称、英文名或代码；不在名单里的股票暂时没有个股页。"));
       }
       hits.forEach(function(h,i){
-        var s=h.it.s, r=el("a",{cls:"zsi"+(i===cur?" on":""),href:"score.html#"+encodeURIComponent(s.code),role:"option"});
-        r.appendChild(el("b",null,s.name));
+        var s=h.it.s, r=el("a",{cls:"zsi"+(i===cur?" on":""),href:href(s),role:"option"});
+        r.appendChild(el("b",null,s._us&&s.cn?s.cn+" "+s.name:s.name));
         var c=s.code+(s.cons_code&&s.cons_code!==s.code?" · "+s.cons_code:"");
         r.appendChild(el("span",{cls:"cd"},c));
         r.appendChild(el("span",{cls:"sb"},[s.sector,s.sub].filter(Boolean).join(" · ")));
@@ -125,7 +127,7 @@
     inp.addEventListener("keydown",function(e){
       if(e.key==="ArrowDown"){ if(hits.length){ cur=(cur+1)%hits.length; mark(); } e.preventDefault(); }
       else if(e.key==="ArrowUp"){ if(hits.length){ cur=(cur-1+hits.length)%hits.length; mark(); } e.preventDefault(); }
-      else if(e.key==="Enter"){ if(hits[cur]) go(hits[cur].it.s.code); e.preventDefault(); }
+      else if(e.key==="Enter"){ if(hits[cur]) go(hits[cur].it.s); e.preventDefault(); }
       else if(e.key==="Escape"){ inp.value=""; render(); inp.blur(); }
     });
     document.addEventListener("click",function(e){ if(!box.contains(e.target)) list.style.display="none"; });
@@ -133,9 +135,11 @@
       if(e.key==="/" && document.activeElement!==inp && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"") && !(document.activeElement||{}).isContentEditable){ inp.focus(); e.preventDefault(); }
     });
     // latest.json 没有子行业，从 crowding.json 补（与首页热力图同一来源）
-    Promise.all([Z.load("data/latest.json"), Z.load("data/crowding.json").catch(function(){ return {stocks:[]}; })]).then(function(a){
+    // 美股板块（data/us.json）也一起搜，进 us.html#代码；sub 用公司描述（如"HBM存储"），按关键词也能搜到
+    Promise.all([Z.load("data/latest.json"), Z.load("data/crowding.json").catch(function(){ return {stocks:[]}; }), Z.load("data/us.json").catch(function(){ return {stocks:[]}; })]).then(function(a){
       var sub={}; (a[1].stocks||[]).forEach(function(x){ if(x.sub) sub[x.code]=x.sub; });
       var st=(a[0].stocks||[]).map(function(x){ return x.sub||!sub[x.code]? x : Object.assign({},x,{sub:sub[x.code]}); });
+      (a[2].stocks||[]).forEach(function(x){ st.push({code:x.code, name:x.name, cn:x.cn, _us:true, sector:"美股 · "+x.sector, sub:x.desc, chg_1d:x.chg_1d, mcap_hkd_b:isFinite(x.mcap_usd_b)?x.mcap_usd_b*78:0}); });
       IDX=build(st); if(document.activeElement===inp) render();
     });
     return inp;

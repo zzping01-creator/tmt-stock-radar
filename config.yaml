@@ -439,3 +439,179 @@ industry_db:
       - {id: g_own_mix, name: 独代游戏, sheet: 游戏侧, from: 单位：百万美元, to: 合计, total: 合计, unit: 百万美元}
       - {id: ad_mix, name: 效果广告行业, sheet: 广告分行业数据（月度）, from: 效果(万）, unit: 万元, kpi: {id: ad_eff, name: 效果广告（分行业合计）, group: 广告, unit: 亿元, scale: 0.0001, key: true}}
     pipeline: {sheet: 游戏pipeline, cols: [游戏名称, 端游/手游, 游戏类型, 上线时间, 代理/自研, 预约人数], status_col: 上线时间, skip: [已上线], limit: 15}
+
+# ---------- 美股板块（us.html，scripts/us.py）----------
+# 2026-12-20 用户：美股（不含中概）和 A/H 股分开，单独打分、单独排名，不混进自选股（stocks）。
+# 名单来自用户 Coverage Tracker 的 Dashboard US 工作表（只取代码、名称、描述、5 年平均 PE）。
+# layer  : 用户表里的三大类（AI 硬件 / AI 软件 / 非 AI 科技）
+# sector : 细分组（同板块 PE 比较、热力图分组用），先按行业拆，用户可改
+# benchmark : 相对强弱基准。半导体 SOXX、软件 IGV、消费互联网 / 大平台 QQQ；台股 ^TWII、韩股 ^KS11、日股 ^N225
+# 打分沿用上面 factors / weights / signal（截面百分位，美股只在美股池内排名）；资金面只有空头数据（沽空占流通股、空头月变化）
+# 表里与代码对不上的已改：F（福特）→ FN（Fabrinet）；2330_TW → TSM（表里写 ADR）；SEMR（已被 Adobe 收购）、UDMY（并入 Coursera）去掉
+us:
+  stocks:
+    - {code: "TSM", name: "Taiwan Semiconductor", cn: "台积电", layer: "AI 硬件", sector: "代工与封装", desc: "AI芯片代工 (TSMC)", benchmark: "SOXX"}
+    - {code: "ADI", name: "Analog Devices", cn: "亚德诺", layer: "AI 硬件", sector: "模拟芯片", desc: "模拟芯片 / AI电源", benchmark: "SOXX", pe_5y_avg: 25.4}
+    - {code: "AMAT", name: "Applied Materials", cn: "应用材料", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "半导体设备 (沉积/CMP)", benchmark: "SOXX", pe_5y_avg: 24.4}
+    - {code: "AMD", name: "Advanced Micro Devices", cn: "超威半导体", layer: "AI 硬件", sector: "算力与AI芯片", desc: "GPU (MI系列) / CPU", benchmark: "SOXX", pe_5y_avg: 47.2}
+    - {code: "ANET", name: "Arista Networks", cn: "Arista", layer: "AI 硬件", sector: "光通信与互联", desc: "AI数据中心以太网交换机", benchmark: "SOXX", pe_5y_avg: 40.3}
+    - {code: "APH", name: "Amphenol", cn: "安费诺", layer: "AI 硬件", sector: "光通信与互联", desc: "高速连接器 / AI线缆", benchmark: "SOXX", pe_5y_avg: 34.1}
+    - {code: "ARM", name: "Arm Holdings", cn: "Arm", layer: "AI 硬件", sector: "算力与AI芯片", desc: "AI数据中心CPU IP / 端侧AI架构", benchmark: "SOXX", pe_5y_avg: 83.2}
+    - {code: "ASML", name: "ASML Holding", cn: "阿斯麦", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "EUV光刻机 (先进制程独家)", benchmark: "SOXX"}
+    - {code: "AVGO", name: "Broadcom", cn: "博通", layer: "AI 硬件", sector: "算力与AI芯片", desc: "定制ASIC (Google TPU等) / AI网络", benchmark: "SOXX", pe_5y_avg: 30.8}
+    - {code: "CDNS", name: "Cadence Design Systems", cn: "楷登", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "EDA (AI芯片设计)", benchmark: "SOXX", pe_5y_avg: 46.4}
+    - {code: "CRWV", name: "CoreWeave", cn: "CoreWeave", layer: "AI 硬件", sector: "服务器与AI云", desc: "AI云IaaS (CoreWeave)", benchmark: "SOXX"}
+    - {code: "CSCO", name: "Cisco Systems", cn: "思科", layer: "AI 硬件", sector: "光通信与互联", desc: "数据中心网络 / Silicon One", benchmark: "SOXX", pe_5y_avg: 16.9}
+    - {code: "DELL", name: "Dell Technologies", cn: "戴尔", layer: "AI 硬件", sector: "服务器与AI云", desc: "AI服务器 (GB200/Blackwell)", benchmark: "SOXX", pe_5y_avg: 9.9}
+    - {code: "HPE", name: "Hewlett Packard Enterprise", cn: "慧与", layer: "AI 硬件", sector: "服务器与AI云", desc: "AI服务器 / Juniper网络", benchmark: "SOXX", pe_5y_avg: 10.0}
+    - {code: "HPQ", name: "HP Inc", cn: "惠普", layer: "AI 硬件", sector: "服务器与AI云", desc: "AI PC / 打印", benchmark: "SOXX", pe_5y_avg: 8.3}
+    - {code: "INTC", name: "Intel", cn: "英特尔", layer: "AI 硬件", sector: "算力与AI芯片", desc: "CPU / 代工 / Gaudi", benchmark: "SOXX", pe_5y_avg: 65.2}
+    - {code: "IOT", name: "Samsara Inc", cn: "Samsara", layer: "AI 硬件", sector: "终端与物联网", desc: "AI物联网 (Samsara)", benchmark: "SOXX", pe_5y_avg: 125.4}
+    - {code: "KLAC", name: "KLA Corp", cn: "科磊", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "半导体设备 (量检测)", benchmark: "SOXX", pe_5y_avg: 31.7}
+    - {code: "LRCX", name: "Lam Research", cn: "泛林", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "半导体设备 (刻蚀, HBM关键)", benchmark: "SOXX", pe_5y_avg: 30.4}
+    - {code: "MRVL", name: "Marvell Technology", cn: "美满电子", layer: "AI 硬件", sector: "算力与AI芯片", desc: "AI ASIC / 光DSP / 互联", benchmark: "SOXX", pe_5y_avg: 42.0}
+    - {code: "MU", name: "Micron Technology", cn: "美光", layer: "AI 硬件", sector: "存储", desc: "HBM存储 (AI训练关键)", benchmark: "SOXX", pe_5y_avg: 27.2}
+    - {code: "NBIS", name: "Nebius Group NV", cn: "Nebius", layer: "AI 硬件", sector: "服务器与AI云", desc: "AI云IaaS (Nebius)", benchmark: "SOXX"}
+    - {code: "NVDA", name: "NVIDIA", cn: "英伟达", layer: "AI 硬件", sector: "算力与AI芯片", desc: "GPU / 加速计算平台 (AI算力核心)", benchmark: "SOXX", pe_5y_avg: 48.5}
+    - {code: "QCOM", name: "Qualcomm", cn: "高通", layer: "AI 硬件", sector: "算力与AI芯片", desc: "端侧AI SoC / AI PC", benchmark: "SOXX", pe_5y_avg: 14.0}
+    - {code: "SNPS", name: "Synopsys", cn: "新思", layer: "AI 硬件", sector: "半导体设备与EDA", desc: "EDA (AI芯片设计)", benchmark: "SOXX", pe_5y_avg: 34.0}
+    - {code: "TSLA", name: "Tesla", cn: "特斯拉", layer: "AI 硬件", sector: "终端与物联网", desc: "FSD / Dojo / Optimus 人形机器人", benchmark: "SOXX", pe_5y_avg: 151.7}
+    - {code: "TXN", name: "Texas Instruments", cn: "德州仪器", layer: "AI 硬件", sector: "模拟芯片", desc: "模拟芯片 / 电源", benchmark: "SOXX", pe_5y_avg: 29.9}
+    - {code: "2454.TW", name: "联发科", cn: "联发科", layer: "AI 硬件", sector: "算力与AI芯片", desc: "算力芯片", benchmark: "^TWII"}
+    - {code: "AMKR", name: "艾马克技术", cn: "安靠", layer: "AI 硬件", sector: "代工与封装", desc: "先进封装", benchmark: "SOXX"}
+    - {code: "3711.TW", name: "日月光 advanced semi;ASE tech", cn: "日月光", layer: "AI 硬件", sector: "代工与封装", desc: "先进封装", benchmark: "^TWII", pe_5y_avg: 21.1}
+    - {code: "000660.KS", name: "SK海力士 SK Hynix", cn: "SK海力士", layer: "AI 硬件", sector: "存储", desc: "存储", benchmark: "^KS11"}
+    - {code: "005930.KS", name: "三星电子", cn: "三星电子", layer: "AI 硬件", sector: "存储", desc: "存储", benchmark: "^KS11"}
+    - {code: "SNDK", name: "闪迪", cn: "闪迪", layer: "AI 硬件", sector: "存储", desc: "存储，晶圆代工", benchmark: "SOXX", pe_5y_avg: 20.8}
+    - {code: "285A.T", name: "KIOXIA", cn: "铠侠", layer: "AI 硬件", sector: "存储", desc: "存储", benchmark: "^N225", pe_5y_avg: 11.7}
+    - {code: "STX", name: "希捷科技(SEAGATE)", cn: "希捷", layer: "AI 硬件", sector: "存储", desc: "存储", benchmark: "SOXX", pe_5y_avg: 41.3}
+    - {code: "WDC", name: "西部数据(WESTERN DIGITAL)", cn: "西部数据", layer: "AI 硬件", sector: "存储", desc: "存储", benchmark: "SOXX", pe_5y_avg: 35.5}
+    - {code: "LITE", name: "LUMENTUM", cn: "Lumentum", layer: "AI 硬件", sector: "光通信与互联", desc: "光通信", benchmark: "SOXX", pe_5y_avg: 55.2}
+    - {code: "COHR", name: "COHERENT", cn: "Coherent", layer: "AI 硬件", sector: "光通信与互联", desc: "光通信", benchmark: "SOXX", pe_5y_avg: 34.5}
+    - {code: "CIEN", name: "CIENA科技", cn: "Ciena", layer: "AI 硬件", sector: "光通信与互联", desc: "光通信", benchmark: "SOXX", pe_5y_avg: 42.7}
+    - {code: "FN", name: "Fabinet", cn: "Fabrinet", layer: "AI 硬件", sector: "光通信与互联", desc: "光通信", benchmark: "SOXX", pe_5y_avg: 7.6}
+    - {code: "TSEM", name: "TOWER半导体", cn: "高塔半导体", layer: "AI 硬件", sector: "代工与封装", desc: "光芯片代工", benchmark: "SOXX", pe_5y_avg: 34.3}
+    - {code: "AXTI", name: "AXTI", cn: "AXT", layer: "AI 硬件", sector: "光通信与互联", desc: "光芯片上游-磷化铟", benchmark: "SOXX"}
+    - {code: "GLW", name: "康宁(CORNING)", cn: "康宁", layer: "AI 硬件", sector: "光通信与互联", desc: "光纤", benchmark: "SOXX"}
+    - {code: "5803.T", name: "藤仓 FUJIKURA", cn: "藤仓", layer: "AI 硬件", sector: "光通信与互联", desc: "MPO", benchmark: "^N225"}
+    - {code: "CRDO", name: "CREDO TECHNOLOGY", cn: "Credo", layer: "AI 硬件", sector: "光通信与互联", desc: "铜链接", benchmark: "SOXX"}
+    - {code: "ALAB", name: "ASTERA LABS", cn: "Astera Labs", layer: "AI 硬件", sector: "光通信与互联", desc: "Retimer", benchmark: "SOXX"}
+    - {code: "3037.TW", name: "欣兴电子 Unimicron", cn: "欣兴电子", layer: "AI 硬件", sector: "PCB与材料", desc: "PCB，载板", benchmark: "^TWII"}
+    - {code: "4062.T", name: "揖斐电电子 Ibiden", cn: "揖斐电", layer: "AI 硬件", sector: "PCB与材料", desc: "载板", benchmark: "^N225"}
+    - {code: "TTMI", name: "迅达科技", cn: "迅达科技", layer: "AI 硬件", sector: "PCB与材料", desc: "PCB", benchmark: "SOXX"}
+    - {code: "2383.TW", name: "台光电子", cn: "台光电子", layer: "AI 硬件", sector: "PCB与材料", desc: "CCL", benchmark: "^TWII"}
+    - {code: "000150.KS", name: "斗山集团", cn: "斗山", layer: "AI 硬件", sector: "PCB与材料", desc: "CCL", benchmark: "^KS11"}
+    - {code: "3110.T", name: "日东纺织 Nitto Boseki", cn: "日东纺", layer: "AI 硬件", sector: "PCB与材料", desc: "玻璃布", benchmark: "^N225"}
+    - {code: "AAPL", name: "Apple", cn: "苹果", layer: "AI 软件", sector: "大型平台", desc: "Apple Intelligence / 端侧AI", benchmark: "QQQ"}
+    - {code: "ADBE", name: "Adobe", cn: "Adobe", layer: "AI 软件", sector: "AI应用软件", desc: "Firefly / AI创意", benchmark: "IGV"}
+    - {code: "AMZN", name: "Amazon", cn: "亚马逊", layer: "AI 软件", sector: "大型平台", desc: "AWS Bedrock / Anthropic 合作", benchmark: "QQQ"}
+    - {code: "APP", name: "AppLovin", cn: "AppLovin", layer: "AI 软件", sector: "AI应用软件", desc: "Axon AI 广告推荐引擎", benchmark: "IGV"}
+    - {code: "CRM", name: "Salesforce", cn: "Salesforce", layer: "AI 软件", sector: "AI应用软件", desc: "Agentforce / Data Cloud", benchmark: "IGV"}
+    - {code: "CRWD", name: "CrowdStrike", cn: "CrowdStrike", layer: "AI 软件", sector: "网络安全", desc: "Charlotte AI / AI安全", benchmark: "IGV"}
+    - {code: "DDOG", name: "Datadog", cn: "Datadog", layer: "AI 软件", sector: "数据与基础软件", desc: "LLM Observability / Bits AI", benchmark: "IGV"}
+    - {code: "DUOL", name: "Duolingo", cn: "多邻国", layer: "AI 软件", sector: "AI应用软件", desc: "Birdbrain / AI语言学习", benchmark: "IGV"}
+    - {code: "ESTC", name: "Elastic", cn: "Elastic", layer: "AI 软件", sector: "数据与基础软件", desc: "Elasticsearch向量 / Search AI", benchmark: "IGV"}
+    - {code: "FIG", name: "Figma Inc", cn: "Figma", layer: "AI 软件", sector: "AI应用软件", desc: "Figma Make / AI原生设计", benchmark: "IGV"}
+    - {code: "FTNT", name: "Fortinet", cn: "飞塔", layer: "AI 软件", sector: "网络安全", desc: "Fortinet Advisor AI", benchmark: "IGV"}
+    - {code: "GOOGL", name: "Alphabet", cn: "谷歌", layer: "AI 软件", sector: "大型平台", desc: "Gemini / DeepMind / Cloud AI", benchmark: "QQQ"}
+    - {code: "GTLB", name: "GitLab", cn: "GitLab", layer: "AI 软件", sector: "数据与基础软件", desc: "Duo AI代码助手", benchmark: "IGV"}
+    - {code: "IBM", name: "International Business Machines", cn: "IBM", layer: "AI 软件", sector: "AI应用软件", desc: "watsonx / 咨询AI落地", benchmark: "IGV"}
+    - {code: "INTU", name: "Intuit", cn: "Intuit", layer: "AI 软件", sector: "AI应用软件", desc: "Intuit Assist / AI税务财务", benchmark: "IGV"}
+    - {code: "MDB", name: "MongoDB", cn: "MongoDB", layer: "AI 软件", sector: "数据与基础软件", desc: "Atlas Vector Search / AI数据库", benchmark: "IGV"}
+    - {code: "META", name: "Meta Platforms", cn: "Meta", layer: "AI 软件", sector: "大型平台", desc: "Llama开源 / AI广告推荐 / AI眼镜", benchmark: "QQQ"}
+    - {code: "MSFT", name: "Microsoft", cn: "微软", layer: "AI 软件", sector: "大型平台", desc: "Azure OpenAI / Copilot 全家桶", benchmark: "QQQ"}
+    - {code: "NET", name: "Cloudflare", cn: "Cloudflare", layer: "AI 软件", sector: "数据与基础软件", desc: "Workers AI / AI推理边缘", benchmark: "IGV"}
+    - {code: "NOW", name: "ServiceNow", cn: "ServiceNow", layer: "AI 软件", sector: "AI应用软件", desc: "Now Assist / AI Agent", benchmark: "IGV"}
+    - {code: "ORCL", name: "Oracle", cn: "甲骨文", layer: "AI 软件", sector: "大型平台", desc: "OCI AI / 与OpenAI星际之门合作", benchmark: "QQQ"}
+    - {code: "PANW", name: "Palo Alto Networks", cn: "Palo Alto", layer: "AI 软件", sector: "网络安全", desc: "AI安全 / Precision AI", benchmark: "IGV"}
+    - {code: "PATH", name: "UiPath Inc", cn: "UiPath", layer: "AI 软件", sector: "AI应用软件", desc: "Agentic自动化 / UiPath", benchmark: "IGV"}
+    - {code: "PLTR", name: "Palantir Technologies", cn: "Palantir", layer: "AI 软件", sector: "AI应用软件", desc: "AIP / Foundry (核心AI逻辑)", benchmark: "IGV"}
+    - {code: "RDDT", name: "Reddit", cn: "Reddit", layer: "AI 软件", sector: "AI应用软件", desc: "AI数据授权 / 搜索分发", benchmark: "IGV"}
+    - {code: "SAP", name: "SAP", cn: "SAP", layer: "AI 软件", sector: "AI应用软件", desc: "Joule Copilot / BTP AI", benchmark: "IGV"}
+    - {code: "SNOW", name: "Snowflake", cn: "Snowflake", layer: "AI 软件", sector: "数据与基础软件", desc: "Cortex AI / 数据+AI底座", benchmark: "IGV"}
+    - {code: "S", name: "SentinelOne", cn: "SentinelOne", layer: "AI 软件", sector: "网络安全", desc: "Purple AI / AI SOC", benchmark: "IGV"}
+    - {code: "ABNB", name: "Airbnb", cn: "爱彼迎", layer: "非 AI 科技", sector: "消费互联网", desc: "短租平台", benchmark: "QQQ"}
+    - {code: "ADSK", name: "Autodesk", cn: "欧特克", layer: "非 AI 科技", sector: "SaaS应用", desc: "3D设计软件", benchmark: "IGV"}
+    - {code: "AI", name: "C3.ai", layer: "非 AI 科技", sector: "SaaS应用", desc: "C3.ai (叙事定位AI, 但业务以政府合同为主, 保守列非AI; 如需归AI可调整)", benchmark: "IGV"}
+    - {code: "AKAM", name: "Akamai Technologies, Inc.", cn: "阿卡迈", layer: "非 AI 科技", sector: "基础设施软件", desc: "CDN / 安全", benchmark: "IGV"}
+    - {code: "AMPL", name: "Amplitude Inc.", layer: "非 AI 科技", sector: "SaaS应用", desc: "产品分析", benchmark: "IGV"}
+    - {code: "APPN", name: "Appian", layer: "非 AI 科技", sector: "SaaS应用", desc: "低代码", benchmark: "IGV"}
+    - {code: "ASAN", name: "Asana", layer: "非 AI 科技", sector: "SaaS应用", desc: "项目管理SaaS", benchmark: "IGV"}
+    - {code: "BILL", name: "BILL Holdings", layer: "非 AI 科技", sector: "支付与商户", desc: "中小企业财务SaaS", benchmark: "QQQ"}
+    - {code: "BKNG", name: "Booking Holdings", cn: "缤客", layer: "非 AI 科技", sector: "消费互联网", desc: "OTA", benchmark: "QQQ"}
+    - {code: "BLKB", name: "Blackbaud", layer: "非 AI 科技", sector: "SaaS应用", desc: "非营利SaaS", benchmark: "IGV"}
+    - {code: "BL", name: "Blackline Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "财务SaaS", benchmark: "IGV"}
+    - {code: "BOX", name: "Box", layer: "非 AI 科技", sector: "基础设施软件", desc: "企业内容管理", benchmark: "IGV"}
+    - {code: "BRZE", name: "Braze", layer: "非 AI 科技", sector: "SaaS应用", desc: "客户互动SaaS", benchmark: "IGV"}
+    - {code: "BSY", name: "Bentley Systems", layer: "非 AI 科技", sector: "SaaS应用", desc: "基建工程软件", benchmark: "IGV"}
+    - {code: "CCC", name: "CCC Intelligent Solutions Holdings Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "保险理赔SaaS", benchmark: "IGV"}
+    - {code: "CHKP", name: "Check Point Software Technologies Ltd.", cn: "Check Point", layer: "非 AI 科技", sector: "网络安全", desc: "网络安全", benchmark: "IGV"}
+    - {code: "COUR", name: "Coursera, Inc.", cn: "Coursera", layer: "非 AI 科技", sector: "消费互联网", desc: "在线教育", benchmark: "QQQ"}
+    - {code: "CVLT", name: "Commvault Systems", layer: "非 AI 科技", sector: "基础设施软件", desc: "数据保护", benchmark: "IGV"}
+    - {code: "CXM", name: "Sprinklr", layer: "非 AI 科技", sector: "SaaS应用", desc: "客户体验SaaS", benchmark: "IGV"}
+    - {code: "DASH", name: "DoorDash", cn: "DoorDash", layer: "非 AI 科技", sector: "消费互联网", desc: "外卖配送", benchmark: "QQQ"}
+    - {code: "DBX", name: "Dropbox", cn: "Dropbox", layer: "非 AI 科技", sector: "基础设施软件", desc: "文件云存储", benchmark: "IGV"}
+    - {code: "DCBO", name: "Docebo Inc.", layer: "非 AI 科技", sector: "SaaS应用", desc: "LMS学习管理", benchmark: "IGV"}
+    - {code: "DOCN", name: "DigitalOcean", layer: "非 AI 科技", sector: "基础设施软件", desc: "中小云", benchmark: "IGV"}
+    - {code: "DOCU", name: "DocuSign", cn: "DocuSign", layer: "非 AI 科技", sector: "SaaS应用", desc: "电子签名", benchmark: "IGV"}
+    - {code: "DSGX", name: "Descartes Systems Group Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "物流SaaS", benchmark: "IGV"}
+    - {code: "DT", name: "Dynatrace", layer: "非 AI 科技", sector: "基础设施软件", desc: "APM可观测", benchmark: "IGV"}
+    - {code: "EA", name: "Electronic Arts", cn: "艺电", layer: "非 AI 科技", sector: "内容与游戏", desc: "游戏", benchmark: "QQQ"}
+    - {code: "EBAY", name: "eBay", cn: "eBay", layer: "非 AI 科技", sector: "消费互联网", desc: "二手电商", benchmark: "QQQ"}
+    - {code: "FIVN", name: "Five9", layer: "非 AI 科技", sector: "基础设施软件", desc: "云联络中心", benchmark: "IGV"}
+    - {code: "FROG", name: "JFrog Ltd.", layer: "非 AI 科技", sector: "基础设施软件", desc: "DevOps制品库", benchmark: "IGV"}
+    - {code: "FRSH", name: "Freshworks", layer: "非 AI 科技", sector: "SaaS应用", desc: "ITSM/CRM SaaS", benchmark: "IGV"}
+    - {code: "GDDY", name: "GoDaddy Inc", cn: "GoDaddy", layer: "非 AI 科技", sector: "消费互联网", desc: "域名/建站", benchmark: "QQQ"}
+    - {code: "GEN", name: "Gen Digital Inc.", cn: "Gen Digital", layer: "非 AI 科技", sector: "网络安全", desc: "消费安全 (Norton)", benchmark: "IGV"}
+    - {code: "GLBE", name: "Global-E Online", layer: "非 AI 科技", sector: "支付与商户", desc: "跨境电商SaaS", benchmark: "QQQ"}
+    - {code: "GTM", name: "ZoomInfo Technologies Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "ZoomInfo B2B数据", benchmark: "IGV"}
+    - {code: "HUBS", name: "HubSpot", cn: "HubSpot", layer: "非 AI 科技", sector: "SaaS应用", desc: "CRM SaaS", benchmark: "IGV"}
+    - {code: "KVYO", name: "Klaviyo, Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "营销自动化", benchmark: "IGV"}
+    - {code: "LSPD", name: "Lightspeed POS Inc.", layer: "非 AI 科技", sector: "支付与商户", desc: "POS", benchmark: "QQQ"}
+    - {code: "LYFT", name: "Lyft", cn: "Lyft", layer: "非 AI 科技", sector: "消费互联网", desc: "出行", benchmark: "QQQ"}
+    - {code: "LZ", name: "LegalZoom.com Inc", layer: "非 AI 科技", sector: "消费互联网", desc: "在线法律", benchmark: "QQQ"}
+    - {code: "MANH", name: "Manhattan Associates Inc.", layer: "非 AI 科技", sector: "SaaS应用", desc: "供应链SaaS", benchmark: "IGV"}
+    - {code: "MELI", name: "MercadoLibre", cn: "美客多", layer: "非 AI 科技", sector: "消费互联网", desc: "拉美电商 / 支付", benchmark: "QQQ"}
+    - {code: "MNDY", name: "Monday.com", layer: "非 AI 科技", sector: "SaaS应用", desc: "工作管理SaaS", benchmark: "IGV"}
+    - {code: "NAVN", name: "Navan Inc", layer: "非 AI 科技", sector: "消费互联网", desc: "差旅SaaS", benchmark: "QQQ"}
+    - {code: "NCNO", name: "nCino", layer: "非 AI 科技", sector: "SaaS应用", desc: "银行SaaS", benchmark: "IGV"}
+    - {code: "NFLX", name: "Netflix", cn: "奈飞", layer: "非 AI 科技", sector: "内容与游戏", desc: "流媒体内容", benchmark: "QQQ"}
+    - {code: "NICE", name: "NICE Ltd", layer: "非 AI 科技", sector: "SaaS应用", desc: "呼叫中心SaaS", benchmark: "IGV"}
+    - {code: "NTNX", name: "Nutanix", layer: "非 AI 科技", sector: "基础设施软件", desc: "混合云基础设施", benchmark: "IGV"}
+    - {code: "NTSK", name: "Netskope, Inc.", layer: "非 AI 科技", sector: "网络安全", desc: "SASE", benchmark: "IGV"}
+    - {code: "OKTA", name: "Okta", cn: "Okta", layer: "非 AI 科技", sector: "网络安全", desc: "身份安全", benchmark: "IGV"}
+    - {code: "PAYC", name: "Paycom Software", layer: "非 AI 科技", sector: "SaaS应用", desc: "薪酬SaaS", benchmark: "IGV"}
+    - {code: "PCOR", name: "Procore Technologies", layer: "非 AI 科技", sector: "SaaS应用", desc: "建筑SaaS", benchmark: "IGV"}
+    - {code: "PD", name: "PagerDuty", layer: "非 AI 科技", sector: "基础设施软件", desc: "数字运维", benchmark: "IGV"}
+    - {code: "PINS", name: "Pinterest", cn: "Pinterest", layer: "非 AI 科技", sector: "消费互联网", desc: "图片社交广告", benchmark: "QQQ"}
+    - {code: "PRGS", name: "Progress Software", layer: "非 AI 科技", sector: "基础设施软件", desc: "企业软件", benchmark: "IGV"}
+    - {code: "PYPL", name: "PayPal", cn: "PayPal", layer: "非 AI 科技", sector: "支付与商户", desc: "支付", benchmark: "QQQ"}
+    - {code: "QLYS", name: "Qualys", layer: "非 AI 科技", sector: "网络安全", desc: "漏洞管理", benchmark: "IGV"}
+    - {code: "RAMP", name: "Liveramp Holdings Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "数据协作", benchmark: "IGV"}
+    - {code: "RBLX", name: "Roblox", cn: "Roblox", layer: "非 AI 科技", sector: "内容与游戏", desc: "UGC游戏平台", benchmark: "QQQ"}
+    - {code: "RNG", name: "RingCentral", layer: "非 AI 科技", sector: "基础设施软件", desc: "UCaaS", benchmark: "IGV"}
+    - {code: "ROKU", name: "Roku", cn: "Roku", layer: "非 AI 科技", sector: "内容与游戏", desc: "CTV广告", benchmark: "QQQ"}
+    - {code: "SABR", name: "Sabre Corp", layer: "非 AI 科技", sector: "消费互联网", desc: "差旅GDS", benchmark: "QQQ"}
+    - {code: "SAIL", name: "SailPoint Inc", layer: "非 AI 科技", sector: "网络安全", desc: "身份治理", benchmark: "IGV"}
+    - {code: "SHOP", name: "Shopify", cn: "Shopify", layer: "非 AI 科技", sector: "支付与商户", desc: "电商SaaS", benchmark: "QQQ"}
+    - {code: "SNAP", name: "Snap", cn: "Snap", layer: "非 AI 科技", sector: "消费互联网", desc: "社交广告", benchmark: "QQQ"}
+    - {code: "SPOT", name: "Spotify", cn: "Spotify", layer: "非 AI 科技", sector: "内容与游戏", desc: "音乐流媒体", benchmark: "QQQ"}
+    - {code: "SPSC", name: "SPS Commerce Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "零售供应链", benchmark: "IGV"}
+    - {code: "TEAM", name: "Atlassian", cn: "Atlassian", layer: "非 AI 科技", sector: "SaaS应用", desc: "协作软件 (Jira/Confluence)", benchmark: "IGV"}
+    - {code: "TENB", name: "Tenable Holdings", layer: "非 AI 科技", sector: "网络安全", desc: "漏洞管理", benchmark: "IGV"}
+    - {code: "TOST", name: "Toast", cn: "Toast", layer: "非 AI 科技", sector: "支付与商户", desc: "餐饮POS", benchmark: "QQQ"}
+    - {code: "TTAN", name: "ServiceTitan Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "现场服务SaaS", benchmark: "IGV"}
+    - {code: "TTWO", name: "Take-Two Interactive", cn: "Take-Two", layer: "非 AI 科技", sector: "内容与游戏", desc: "游戏", benchmark: "QQQ"}
+    - {code: "TWLO", name: "Twilio", cn: "Twilio", layer: "非 AI 科技", sector: "基础设施软件", desc: "CPaaS通讯", benchmark: "IGV"}
+    - {code: "TYL", name: "Tyler Technologies", layer: "非 AI 科技", sector: "SaaS应用", desc: "政府SaaS", benchmark: "IGV"}
+    - {code: "UBER", name: "Uber Technologies", cn: "优步", layer: "非 AI 科技", sector: "消费互联网", desc: "出行 / 外卖平台", benchmark: "QQQ"}
+    - {code: "VEEV", name: "Veeva Systems", cn: "Veeva", layer: "非 AI 科技", sector: "SaaS应用", desc: "生科垂直SaaS", benchmark: "IGV"}
+    - {code: "VERX", name: "Vertex Inc.", layer: "非 AI 科技", sector: "SaaS应用", desc: "税务SaaS", benchmark: "IGV"}
+    - {code: "VIA", name: "Via Transportation Inc", layer: "非 AI 科技", sector: "SaaS应用", desc: "公共交通SaaS", benchmark: "IGV"}
+    - {code: "VRNS", name: "Varonis Systems", layer: "非 AI 科技", sector: "网络安全", desc: "数据安全", benchmark: "IGV"}
+    - {code: "WDAY", name: "Workday", cn: "Workday", layer: "非 AI 科技", sector: "SaaS应用", desc: "HR/财务SaaS", benchmark: "IGV"}
+    - {code: "WIX", name: "Wix.com", cn: "Wix", layer: "非 AI 科技", sector: "消费互联网", desc: "建站SaaS", benchmark: "QQQ"}
+    - {code: "WK", name: "Workiva", layer: "非 AI 科技", sector: "SaaS应用", desc: "合规SaaS", benchmark: "IGV"}
+    - {code: "ZETA", name: "Zeta Global Holdings Corp", layer: "非 AI 科技", sector: "SaaS应用", desc: "营销数据", benchmark: "IGV"}
+    - {code: "ZM", name: "Zoom Communications", cn: "Zoom", layer: "非 AI 科技", sector: "SaaS应用", desc: "视频会议", benchmark: "IGV"}
+    - {code: "ZS", name: "Zscaler", cn: "Zscaler", layer: "非 AI 科技", sector: "网络安全", desc: "SASE安全", benchmark: "IGV"}

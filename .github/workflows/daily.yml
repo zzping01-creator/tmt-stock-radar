@@ -184,6 +184,15 @@ jobs:
         continue-on-error: true
         run: python scripts/ic_track.py
 
+      # 美股板块（不含中概，us.html）：Yahoo 行情 + 一致预期（一天抓一次，第二次运行复用缓存）+ 美股池内截面打分
+      - name: Build US stocks
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/us.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'
