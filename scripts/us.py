@@ -175,6 +175,14 @@ def main():
             ccy = ccy_of(code, cons)
             cons["fx"] = fx(ccy, cons.get("fin_ccy") or ccy)
             price = float(px["close"].iloc[-1])
+            # 美国上市的 ADR（如 TSM）：Yahoo 一致预期常是每 ADR 美元口径，financialCurrency 却写本币；
+            # 按本币换算后 PE 不在 2–200 倍、而不换算在范围内时，按美元口径处理
+            e1 = cons.get("eps_fy1")
+            if "." not in code and cons.get("fx") not in (None, 1.0) and e1 and e1 > 0:
+                pe_fx, pe_1 = price * cons["fx"] / e1, price / e1
+                if not (2 <= pe_fx < 200) and 2 <= pe_1 < 200:
+                    cons["fx"] = 1.0
+                    cons["eps_usd_adr"] = True
             traw = U.technical_raw(px, bench)
             fraw = U.fundamental_raw(cons, price, s.get("pe_5y_avg"), s["name"])
             flraw = U.flow_raw("", None, {}, px, cons)
