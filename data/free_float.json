@@ -1,5 +1,5 @@
 {
-"generated_at": "2026-12-19 11:34",
+"generated_at": "2026-12-20 08:50",
 "stocks": {
 "00700": {
 "code": "0700.HK",
@@ -80,7 +80,7 @@
 "code": "9888.HK",
 "name": "百度",
 "float_sh": 2164054560.0,
-"total_sh": 2735714285.7142854,
+"total_sh": 2735548172.757475,
 "ratio": 79.1,
 "src": "Yahoo",
 "dual": true,
@@ -95,7 +95,7 @@
 "code": "1024.HK",
 "name": "快手",
 "float_sh": 3059027850.0,
-"total_sh": 4257035647.2795496,
+"total_sh": 4254221388.3677297,
 "ratio": 71.9,
 "src": "Yahoo",
 "dual": false,
@@ -365,8 +365,8 @@
 "code": "0136.HK",
 "name": "中国儒意",
 "float_sh": 11326325128.0,
-"total_sh": 15275862068.965519,
-"ratio": 74.1,
+"total_sh": 15258620689.655174,
+"ratio": 74.2,
 "src": "Yahoo",
 "dual": false,
 "yf_float": 11326325128.0,
