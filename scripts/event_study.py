@@ -256,15 +256,20 @@ def atm(t, exp, spot):
         df["dist"] = (df["strike"] - spot).abs()
         r = df.sort_values("dist").iloc[0]
         b, a = num(r.get("bid")), num(r.get("ask"))
-        m = (b + a) / 2 if b and a and a >= b else num(r.get("lastPrice"))
-        return m, float(r["strike"])
+        # 只用有双边报价、价差不超过中间价 30% 的合约（冷门 ADR 的成交价 / 单边报价会算出离谱的 IV）
+        if not (b and a and a >= b and (a - b) <= 0.3 * (a + b) / 2):
+            return None, float(r["strike"])
+        return (b + a) / 2, float(r["strike"])
 
     c, k = one(ch.calls, True)
     p, _ = one(ch.puts, False)
     if not c or not p:
         return None
     ivs = [x for x in (implied_vol(c, spot, k, T, True), implied_vol(p, spot, k, T, False)) if x]
-    return {"exp": exp, "strike": k, "straddle": c + p, "iv": sum(ivs) / len(ivs) if ivs else None, "T": T}
+    iv = sum(ivs) / len(ivs) if ivs else None
+    if iv is not None and not (0.08 <= iv <= 1.5):
+        iv = None
+    return {"exp": exp, "strike": k, "straddle": c + p, "iv": iv, "T": T}
 
 
 def implied_move(yc, nd, status):
@@ -293,7 +298,9 @@ def implied_move(yc, nd, status):
         a1 = atm(t, pre[-1], spot)
         if a1 and a1["iv"] and a2["iv"]:
             var = (a2["iv"] ** 2 - a1["iv"] ** 2) * a2["T"]
-            mv = math.sqrt(2 / math.pi) * math.sqrt(var) * 100 if var > 0 else 0.0
+            if var <= 0:  # 期限结构倒挂（远月 IV 不高于近月），读不出业绩溢价
+                return None
+            mv = math.sqrt(2 / math.pi) * math.sqrt(var) * 100
             return {"move": round(mv, 1), "method": "期限结构", "exp1": a1["exp"], "exp2": e2,
                     "iv1": round(a1["iv"] * 100, 0), "iv2": round(a2["iv"] * 100, 0), "spot": round(spot, 2),
                     "strike": a2["strike"], "straddle": round(a2["straddle"] / spot * 100, 1)}

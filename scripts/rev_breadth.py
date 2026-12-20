@@ -253,6 +253,8 @@ def fetch_hist(codes):
     if ifind.enabled():
         by_ic = {C.ifind_code(c): c for c in codes}
         for (d, fy, suf) in sorted(todo, key=lambda k: k[0], reverse=True):
+            if fails and (fails >= 5 or calls >= MAX_CALLS):
+                break
             cs = todo[(d, fy, suf)]
             ind = C.IND["eps"] + suf
             for i in range(0, len(cs), CHUNK):
@@ -269,8 +271,12 @@ def fetch_hist(codes):
                         v = v[0] if isinstance(v, list) and v else v
                         if t.get("thscode") in by_ic:
                             got[by_ic[t["thscode"]]] = C._num(v)
-                except Exception:  # noqa: BLE001
+                except Exception as e:  # noqa: BLE001
                     fails += 1
+                    if "-1303" in str(e) or fails >= 5:  # 设备数超限 / 连续失败：这次不再试，下次运行再补
+                        print(f"  iFinD 失败（{'设备数超限 -1303' if '-1303' in str(e) else '连续失败'}），本次停止回补")
+                        fails = max(fails, 5)
+                        break
                     continue
                 for c in part:
                     rows.append({"asof": d, "code": c, "fy": fy, "eps": got.get(c)})
