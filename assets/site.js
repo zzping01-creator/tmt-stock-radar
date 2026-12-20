@@ -20,7 +20,8 @@
       {id:"ai", name:"AI 行业", href:"ai.html"},
       {id:"internet", name:"互联网", href:"internet.html"}]},
     {id:"consensus", name:"Consensus", sub:[
-      {id:"revisions", name:"预期修正", href:"revisions.html"}]},
+      {id:"revisions", name:"预期修正", href:"revisions.html"},
+      {id:"breadth", name:"修正广度", href:"breadth.html"}]},
     {id:"flows", name:"资金面", sub:[
       {id:"southbound", name:"港股通", href:"southbound.html"},
       {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
@@ -37,6 +38,7 @@
       {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
       {id:"earnings", name:"业绩日历", href:"earnings.html"},
       {id:"catalyst", name:"催化剂与预期差", href:"catalyst.html"},
+      {id:"pead", name:"业绩事件研究", href:"pead.html"},
       {id:"events", name:"公司事件", href:"events.html"}]},
     {id:"private", name:"Alpha派", href:"private.html"}
   ];

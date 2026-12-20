@@ -146,6 +146,15 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python scripts/catalysts.py
 
+      # 业绩事件研究：历次业绩后 1 / 5 / 20 日走势（PEAD）+ 期权隐含 vs 历史实际；Yahoo，不调用 Alpha派 / iFinD
+      - name: Build earnings event study
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/event_study.py
+
       # 13F / 基金持仓：季度数据，有新申报时才变化；单独一步，慢了也不影响其他模块
       - name: Build holdings
         if: steps.mode.outputs.full == '1'
@@ -202,6 +211,16 @@ jobs:
           PYTHONUNBUFFERED: "1"
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
         run: python scripts/us_extra.py
+
+      # 预期修正广度：Yahoo 当前（自选股 + 全球股市）+ iFinD 月末一致预期（港股自选 + A 股科技，缓存后只补新月份）
+      - name: Build revision breadth
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          PYTHONUNBUFFERED: "1"
+          IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
+        run: python scripts/rev_breadth.py
 
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
