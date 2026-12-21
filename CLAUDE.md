@@ -99,7 +99,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 **已知限制**：
 - 东方财富 push2 接口对 GitHub IP 不通。
-- **Alpha派 没有可用的日历接口（2026-12-20 探针，0 研值）**：calendar / event / roadshow / earnings 等路径 404；`/alpha/open-api/v1/meeting/list`、`meeting/schedule/list`、`meeting/calendar/list`、`meeting/preview/list`、`summary/schedule/list` 存在但返回 401001「暂无接口调用权限，请联系管理员配置」（要 Alpha派 开通）；MCP（/alpha/mcp）17 个工具也没有日历。美股公告 `announcement/list` 代码格式是 `XXX.US`，内容只有 SEC 8-K / 10-Q / 10-K / 6-K，基本没有业绩日期通知。用户开通 meeting 日程接口后再接。
+- **Alpha派 没有可用的日历接口（2026-12-20 探针，0 研值）**：calendar / event / roadshow / earnings 等路径 404；`/alpha/open-api/v1/meeting/list`、`meeting/schedule/list`、`meeting/calendar/list`、`meeting/preview/list`、`summary/schedule/list` 存在但返回 401001「暂无接口调用权限，请联系管理员配置」（要 Alpha派 开通）；MCP（/alpha/mcp）17 个工具也没有日历。美股公告 `announcement/list` 代码格式是 `XXX.US`，内容只有 SEC 8-K / 10-Q / 10-K / 6-K，基本没有业绩日期通知。用户开通 meeting 日程接口后再接。 **2026-12-21 再探（0 研值）**：网关按 key 的接口白名单放行，白名单外的路径一律返回 401001（连 `report/不存在的路径` 也是），所以猜不出真实接口名；「Alpha派数据库」（蓝宝书 / 机构热议 / 日程 / 财务日历）在 `/alpha/open-api/v1/data/*`，`meeting/*` 是会议日程，现有 key 都没开。接口目录 `/swagger-resources` 公开但各服务文档都 404。要用得请 Alpha派 对接人开通 data/* 并给接口文档和研值价格。MCP 现有 17 个工具（问答、recall-knowledge 检索、搜图表、业绩点评、一页纸、可比公司等），没有数据库类工具。
 - iFinD 业绩日期：`ths_regular_report_actual_dd_stock`（参数报告期如 2026-09-30）只有 A 股有值；问财"定期报告预计披露日期 YYYYMMDD"给 A 股预约披露日；港股、美股基本为空。港美业绩日只能靠 Alpha派 公告 / 业绩会，没有就推算。
 - FRED（fred.stlouisfed.org）CSV 对 GitHub Actions 基本超时。用户已在 GitHub Secrets 加了 `FRED_API_KEY`（2026-12-15），macro.py 走官方 API（api.stlouisfed.org），28 个序列都能取到；API 失败时才退回 CSV 和备用源。日志只打印取到几个序列，不打印 URL（URL 里有 key）。单位注意：WALCL、WTREGEN 是百万美元，RRPONTSYD 是十亿美元。
 - akshare 接口会改名（如 bond_zh_us_rate → bond_zh_us_yield_em），macro.py 用 `ak_call` 按新旧名依次尝试；数据源停更超过约 4 个月的月度指标不显示，停更超过 10 天的恐慌指标不计入温度。
