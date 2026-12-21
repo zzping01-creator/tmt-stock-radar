@@ -1,5 +1,5 @@
 {
-"generated_at": "2026-12-20 19:30",
+"generated_at": "2026-12-21 08:13",
 "stocks": {
 "00700": {
 "code": "0700.HK",
@@ -440,8 +440,8 @@
 "code": "0941.HK",
 "name": "中国移动",
 "float_sh": 5651819544.0,
-"total_sh": 21683717948.71795,
-"ratio": 26.1,
+"total_sh": 21707692307.692307,
+"ratio": 26.0,
 "src": "CCASS",
 "dual": false,
 "yf_float": 6665568250.0,
