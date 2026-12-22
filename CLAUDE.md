@@ -52,9 +52,10 @@ GitHub Actions（.github/workflows/daily.yml）
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
 ```
 
+- **运行时长（2026-12-22 核对）**：全量运行现在约 15–25 分钟（最长 36 分钟），不再是早期的 6–7 分钟。
 - **运行时间**：每个交易日两次（香港时间 07:30、17:30），也可手动触发。push 改动 html/assets/config/scripts 也会触发。
   - **只改页面**：只改 `*.html` 或 `assets/` 时，不重算数据，约 1 分钟重新部署。
-  - **改了脚本或配置**：全量运行，约 6–7 分钟。
+  - **改了脚本或配置**：全量运行，约 15–25 分钟。
 - **手动触发**：`gh api -X POST repos/zzping01-creator/tmt-stock-radar/actions/workflows/daily.yml/dispatches -f ref=main`。`gh workflow run` 在这个环境里不可用。
   - 可以带参数 `-f inputs[alphapai_scope]=off`，这一次运行不调用 Alpha派。
 - **推送**：`git fetch && git rebase origin/main && git -c push.negotiate=true push origin HEAD:main`。Actions 会自己提交 data/，所以推之前一定要先 rebase。
@@ -163,6 +164,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 7. 待办
 
+- [ ] 迁移到私有仓库 + Cloudflare（见第 8 节）：等用户注册账号、加两个密钥
 - [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）
 - [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重（2026-12-18 起 verify.html「实盘滚动 IC」自动算，预期层 20 日 IC 满 40 期约 2027-03，到时看结果再调）
 - [x] 港股 / A 股一致预期接入 iFinD（2026-12-16，展示 + 存档，未计分）
@@ -187,3 +189,17 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] 业绩事件研究 / 修正广度（2026-12-20 上线）：全球股市池也可加事件研究（Yahoo 有意外和期权）；广度的每日走势要积累；A 股月度历史首次回补后核对一次
 - [ ] 全球股市（2026-12-20 上线，含 PE band / 期权 / 13F / 业绩日历 / 板块地图）：等用户看分组 / 名单后调整；台韩日股是否留在池里待用户定；首页卡片未做；IV 分位攒满 20 天后出
 - [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）
+
+## 8. 迁移到私有仓库 + Cloudflare（2026-12-22 用户决定，进行中）
+
+目标：GitHub 仓库改私有（继续存代码数据、跑 Actions）；网站放 Cloudflare Pages；Cloudflare Access 用邮箱登录，只放行用户本人。
+
+- **文件**：`scripts/cf_deploy.py`（说明在文件头）、`cloudflare/config.json`（项目名和阶段）、`cloudflare/placeholder.html`、手动 workflow `cloudflare.yml`；自动部署在 daily.yml 最后几步。Secrets：`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`。没设密钥时全部跳过。
+- **阶段** `stage`：`placeholder` 只由手动 workflow 部署占位页；`full` 才由 daily.yml 每次部署完整网站。full 上传前后都检查未登录访问正式网址、数据文件、单次部署网址是否被 Access 拦下，没拦住就不上传 / 换回占位页。**不要绕过这个检查。**
+- **只发布页面引用到的文件**：从 html / assets 里的 `"data/…"` 字样自动找，所以新页面引用数据要写完整的文件名或子目录开头（如 `"data/us/detail/"+code`），不能用变量拼出 `data/` 之后的第一段，也不能写笼统的 `"data/"`。
+- **顺序**（每步等用户确认）：① 用户加好两个密钥 → ② 触发 cloudflare.yml 部署占位页 → ③ 用户设 Access：预览网址和正式 pages.dev **是两条策略**，都要有 → ④ 再触发一次，日志要显示全部被拦下 → ⑤ stage 改 full，新旧并行几天 → ⑥ 用户确认后：停 GitHub Pages、删 daily.yml 里的 Pages 步骤、仓库改私有。
+- **改私有的影响**：
+  - Actions 免费版每月约 2,000 分钟（账单是 12 美元额度，Linux 2 核 0.006 美元 / 分钟；没绑付款方式时用完就停）。定时更新 44 次 × 约 24 分钟 ≈ 1,050 分钟；但 2026-12-14～22 开发期 9 天就用了约 1,400 分钟（只算 daily.yml，76 次是改脚本触发的全量运行）。**改私有前要先减少改脚本自动触发的全量运行**（方案待用户定）。
+  - 网页编辑观点：令牌仍可用（只要授权的是这个仓库），但换网址后浏览器里存的口令和令牌要重新填一次。
+  - 进站口令不能直接去掉：BBG、行业跟踪、观点是用它解密的。Access 上线后可勾「记住本设备」只输一次；要彻底去掉得改成私有仓库里存明文，另行决定。
+  - 仓库公开期间的历史可能已被人下载，收不回来。
