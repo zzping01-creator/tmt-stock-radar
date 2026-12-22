@@ -164,7 +164,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 7. 待办
 
-- [ ] 迁移到私有仓库 + Cloudflare（见第 8 节）：等用户注册账号、加两个密钥
+- [ ] 迁移到私有仓库 + Cloudflare（见第 8 节）：新旧网站并行中；关旧网站和改私有等用户确认
 - [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）
 - [ ] 打分：预期层因子攒满 2–3 个月存档后测 IC，再调权重（2026-12-18 起 verify.html「实盘滚动 IC」自动算，预期层 20 日 IC 满 40 期约 2027-03，到时看结果再调）
 - [x] 港股 / A 股一致预期接入 iFinD（2026-12-16，展示 + 存档，未计分）
@@ -197,6 +197,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - **文件**：`scripts/cf_deploy.py`（说明在文件头）、`cloudflare/config.json`（项目名和阶段）、`cloudflare/placeholder.html`、手动 workflow `cloudflare.yml`；自动部署在 daily.yml 最后几步。Secrets：`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`。没设密钥时全部跳过。
 - **阶段** `stage`：`placeholder` 只由手动 workflow 部署占位页；`full` 才由 daily.yml 每次部署完整网站。full 上传前后都检查未登录访问正式网址、数据文件、单次部署网址是否被拦下，没拦住就不上传 / 换回占位页。**不要绕过这个检查。**
 - **只发布页面引用到的文件**：从 html / assets 里的 `"data/…"` 字样自动找，所以新页面引用数据要写完整的文件名或子目录开头（如 `"data/us/detail/"+code`），不能用变量拼出 `data/` 之后的第一段，也不能写笼统的 `"data/"`。
+- **进度（2026-12-22）**：①–④ 已完成（用户自己的邮箱可进，两条 Access 应用：正式网址和 `*.` 预览网址；后台按钮现名 Restrict previews），⑤ 已把 stage 改成 full，新旧并行；⑥ 等用户确认（用户还想继续调试功能，建议功能稳定后挑月初做）。
 - **顺序**（每步等用户确认）：① 用户加好两个密钥 → ② 触发 cloudflare.yml 部署占位页 → ③ 只有 access 模式：用户设 Access，预览网址和正式 pages.dev **是两条策略**，都要有 → ④ 再触发一次，日志要显示全部被拦下 → ⑤ stage 改 full，新旧并行几天 → ⑥ 用户确认后：停 GitHub Pages、删 daily.yml 里的 Pages 步骤、仓库改私有。
 - **改私有的影响**：
   - Actions 免费版每月约 2,000 分钟（账单是 12 美元额度，Linux 2 核 0.006 美元 / 分钟；没绑付款方式时用完就停）。定时更新 44 次 × 约 24 分钟 ≈ 1,050 分钟；但 2026-12-14～22 开发期 9 天就用了约 1,400 分钟（只算 daily.yml，76 次是改脚本触发的全量运行）。**改私有前要先减少改脚本自动触发的全量运行**（方案待用户定）。
