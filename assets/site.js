@@ -461,5 +461,5 @@
     chart(box, a.dates, series, opt);
   }
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    chart:chart,showTip:showTip,hideTip:hideTip,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();
