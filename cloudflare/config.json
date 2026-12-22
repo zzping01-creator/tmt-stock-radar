@@ -1,4 +1,5 @@
 {
   "project": "zz-workbench",
-  "stage": "placeholder"
+  "stage": "placeholder",
+  "auth": "password"
 }

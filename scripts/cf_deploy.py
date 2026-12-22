@@ -7,8 +7,12 @@
 
 stage：
   placeholder  只放 cloudflare/placeholder.html，不含任何数据，用来先设 Cloudflare Access
-  full         完整网站。上传前先确认未登录访问（正式网址、数据文件、单次部署网址）都会被 Access 拦下，
+  full         完整网站。上传前先确认未登录访问（正式网址、数据文件、单次部署网址）都会被拦下，
                有一个没拦住就不上传；上传后再查一遍，没拦住就换回占位页并报错
+
+auth（登录方式）：
+  password     cloudflare/_worker.js 在服务器端要密码（GitHub Secret：SITE_PASSWORD，至少 12 位），不用绑卡
+  access       Cloudflare Access 邮箱登录（要开通 Zero Trust，需付款信息）
 
 发布的文件从页面代码里自动找：*.html、assets/，以及代码里引用到的 data/ 文件和目录。
 抓数缓存、历史 CSV、脚本、说明文件都不发布。日志公开，只打印数量和成功 / 失败，不打印网址。
@@ -44,6 +48,8 @@ def data_refs():
 
 def build(out, stage):
     out.mkdir(parents=True, exist_ok=True)
+    if CONF["auth"] == "password":
+        shutil.copy(ROOT / "cloudflare/_worker.js", out / "_worker.js")
     (out / "_headers").write_text(HEADERS, encoding="utf-8")
     if stage == "placeholder":
         shutil.copy(ROOT / "cloudflare/placeholder.html", out / "index.html")
@@ -76,11 +82,12 @@ def creds():
     return os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip(), os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
 
 
-def project():
-    """项目信息；不存在返回 None。"""
+def project(patch=None):
+    """项目信息；不存在返回 None。给了 patch 就先改设置。"""
     acc, tok = creds()
     req = urllib.request.Request(f"{API}/accounts/{acc}/pages/projects/{CONF['project']}",
-                                 headers={"Authorization": f"Bearer {tok}"})
+                                 data=json.dumps(patch).encode() if patch else None, method="PATCH" if patch else "GET",
+                                 headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)["result"]
@@ -88,6 +95,17 @@ def project():
         if e.code == 404:
             return None
         sys.exit(f"Cloudflare 拒绝了请求（HTTP {e.code}）：请检查两个密钥和 token 权限（Account / Cloudflare Pages / Edit）")
+
+
+def set_password():
+    """写入网站密码，并设成免费额度（每天 10 万次请求）用完时拒绝访问，而不是绕过密码直接放行文件。"""
+    pw = os.environ.get("SITE_PASSWORD", "")
+    if len(pw) < 12:
+        sys.exit("GitHub Secrets 里的 SITE_PASSWORD 没设或少于 12 位，不部署")
+    env = {"fail_open": False, "env_vars": {"SITE_PASSWORD": {"type": "secret_text", "value": pw}}}
+    proj = project({"deployment_configs": {"production": env, "preview": env}})
+    if not proj or proj["deployment_configs"]["production"].get("fail_open") is not False:
+        sys.exit("没能把额度用完时的行为设成拒绝访问，不部署")
 
 
 def wrangler(*args):
@@ -110,11 +128,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def protected(url):
-    """未登录访问是否被 Cloudflare Access 拦下（跳转到 xxx.cloudflareaccess.com 登录页）。其他任何结果都算没拦住。"""
+    """未登录访问是否被拦下：password = 401 且带我们的标记；access = 跳转到 xxx.cloudflareaccess.com。其他任何结果都算没拦住。"""
     try:
         urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
         return False
     except urllib.error.HTTPError as e:
+        if CONF["auth"] == "password":
+            return e.code == 401 and e.headers.get("X-ZZ-Gate") == "1"
         host = urllib.parse.urlparse(e.headers.get("Location") or "").hostname or ""
         return e.code in (302, 303, 307) and host.endswith(".cloudflareaccess.com")
     except OSError:
@@ -144,6 +164,8 @@ def deploy():
     stage = CONF["stage"]
     if stage not in ("placeholder", "full"):
         sys.exit(f"cloudflare/config.json 的 stage 不认识：{stage}")
+    if CONF["auth"] not in ("password", "access"):
+        sys.exit(f"cloudflare/config.json 的 auth 不认识：{CONF['auth']}")
     proj = project()
     if stage == "full":
         bad = access_report(proj) if proj else ["项目还没建，请先部署占位页"]
@@ -153,6 +175,8 @@ def deploy():
     elif proj is None:
         wrangler("project", "create", CONF["project"], "--production-branch", "main")
         print("已新建 Pages 项目")
+    if CONF["auth"] == "password":
+        set_password()
     with tempfile.TemporaryDirectory() as t:
         out = Path(t) / "site"
         build(out, stage)
