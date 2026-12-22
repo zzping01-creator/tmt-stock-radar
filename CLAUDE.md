@@ -192,7 +192,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 8. 迁移到私有仓库 + Cloudflare（2026-12-22 用户决定，进行中）
 
-目标：GitHub 仓库改私有（继续存代码数据、跑 Actions）；网站放 Cloudflare Pages；登录有两种，`config.json` 的 `auth`：`password`（默认，`cloudflare/_worker.js` 在服务器端要密码，不用绑卡，多一个 Secret `SITE_PASSWORD`）或 `access`（Cloudflare Access 邮箱登录，开通要填付款信息）。**用户还没最后选定**（2026-12-22 助手建议 password）。password 模式每个请求都算一次 Functions 调用（免费每天 10 万次），部署时强制设成额度用完就拒绝访问。
+目标：GitHub 仓库改私有（继续存代码数据、跑 Actions）；网站放 Cloudflare Pages；登录有两种，`config.json` 的 `auth`：`password`（备用，`cloudflare/_worker.js` 在服务器端要密码，不用绑卡，多一个 Secret `SITE_PASSWORD`）或 `access`（**在用**：Cloudflare Access 邮箱登录；用户 2026-12-22 已绑卡开通 Zero Trust 免费版）。password 模式每个请求都算一次 Functions 调用（免费每天 10 万次），部署时强制设成额度用完就拒绝访问。
 
 - **文件**：`scripts/cf_deploy.py`（说明在文件头）、`cloudflare/config.json`（项目名和阶段）、`cloudflare/placeholder.html`、手动 workflow `cloudflare.yml`；自动部署在 daily.yml 最后几步。Secrets：`CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN`。没设密钥时全部跳过。
 - **阶段** `stage`：`placeholder` 只由手动 workflow 部署占位页；`full` 才由 daily.yml 每次部署完整网站。full 上传前后都检查未登录访问正式网址、数据文件、单次部署网址是否被拦下，没拦住就不上传 / 换回占位页。**不要绕过这个检查。**
