@@ -14,6 +14,7 @@
 # benchmark      : 相对强弱的基准：3033.HK（恒生科技 ETF）、2800.HK（盈富基金）、KWEB（中概互联网 ETF）
 # pe_5y_avg      : 5 年平均 PE（来自 Coverage Tracker 的 Historical Valuation），没有就写 null
 # pe_ccy         : 个股拆解 PE band 用，iFinD 一致预期 EPS 的货币与 Yahoo financialCurrency 不一致时才写（如 CNY）
+# pe_band_skip   : PE band 人工核对后口径不可用时写原因，页面不出图、显示原因（如新东方）
 # eps_basis      : 一致预期 EPS 口径，adjusted（经调整，默认）或 gaap（报表口径）；只用于页面标注
 stocks:
   # ---- 互联网 ----
@@ -42,7 +43,7 @@ stocks:
   - {code: "2400.HK", name: "心动公司", sub: "游戏", sector: "互联网", hk_code: "02400", benchmark: "3033.HK", pe_5y_avg: 14.0}
   - {code: "VIPS", name: "唯品会", sub: "电商", sector: "互联网", hk_code: "", benchmark: "KWEB", pe_5y_avg: 6.9}
   - {code: "TAL", name: "好未来", sub: "教育", sector: "互联网", hk_code: "", benchmark: "KWEB", pe_5y_avg: 56.7}
-  - {code: "9901.HK", consensus_code: "EDU", name: "新东方", sub: "教育", sector: "互联网", hk_code: "09901", benchmark: "3033.HK", pe_5y_avg: 20.5}
+  - {code: "9901.HK", consensus_code: "EDU", name: "新东方", sub: "教育", sector: "互联网", hk_code: "09901", benchmark: "3033.HK", pe_5y_avg: 20.5, pe_band_skip: "iFinD 每股 EPS 与 BBG、Yahoo 都对不上（约高 1.6 倍），且 2026-01、2026-07 两次整体跳变，口径前后不一致"}
   - {code: "9991.HK", consensus_code: "BZUN", name: "宝尊电商", sub: "电商", sector: "互联网", hk_code: "09991", benchmark: "3033.HK", pe_5y_avg: 15.8}
   - {code: "9898.HK", consensus_code: "WB", name: "微博", sub: "社区与社交媒体", sector: "互联网", hk_code: "09898", benchmark: "3033.HK", pe_5y_avg: 6.2}
   - {code: "2390.HK", consensus_code: "ZH", name: "知乎", sub: "社区与社交媒体", sector: "互联网", hk_code: "02390", benchmark: "3033.HK", pe_5y_avg: 45.7}

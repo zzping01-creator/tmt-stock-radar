@@ -671,7 +671,7 @@
       c7.appendChild(el("div",{"data-chart":"pxb","data-i":i}));
       c6.appendChild(el("div",{cls:"pebs",style:"margin-top:4px;color:#888"},TTM?"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；非 12 月年结的用当前财年之后那一年）。美股 iFinD 没有，Yahoo 也没有历史一致预期：已披露完的财年用实际 EPS（经调整，四季相加），"+((B.fy_est||[]).join("、")||"未披露的财年")+" 用 Yahoo 当前一致预期。往年是事后实际值，不是当时的预期。":"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；阿里等非 12 月年结的用当前财年之后那一年，如 2026 年 12 月用 FY2028），财年按结束年份记。EPS = 同花顺 iFinD 当时（各月末）的一致预期；iFinD 多为报表口径，PE 一般比上方 Yahoo 经调整口径高一成左右。"));
     } else {
-      var why=PEB?"EPS 为负或历史不足一年，PE 没有意义":"数据加载中";
+      var why=!PEB?"数据加载中":((PEB.skipped||{})[s.code]?"暂不显示："+PEB.skipped[s.code]:"EPS 为负或历史不足一年，PE 没有意义");
       c6.appendChild(el("div",{cls:"empty"},why)); c7.appendChild(el("div",{cls:"empty"},why));
     }
     ch3.appendChild(c6); ch3.appendChild(c7); c.appendChild(ch3);

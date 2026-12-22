@@ -26,6 +26,7 @@ CACHE = ROOT / "data" / "mkt" / "pe_band_eps.csv"
 META = ROOT / "data" / "mkt" / "pe_band_meta.json"
 OUT = ROOT / "data" / "pe_band.json"
 YEARS = 5
+STALE_DAYS = 62     # 快照超过这个天数不再沿用
 MAX_CALLS = 400          # 单次运行 iFinD 调用上限（首次回补约 150–200 次）
 CHUNK = 40
 IND = C.IND["eps"] + "_hks"
@@ -301,11 +302,14 @@ def main():
         except Exception:  # noqa: BLE001
             fx[k] = None
 
-    res, ok = {}, 0
+    res, ok, skipped = {}, 0, {}
     for s in stocks:
         c = s["code"]
         m = meta[c]
         ntm = ntm_series(cache, c, m["fy_end"])
+        if s.get("pe_band_skip"):  # 人工核对后口径不可用，写原因（config.yaml stocks）
+            skipped[c] = str(s["pe_band_skip"])
+            continue
         if c not in px or not ntm:
             continue
         p = px[c].dropna()
@@ -315,8 +319,17 @@ def main():
         e.index = pd.to_datetime(e.index)
         e = e.sort_index()
         # 每周用不晚于当周的最近一次快照；最后一个点用今天的快照
-        e_w = e.reindex(p.index.union(e.index)).ffill().reindex(p.index)
-        e_w.iloc[-1] = e.iloc[-1]  # 最后一周用最新（今天）的快照
+        # 只用 62 天内的快照（最多跳过一个月末）：iFinD 某段时间没有数时留空，不拿更早、可能是另一财年的数顶上
+        idx = p.index.union(e.index)
+        e_w = e.reindex(idx).ffill().reindex(p.index)
+        age = pd.Series(e.index, index=e.index).reindex(idx).ffill().reindex(p.index)
+        e_w[(p.index - age).dt.days > STALE_DAYS] = float("nan")
+        if (pd.Timestamp(today) - e.index[-1]).days <= STALE_DAYS:
+            e_w.iloc[-1] = e.iloc[-1]  # 最后一周用最新（今天）的快照
+        else:
+            e_w.iloc[-1] = float("nan")
+            skipped[c] = f"iFinD 一致预期最近一次是 {e.index[-1]:%Y-%m}，之后没有更新"
+            continue
         k = (s.get("pe_ccy") or m.get("fin_ccy") or m["px_ccy"], m["px_ccy"])
         if k[0] != k[1]:
             f = fx.get(k)
@@ -352,7 +365,8 @@ def main():
         res.update(us_band(us_stocks, start))
     except Exception as e:  # noqa: BLE001
         print(f"  美股 PE band 失败：{type(e).__name__}")
-    OUT.write_text(json.dumps({"as_of": today.isoformat(), "years": YEARS, "stocks": res}, ensure_ascii=False))
+    OUT.write_text(json.dumps({"as_of": today.isoformat(), "years": YEARS, "stocks": res, "skipped": skipped}, ensure_ascii=False))
+    print(f"  不显示 {len(skipped)} 只（原因写在 pe_band.json skipped）")
     print(f"PE band 完成：{ok}/{len(codes)} 只")
 
 
