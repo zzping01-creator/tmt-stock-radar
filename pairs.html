@@ -70,7 +70,7 @@
     </section>
   </div>
   <section class="sec">
-    <div class="sec-h"><h2>两只对比</h2><span class="sub">当前截面；修正、增速来自 Yahoo 一致预期（iFinD 列只有一手港股）</span></div>
+    <div class="sec-h"><h2>两只对比</h2><span class="sub">当前截面；有 Bloomberg 的先列 BBG（1 / 3 个月修正、增速），其次 Yahoo、iFinD（iFinD 只有一手港股）</span></div>
     <div id="cmp"></div>
   </section>
   <section class="sec">
@@ -83,6 +83,8 @@
   </section>
 </main>
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/bbg.js"></script>
 <script>
 (function(){
   "use strict";
@@ -181,7 +183,9 @@
     kpi(K,"A 相对 B", Z.sgn(c.rel3m,1,"%"), "3 个月；1 个月 "+Z.sgn(c.rel1m,1,"%"), isNum(c.rel3m)?(c.rel3m>0?C.RED:C.GREEN):null);
     kpi(K,"PE A / B", (isNum(sa.pe_band)?Z.f(sa.pe_band,1):"—")+" / "+(isNum(sb.pe_band)?Z.f(sb.pe_band,1):"—"), "下一年 PE，倍");
     kpi(K,"PE 溢价", c.ps?Z.sgn(c.ps.cur,0,"%"):"—", c.ps?"分位 "+c.ps.pct+" · 5 年均值 "+Z.sgn(c.ps.mean,0,"%"):"有一方亏损或无 PE");
-    kpi(K,"EPS 修正差", c.rds?Z.sgn(c.rds.cur,1):(isNum(c.y30)?Z.sgn(c.y30,1):"—"), c.rds?"3 个月 iFinD · 分位 "+c.rds.pct+(isNum(c.y30)?" · Yahoo 30天 "+Z.sgn(c.y30,1):""):"Yahoo 30 天，百分点");
+    var bA=sa.bbg, bB=sb.bbg, bd=bA&&bB&&isNum(bA.e1m)&&isNum(bB.e1m)?bA.e1m-bB.e1m:null;
+    if(isNum(bd)) kpi(K,"EPS 修正差（BBG）", Z.sgn(bd,1), "1 个月，百分点；3 个月 "+(isNum(bA.e3m)&&isNum(bB.e3m)?Z.sgn(bA.e3m-bB.e3m,1):"—")+(c.rds?" · iFinD 3 个月分位 "+c.rds.pct:""));
+    else kpi(K,"EPS 修正差", c.rds?Z.sgn(c.rds.cur,1):(isNum(c.y30)?Z.sgn(c.y30,1):"—"), c.rds?"3 个月 iFinD · 分位 "+c.rds.pct+(isNum(c.y30)?" · Yahoo 30天 "+Z.sgn(c.y30,1):""):"Yahoo 30 天，百分点");
     kpi(K,"相关 / beta", c.cb?Z.f(c.cb.corr,2)+" / "+Z.f(c.cb.beta,2):"—", "近 120 个共同交易日");
     kpi(K,"回归半衰期", c.hl===null?"—":(c.hl===Infinity?"不回归":Z.f(c.hl,0)+" 周"), "近 3 年周线 AR(1)");
 
@@ -190,7 +194,7 @@
     var bits=[];
     if(c.rs){ if(c.rs.pct<=15) bits.push("价比处于近 5 年<b>低位</b>（"+c.rs.pct+" 分位），A 相对 B 已跌得较多"); else if(c.rs.pct>=85) bits.push("价比处于近 5 年<b>高位</b>（"+c.rs.pct+" 分位），A 相对 B 已涨得较多"); else bits.push("价比在历史中间区域（"+c.rs.pct+" 分位）"); }
     if(c.ps){ if(c.ps.pct<=15) bits.push("A 的估值溢价处于<b>历史低位</b>（"+Z.sgn(c.ps.cur,0,"%")+"，5 年均值 "+Z.sgn(c.ps.mean,0,"%")+"）"); else if(c.ps.pct>=85) bits.push("A 的估值溢价处于<b>历史高位</b>（"+Z.sgn(c.ps.cur,0,"%")+"，5 年均值 "+Z.sgn(c.ps.mean,0,"%")+"）"); else bits.push("估值溢价 "+Z.sgn(c.ps.cur,0,"%")+"，接近历史中枢（"+c.ps.pct+" 分位）"); }
-    var rv=c.rds?c.rds.cur:c.y30;
+    var rv=isNum(bd)?bd:(c.rds?c.rds.cur:c.y30);
     if(isNum(rv)){ bits.push(Math.abs(rv)<0.5?"两边预期修正接近":(rv>0?"近期 A 的盈利预期修正<b>好于</b> B（"+Z.sgn(rv,1)+" 个百分点）":"近期 A 的盈利预期修正<b>差于</b> B（"+Z.sgn(rv,1)+" 个百分点）")); }
     V.innerHTML=bits.join("；")+(bits.length?"。":"");
 
@@ -222,6 +226,11 @@
     var pct1=function(v){ return Z.sgn(v,1,"%"); }, plain1=function(v){ return isNum(v)?Z.f(v,1):"—"; };
     var rows=[
       row("下一年 PE（倍）","pe_band",plain1,true),
+      row("BBG EPS 1 个月修正","bbg_e1m",pct1,true),
+      row("BBG EPS 3 个月修正","bbg_e3m",pct1,true),
+      row("BBG 下一财年 EPS 增速","bbg_eg",pct1,true),
+      row("BBG 下一财年收入增速","bbg_rg",pct1,true),
+      row("BBG 覆盖券商","bbg_n",function(v){return isNum(v)?Z.f(v,0):"—";},false),
       row("Yahoo PE FY1（倍）","pe_fy1",plain1,true),
       row("EPS 30 天修正","eps_rev_30d",pct1,true),
       row("EPS 90 天修正","eps_rev_90d",pct1,true),
@@ -253,8 +262,22 @@
     if(scroll) document.getElementById("ptitle").scrollIntoView({behavior:"smooth",block:"start"});
   }
 
+  /* 财务预测 BBG 优先（用户 2026-12-22）：浏览器解密后给每只补 bbg_* 字段，再重画对比 */
+  function addBBG(){
+    if(!window.ZZBBG||!S) return;
+    ZZBBG.load().then(function(X){
+      Object.keys(S).forEach(function(c){
+        var it=X.items[c]; if(!it) return; var r=ZZBBG.row(c,it), y=it.y||{}, k=ZZBBG.epsKey(it), f1=String(it.fy0+1), f0=String(it.fy0);
+        function g(p,key){ var b=y[p]; return b&&isNum(b[key])?b[key]:null; }
+        var e1=g(f1,k), e0=g(f0,k), s1=g(f1,"sales"), s0=g(f0,"sales");
+        S[c].bbg={e1m:r.e1m, e3m:r.e3m}; S[c].bbg_e1m=r.e1m; S[c].bbg_e3m=r.e3m; S[c].bbg_n=r.n;
+        S[c].bbg_eg=isNum(e1)&&isNum(e0)&&e0>0&&e1>0?(e1/e0-1)*100:null; S[c].bbg_rg=isNum(s1)&&isNum(s0)&&s0>0?(s1/s0-1)*100:null;
+      });
+      if(A&&B) drawDetail();
+    }).catch(function(){});
+  }
   Z.load("data/pairs.json").then(function(d){
-    D=d; S=d.stocks;
+    D=d; S=d.stocks; addBBG();
     document.getElementById("dt").textContent="更新 "+d.generated_at;
     Z.setMeta({as_of:d.as_of});
     var codes=Object.keys(S).sort(function(x,y){ return (S[x].sector+S[x].sub).localeCompare(S[y].sector+S[y].sub,"zh")||S[x].name.localeCompare(S[y].name,"zh"); });
