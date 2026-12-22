@@ -1,0 +1,50 @@
+name: 全球股市 Alpha派 简报（手动）
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: 代码，逗号分隔；空 = 按市值前 N 只
+        default: ""
+      n:
+        description: 前 N 只
+        default: "30"
+      cap:
+        description: 本次研值上限
+        default: "300"
+concurrency:
+  group: us-briefs
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml
+      - name: 生成简报
+        env:
+          ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+          CODES: ${{ github.event.inputs.codes }}
+          N: ${{ github.event.inputs.n }}
+          CAP: ${{ github.event.inputs.cap }}
+        run: python scripts/ap_us_briefs.py
+      - name: 提交
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          cp data/us/intel_briefs.json /tmp/ib.json 2>/dev/null || exit 0
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/ib.json data/us/intel_briefs.json
+            git add data/us/intel_briefs.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "data: 全球股市 Alpha派 简报" && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
