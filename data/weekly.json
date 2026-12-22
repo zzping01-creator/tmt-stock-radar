@@ -1,5 +1,5 @@
 {
-"generated_at": "2026-12-22 19:50",
+"generated_at": "2026-12-22 20:17",
 "stocks": {
 "0700.HK": {
 "as_of": "2026-12-22",
@@ -459,7 +459,7 @@
 "combo": "日线回调",
 "conflict": true,
 "support": {
-"p": 8.0663,
+"p": 8.0662,
 "n": 4,
 "last": "2026-09-25"
 },
@@ -884,7 +884,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 7.5897
+"ma20": 7.5898
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1242,7 +1242,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 3.0718
+"ma20": 3.0717
 },
 "combo": "日线不明",
 "conflict": false,
@@ -1461,7 +1461,7 @@
 "state": -1,
 "weeks": 25,
 "ma30": 26.86,
-"dist30": -50.1862,
+"dist30": -50.1861,
 "ma30_chg4": -11.8998,
 "week_close": 13.38,
 "prev": 0,
