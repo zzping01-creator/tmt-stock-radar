@@ -1,8 +1,7 @@
-name: CN fear backtest (branch only)
+name: Macro test (branch only)
 on:
   push:
     branches: ["claude/**"]
-    paths: ["scripts/probe/**", ".github/workflows/cn-probe.yml"]
 permissions:
   contents: write
 jobs:
@@ -14,10 +13,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip}
       - run: pip install -r requirements.txt
-      - run: python scripts/probe/cn_fear_backtest.py
-        env: {PYTHONUNBUFFERED: "1"}
-      - name: Save result to branch
+      - run: python scripts/macro.py
+        env:
+          PYTHONUNBUFFERED: "1"
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      - name: Commit test output to branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/probe/cn_fear_backtest.json && git commit -qm "backtest output [skip ci]" && git push || true
+          git add -f data/macro.json && git commit -qm "test output [skip ci]" && git push || true

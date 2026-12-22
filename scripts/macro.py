@@ -798,6 +798,67 @@ def build_macro(cfg):
                          "chg20": rd(cur - sc.iloc[-21], 0) if len(sc) > 20 else None,
                          "n": len(lst), "level": level_text(cur), "hist": pack(sc.rolling(5, min_periods=1).mean(), digits=0)}
 
+    # ---------- 中国下跌压力（2026-12-22 回测后定稿；和恐慌温度并列展示，不替代）
+    # 构成与权重事先定好，回测见 CLAUDE.md；不要为了贴合某次行情改权重
+    def down_vol(px, n=20):
+        r = np.log(px.dropna()).diff()
+        return np.sqrt((r.clip(upper=0) ** 2).rolling(n).mean() * 252) * 100
+
+    def drawdown(px, n=252):
+        px = px.dropna()
+        return -(px / px.rolling(n, min_periods=60).max() - 1) * 100  # 正数，回撤越深越大
+
+    mg = g(C, "两融余额")
+    pres_comps = [
+        ("qvix", "50ETF 波动率 QVIX", g(C, "QVIX"), "", 1, 1),
+        ("vxfxi", "VXFXI 中国 ETF 波动率", g(Y, "^VXFXI"), "", 1, 1),
+        ("hst_dv", "恒生科技 20 日下行波动", down_vol(hstech) if hstech is not None else None, "%", 1, 1),
+        ("csi_dv", "沪深300 20 日下行波动", down_vol(csi) if csi is not None else None, "%", 1, 1),
+        ("hst_dd", "恒生科技距 52 周高点回撤", drawdown(hstech) if hstech is not None else None, "%", 1, 1),
+        ("csi_dd", "沪深300 距 52 周高点回撤", drawdown(csi) if csi is not None else None, "%", 1, 1),
+        ("margin", "A 股两融余额 20 日变化（取负）", -(mg.pct_change(20) * 100) if mg is not None else None, "%", 2, 1),
+        ("cnh20", "离岸人民币 20 日涨幅", cnh.pct_change(20) * 100 if cnh is not None else None, "%", 2, None),  # 固定占 10%
+    ]
+    P, W, pres_items = [], [], []
+    for key, name, ser, unit, dg, w in pres_comps:
+        if ser is None or len(ser.dropna()) < 60:
+            continue
+        ser = ser.dropna()
+        ser = ser[~ser.index.duplicated(keep="last")]
+        stale = (pd.Timestamp.today().normalize() - ser.index[-1]).days > 10
+        rp = rolling_pct(ser)
+        if not stale:
+            P.append(rp.rename(key))
+            W.append(w)
+        pres_items.append({"key": key, "name": name, "unit": unit, "v": rd(ser.iloc[-1], dg), "date": ser.index[-1].strftime("%Y-%m-%d"),
+                           "p3y": rd(rp.iloc[-1], 0) if len(rp.dropna()) else None, "stale": stale,
+                           "years": rd((ser.index[-1] - ser.index[0]).days / 365, 1)})
+    pressure = {}
+    if len(P) >= 3:
+        n_core = sum(1 for w in W if w is not None)
+        Wv = [w if w is not None else n_core / 9 for w in W]  # 人民币 w/(n+w)=10%
+        X = pd.concat(P, axis=1).sort_index().ffill(limit=5)
+        wv = pd.Series(Wv, index=X.columns)
+        ps = ((X * wv).sum(axis=1, skipna=True) / X.notna().mul(wv).sum(axis=1)).where(X.notna().sum(axis=1) >= max(2, len(P) // 2)).dropna()
+        ps = ps[ps.index >= ps.index.max() - pd.Timedelta(days=730)]
+        if len(ps):
+            cur = float(ps.iloc[-1])
+            pressure["中国"] = {"v": round(cur), "chg5": rd(cur - ps.iloc[-6], 0) if len(ps) > 5 else None,
+                              "chg20": rd(cur - ps.iloc[-21], 0) if len(ps) > 20 else None, "n": len(P),
+                              "level": "明显下跌" if cur >= 70 else ("有压力" if cur >= 45 else "压力小"),
+                              "hist": pack(ps.rolling(5, min_periods=1).mean(), digits=0), "items": pres_items}
+    # 港股卖空占比：历史不足一年，只展示不计入（攒满 252 个交易日后再考虑计入）
+    try:
+        sdf = pd.read_csv(DATA / "mkt" / "hk_short_ind.csv")
+        sr = sdf.groupby("date").apply(lambda x: x["ss_hkd"].sum() / x["tv_hkd"].sum() * 100 if x["tv_hkd"].sum() else np.nan).dropna()
+        sr.index = pd.to_datetime(sr.index)
+        sr = sr.sort_index()
+        if len(sr) and "中国" in pressure:
+            pressure["中国"]["short"] = {"v": rd(sr.iloc[-1], 1), "date": sr.index[-1].strftime("%Y-%m-%d"), "days": len(sr),
+                                       "avg": rd(sr.mean(), 1), "hist": pack(sr, digits=1)}
+    except Exception as e:  # noqa: BLE001
+        warn(f"港股卖空占比失败：{type(e).__name__}")
+
     # ---------- 风险闸门（规则透明，可以手动核对）
     gates = []
 
@@ -1051,6 +1112,7 @@ def build_macro(cfg):
     out = {
         "generated_at": now_str(),
         "temps": temps,
+        "pressure": pressure,
         "fear": fear_items,
         "gates": gates,
         "us": {"table": us_table, "charts": us_charts},
