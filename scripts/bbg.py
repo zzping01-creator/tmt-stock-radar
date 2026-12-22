@@ -255,6 +255,10 @@ def main(folder, force=False):
             f = fye or 12
             fy0 = next(Y for Y in range(today.year - 1, today.year + 3) if month_end(Y, f) + timedelta(days=75) > today)
             how["rule"] += 1
+        # 覆盖家数：部分 ADR（TSM、ASML、SAP、NICE）BEST_EPS_NUMEST 返回空，用收入家数代替
+        for blk in list(it["y"].values()) + list(it["q"].values()):
+            if blk.get("n") is None and blk.get("n_s") is not None:
+                blk["n"] = blk["n_s"]
         # 下季：催化剂页的季度（财年结束月已知时换算）> 第一个还在变的季度 > 季末 + 45 天
         qn = None
         lab = cat.get(code)
