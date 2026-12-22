@@ -4,8 +4,6 @@ name: Cloudflare 部署（手动）
 # 平时的自动部署在 daily.yml 最后几步；说明见 scripts/cf_deploy.py
 on:
   workflow_dispatch:
-  push:   # 迁移期间临时：合进 main 之前先从分支部署占位页，合并后删掉
-    branches: [claude/project-thread-b5yinu]
 
 permissions:
   contents: read
@@ -21,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
