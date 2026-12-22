@@ -39,6 +39,15 @@
     </section>
   </div>
 
+  <section class="sec" id="pres-sec" style="display:none">
+    <div class="sec-h"><h2>中国下跌压力</h2><span class="sub">和恐慌温度并列看，不替代它；0–100，图为 5 日平均</span></div>
+    <div class="note" style="margin-bottom:10px">恐慌温度偏<b>逆向参考</b>：历史上读数 70 以上之后 60 天，港股和 A 股反弹更多。下跌压力看的是<b>当下是不是在跌、跌得多急</b>：它包含距 52 周高点的回撤和下行波动，和近期跌幅本身有重叠，读数高只说明正在跌，不代表跌完了。</div>
+    <div class="grid2">
+      <div><div id="plg"></div><div class="chart" id="pchart"></div></div>
+      <div><div id="ptbl"></div><div class="note" id="pshort" style="margin-top:8px"></div></div>
+    </div>
+  </section>
+
   <section class="sec">
     <div class="sec-h"><h2>恐慌指标明细</h2><span class="sub">分位越高越恐慌（人民币为汇价越高越弱）；点表头排序</span></div>
     <div id="ftbl"></div>
@@ -53,6 +62,7 @@
     <div class="sec-h"><h2>怎么读</h2></div>
     <div class="note">
       <b>恐慌温度</b>：把每个指标换算成过去三年的分位（0 = 三年最平静，100 = 三年最恐慌），再取平均。美国用 VIX、VIX 期限结构、VXN、MOVE、高收益债利差、金融压力指数；中国用 50ETF 期权波动率 QVIX、VXFXI、恒生科技和沪深 300 的 20 日波动、离岸人民币。极端恐慌（85 以上）往往是逆向加仓的窗口，但要等信用利差和期限结构先回落。<br>
+      <b>中国下跌压力</b>：QVIX、VXFXI、恒生科技与沪深 300 的 20 日下行波动和距 52 周高点回撤、A 股两融余额 20 日变化各一份，离岸人民币 20 日涨幅占 10%。2021 年 7 月以来回测：大涨时误报成高读数的比例约 2%（恐慌温度约 22%），大跌时更容易报高；但作为逆向信号不如恐慌温度。<br>
       <b>风险闸门</b>：只看速度和水平两件事，规则写在每一行。信用利差、美元和利率的快速变化，通常比股价更早反映压力。<br>
       数据来源：FRED（圣路易斯联储）、Yahoo Finance、东方财富 / 期权论坛（akshare）。个别指标取不到时自动略过，温度用剩下的指标计算。
     </div>
@@ -80,7 +90,10 @@
       d.appendChild(el("div",{cls:"k"},r+"恐慌温度"));
       var v=el("div",{cls:"v num"}); v.textContent=t?t.v:"—"; if(t) v.style.color=pcol(t.v); if(t){ v.appendChild(el("small",null," "+t.level)); } d.appendChild(v);
       d.appendChild(el("div",{cls:"s"},t?("较 5 日前 "+Z.sgn(t.chg5,0)+" · 较 20 日前 "+Z.sgn(t.chg20,0)+" · "+t.n+" 个指标"):"暂无"));
-      k.appendChild(d); });
+      k.appendChild(d);
+      var pr=(M.pressure||{})[r]; if(pr){ var e=el("div",{cls:"kpi"}); e.appendChild(el("div",{cls:"k"},r+"下跌压力"));
+        var pv=el("div",{cls:"v num"}); pv.textContent=pr.v; pv.style.color=pcol(pr.v); pv.appendChild(el("small",null," "+pr.level)); e.appendChild(pv);
+        e.appendChild(el("div",{cls:"s"},"较 5 日前 "+Z.sgn(pr.chg5,0)+" · 较 20 日前 "+Z.sgn(pr.chg20,0)+" · 看当下是否在跌")); k.appendChild(e); } });
     var G=M.gates||[]; ["red","yellow","green"].forEach(function(s){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},"风险闸门 · "+ST[s]));
       var n=G.filter(function(g){return g.state===s;}); var v=el("div",{cls:"v num"},String(n.length)); v.style.color=s==="red"?RED:(s==="green"?GREEN:"#9a7209"); d.appendChild(v);
       d.appendChild(el("div",{cls:"s"},n.map(function(g){return g.name;}).join("、")||"—")); k.appendChild(d); });
@@ -90,6 +103,23 @@
     if(T["美国"]) items.push(["美国",T["美国"].hist,RED]); if(T["中国"]) items.push(["中国",T["中国"].hist,"#3e5c76"]);
     document.getElementById("tlg").appendChild(Z.legend(items.map(function(it){return [it[0],it[2]];})));
     Z.lines(document.getElementById("tchart"), items, {h:220, unit:"score", min:0, max:100, refs:[30,70]});
+
+    // 中国下跌压力
+    var PR=(M.pressure||{})["中国"];
+    if(PR){ document.getElementById("pres-sec").style.display="";
+      var pit=[["下跌压力",PR.hist,RED]]; if(T["中国"]) pit.push(["恐慌温度",T["中国"].hist,"#3e5c76",1]);
+      document.getElementById("plg").appendChild(Z.legend(pit.map(function(it){return [it[0],it[2],it[3]];})));
+      Z.lines(document.getElementById("pchart"), pit, {h:220, unit:"score", min:0, max:100, refs:[45,70]});
+      Z.table(document.getElementById("ptbl"), [
+        {key:"name",label:"构成",left:true,fmt:function(r){return r.name+(r.stale?"（停更，不计入）":"");}},
+        {key:"v",label:"最新",cls:"num",fmt:function(r){return fmtv(r.v,r.unit,dgOf(r.v));}},
+        {key:"p3y",label:"分位",fmt:function(r){return pcell(r.p3y);},sort:function(r){return r.p3y;}},
+        {key:"years",label:"历史",cls:"num",fmt:function(r){return Z.isNum(r.years)?Math.min(3,r.years)+" 年":"—";}}
+      ], PR.items||[], {limit:0});
+      var sh=PR.short, pn=document.getElementById("pshort");
+      pn.textContent="各项按过去三年分位（两融数据约两年，按已有历史算）；人民币 20 日涨幅固定占 10%，其余等权。"+
+        (sh?" 港股卖空占成交额 "+sh.v+"%（"+sh.date+"，近 "+sh.days+" 个交易日均值 "+sh.avg+"%）：历史不足一年，先只展示，攒满一年后再考虑计入。":"");
+    }
 
     // 闸门
     Z.table(document.getElementById("gates"), [
