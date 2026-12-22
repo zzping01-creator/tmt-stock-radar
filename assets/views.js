@@ -101,6 +101,7 @@
     if(k==="kpi"||k==="kpi1"){ var D=X[2], K=D&&(D.kpis||[]).filter(function(x){ return x.id===m[1]; })[0]; return (K?K.name:m[1])+" "+M[k].name; }
     return (M[k]||{}).name||key;
   }
+  function tpf(v){ return isN(v)? Z.f(v, Math.abs(v)>=100?0:(Math.abs(v)>=10?1:2)) : "—"; }
   function fmt(key,v){ var k=key.split(":")[0], u=(M[k]||{}).unit; if(!isN(v)) return "—";
     if(k==="price") return Z.f(v, v>=100?1:2);
     if(u==="%") return Z.sgn(v,1)+"%"; if(u==="x") return Z.f(v,1)+"x"; if(u==="σ") return Z.sgn(v,2)+"σ"; return Z.f(v,0); }
@@ -127,8 +128,8 @@
       if(isN(V.bull_tp)){ if(px>=V.bull_tp) au("hit","股价 "+fmt("price",px)+" 已到牛市目标价 "+V.bull_tp,"目标价"); else if(px>=V.bull_tp*0.95) au("near","股价离牛市目标价 "+V.bull_tp+" 不到 5%","目标价"); }
       if(isN(V.bear_tp)){ if(px<=V.bear_tp) au("hit","股价 "+fmt("price",px)+" 已跌到熊市目标价 "+V.bear_tp,"目标价"); else if(px<=V.bear_tp*1.05) au("near","股价离熊市目标价 "+V.bear_tp+" 不到 5%","目标价"); }
       if(isN(tp)){
-        if(st==="多"&&px>=tp) au("hit","股价已到基准目标价 "+Z.f(tp,0)+"：复核是否上调目标价或减仓","目标价");
-        else if(st==="空"&&px<=tp) au("hit","股价已到空头目标价 "+Z.f(tp,0)+"：复核是否回补","目标价");
+        if(st==="多"&&px>=tp) au("hit","股价已到基准目标价 "+tpf(tp)+"：复核是否上调目标价或减仓","目标价");
+        else if(st==="空"&&px<=tp) au("hit","股价已到空头目标价 "+tpf(tp)+"：复核是否回补","目标价");
       }
     }
     if(V.review){ var dr=days(t,String(V.review)); if(dr<=0) au("hit","到复核日期（"+V.review+"）","复核"); else if(dr<=14) au("near",dr+" 天后到复核日期（"+V.review+"）","复核"); }
@@ -174,7 +175,7 @@
     var w=el("div",{cls:"vw-rl"}), bar=el("div",{cls:"vw-rb"}); w.appendChild(bar);
     function pos(v){ return ((v-lo)/(hi-lo)*100).toFixed(2)+"%"; }
     if(isN(bear)&&isN(bull)){ var z=el("div",{cls:"vw-rz"}); z.style.left=pos(bear); z.style.width=((bull-bear)/(hi-lo)*100).toFixed(2)+"%"; bar.appendChild(z); }
-    function mk(v,lab,c){ if(!isN(v)) return; var m=el("div",{cls:"vw-rm "+c}); m.style.left=pos(v); m.appendChild(el("span",null,lab+" "+Z.f(v,v>=100?0:1))); bar.appendChild(m); }
+    function mk(v,lab,c){ if(!isN(v)) return; var m=el("div",{cls:"vw-rm "+c}); m.style.left=pos(v); m.appendChild(el("span",null,lab+" "+tpf(v))); bar.appendChild(m); }
     mk(bear,"熊","b"); mk(tp,"基准","t"); mk(bull,"牛","u"); mk(px,"现价","p");
     return w;
   }
@@ -195,9 +196,9 @@
     function kp(k,b,sm,c){ var d=el("div"); d.appendChild(el("i",null,k)); var bb=el("b",{cls:c||""}); if(typeof b==="string") bb.textContent=b; else bb.appendChild(b); d.appendChild(bb); if(sm) d.appendChild(el("small",null,sm)); K.appendChild(d); }
     var px=E.px, up=function(t){ return isN(t)&&isN(px)? (t/px-1)*100 : null; };
     kp("现价", fmt("price",px), E.ccy||"");
-    if(isN(E.tp)) kp("基准目标价", Z.f(E.tp,0), "空间 "+(isN(up(E.tp))?Z.sgn(up(E.tp),0)+"%":"—")+(E.tpSrc?" · "+E.tpSrc:""), up(E.tp)>=0?"up":"dn");
-    if(isN(V.bull_tp)) kp("牛市", Z.f(V.bull_tp,0), "空间 "+Z.sgn(up(V.bull_tp),0)+"%");
-    if(isN(V.bear_tp)) kp("熊市", Z.f(V.bear_tp,0), "空间 "+Z.sgn(up(V.bear_tp),0)+"%");
+    if(isN(E.tp)) kp("基准目标价", tpf(E.tp), "空间 "+(isN(up(E.tp))?Z.sgn(up(E.tp),0)+"%":"—")+(E.tpSrc?" · "+E.tpSrc:""), up(E.tp)>=0?"up":"dn");
+    if(isN(V.bull_tp)) kp("牛市", tpf(V.bull_tp), "空间 "+Z.sgn(up(V.bull_tp),0)+"%");
+    if(isN(V.bear_tp)) kp("熊市", tpf(V.bear_tp), "空间 "+Z.sgn(up(V.bear_tp),0)+"%");
     if(isN(V.bull_tp)&&isN(V.bear_tp)&&isN(px)&&V.bear_tp<px){ var rr=(V.bull_tp-px)/(px-V.bear_tp); kp("上下空间比", Z.f(rr,1), "牛市空间 ÷ 熊市跌幅"); }
     if(V.set_date) { var d=el("span"); d.appendChild(pctS(E.ret)); kp("建立以来", d, V.set_date+" @ "+fmt("price",V.set_price)+(isN(E.rel)?" · 相对 "+Z.sgn(E.rel,1)+"%":"")); }
     box.appendChild(K);
@@ -239,9 +240,9 @@
     function it(lab,v,sub){ var d=el("div"); d.appendChild(el("i",null,lab)); d.appendChild(el("b",null,v)); if(sub) d.appendChild(sub); row.appendChild(d); }
     function dist(t){ if(!isN(t)||!isN(px)) return null; var u=(t/px-1)*100; return Z.span(Z.sgn(u,0)+"%",Z.cls(u)); }
     it("现价",fmt("price",px));
-    if(isN(V.bear_tp)) it("熊市",Z.f(V.bear_tp,0),dist(V.bear_tp));
-    if(isN(E.tp)) it("基准"+(E.tpSrc?"（模型）":""),Z.f(E.tp,0),dist(E.tp));
-    if(isN(V.bull_tp)) it("牛市",Z.f(V.bull_tp,0),dist(V.bull_tp));
+    if(isN(V.bear_tp)) it("熊市",tpf(V.bear_tp),dist(V.bear_tp));
+    if(isN(E.tp)) it("基准"+(E.tpSrc?"（模型）":""),tpf(E.tp),dist(E.tp));
+    if(isN(V.bull_tp)) it("牛市",tpf(V.bull_tp),dist(V.bull_tp));
     if(V.set_date&&isN(E.ret)){ var s=el("span"); s.appendChild(pctS(E.ret)); if(isN(E.rel)){ s.appendChild(document.createTextNode(" · 相对 ")); s.appendChild(pctS(E.rel)); } it("建立以来（"+V.set_date.slice(5)+"）","",s); }
     box.appendChild(row);
     var rl=ruler(px,V.bear_tp,E.tp,V.bull_tp); if(rl) box.appendChild(rl);
@@ -295,5 +296,5 @@
     ".vw-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}@media(max-width:600px){.vw-t{min-width:520px}}ul.vw-au{list-style:none;padding:0;margin:8px 0 0}ul.vw-au li{font-size:12.5px;padding:2px 0}.vw-n{font-size:11.5px;color:#777;margin-top:6px;line-height:1.5;white-space:normal}.vw-d{font-size:11.5px;color:#777}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 
-  window.ZZVIEW={reset:reset, metricOK:function(w){ var m=RE.exec(w||""); if(!m) return false; var k=m[1].split(":")[0]; return !!M[k]&&(k.indexOf("kpi")===0? m[1].indexOf(":")>0 : m[1].indexOf(":")<0); }, ctx:ctx, all:all, alerts:alerts, renderCard:renderCard, renderCompact:renderCompact, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
+  window.ZZVIEW={tpf:tpf, reset:reset, metricOK:function(w){ var m=RE.exec(w||""); if(!m) return false; var k=m[1].split(":")[0]; return !!M[k]&&(k.indexOf("kpi")===0? m[1].indexOf(":")>0 : m[1].indexOf(":")<0); }, ctx:ctx, all:all, alerts:alerts, renderCard:renderCard, renderCompact:renderCompact, mount:mount, mountAlerts:mountAlerts, lvTag:lvTag, stTag:stTag, fmt:fmt, M:M};
 })();

@@ -101,7 +101,7 @@
         var c1=el("td",{cls:"l"}); c1.appendChild(V.stTag(Vw.stance)); if(Vw.rating) c1.appendChild(document.createTextNode(" "+Vw.rating)); tr.appendChild(c1);
         tr.appendChild(el("td",{cls:"l"},Vw.conviction||""));
         tr.appendChild(el("td",null,V.fmt("price",px)));
-        [E.tp,Vw.bull_tp,Vw.bear_tp].forEach(function(v){ var td=el("td"); if(isN(v)){ td.appendChild(document.createTextNode(Z.f(v,0))); var s=el("small"); s.appendChild(Z.span(Z.sgn(up(v),0)+"%",Z.cls(up(v)))); td.appendChild(s); } else td.textContent="—"; tr.appendChild(td); });
+        [E.tp,Vw.bull_tp,Vw.bear_tp].forEach(function(v){ var td=el("td"); if(isN(v)){ td.appendChild(document.createTextNode(V.tpf(v))); var s=el("small"); s.appendChild(Z.span(Z.sgn(up(v),0)+"%",Z.cls(up(v)))); td.appendChild(s); } else td.textContent="—"; tr.appendChild(td); });
         var r1=el("td"); r1.appendChild(Z.span(isN(E.ret)?Z.sgn(E.ret,1)+"%":"—",Z.cls(E.ret))); if(Vw.set_date) r1.appendChild(el("small",null,"自 "+Vw.set_date)); tr.appendChild(r1);
         var r2=el("td"); r2.appendChild(Z.span(isN(E.rel)?Z.sgn(E.rel,1)+"%":"—",Z.cls(E.rel))); tr.appendChild(r2);
         var c9=el("td",{cls:"l"}); var nq=E.rules.filter(function(r){ return r.key; }).length;
