@@ -1,0 +1,23 @@
+name: CN fear backtest (branch only)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/probe/**", ".github/workflows/cn-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: python scripts/probe/cn_fear_backtest.py
+        env: {PYTHONUNBUFFERED: "1"}
+      - name: Save result to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/probe/cn_fear_backtest.json && git commit -qm "backtest output [skip ci]" && git push || true
