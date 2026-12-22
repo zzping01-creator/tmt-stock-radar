@@ -187,10 +187,24 @@ def main(folder, force=False):
         for r in json.loads((ROOT / "data/catalysts.json").read_text()).get("rows", []):
             cat[r["code"]] = (r.get("next") or {}).get("period")
 
+    # 财年结束月的备用来源：PE band（Yahoo lastFiscalYearEnd）
+    fyes = {}
+    if (ROOT / "data/pe_band.json").exists():
+        for c, v in (json.loads((ROOT / "data/pe_band.json").read_text()).get("stocks") or {}).items():
+            if isinstance(v, dict) and v.get("fy_end"):
+                fyes[c] = v["fy_end"]
+    for f in (ROOT / "data/us/peband").glob("*.json"):
+        try:
+            v = json.loads(f.read_text())
+            if v.get("fy_end"):
+                fyes.setdefault(f.stem, v["fy_end"])
+        except Exception:
+            pass
     items, how = {}, {"frozen": 0, "yahoo": 0, "rule": 0}
     for code, it in last["cur"].items():
         u = uni.get(code, {})
-        fye = it.get("fye") or (meta.get(code) or {}).get("fy_end")
+        fye = it.get("fye") or (meta.get(code) or {}).get("fy_end") or fyes.get(code) \
+            or (12 if code.endswith((".SH", ".SZ")) else None)
         h1 = last.get("h1", {}).get(code)
 
         def frozen(blk, hblk, end=None):
@@ -203,25 +217,40 @@ def main(folder, force=False):
                 return False  # 覆盖少的公司一个月没人改也很常见，不能据此判断已公布
             return hblk.get("eps") == blk["eps"]
 
+        # 财年对齐：①财年结束月已知 → 第一个「期末未到或 EPS 1 个月内还在变」的财年；
+        # ②不知道财年结束月 → 先按 Yahoo 本财年 / 下一财年 EPS 对齐（两年都差 <25%），
+        # ③再不行用「EPS 1 个月没变 = 已公布」（覆盖 ≥5 家才判断；12-22 首份文件没有财年结束列，
+        #   只用③会把 SHOP、TTWO 等还没公布的财年误判为已公布）
         fy0 = None
-        if h1:
+
+        def by_frozen():
             for Y in sorted(it["y"]):
                 if not frozen(it["y"][Y], h1["y"].get(Y), month_end(int(Y), fye) if fye else None):
-                    fy0 = int(Y)
-                    how["frozen"] += 1
-                    break
+                    return int(Y)
+            return None
+
+        if h1 and fye:
+            fy0 = by_frozen()
+            if fy0 is not None:
+                how["frozen"] += 1
         y = yw.get(ycode.get(code, code)) or yu.get(code)
         if fy0 is None and y and y.get("eps_fy0") and y.get("eps_fy1"):
             best = None
             for c0 in (today.year - 1, today.year, today.year + 1):
                 b0, b1 = (it["y"].get(str(c0)) or {}).get("eps"), (it["y"].get(str(c0 + 1)) or {}).get("eps")
                 if b0 and b1 and b0 * y["eps_fy0"] > 0 and b1 * y["eps_fy1"] > 0:
-                    sc = abs(math.log(b0 / y["eps_fy0"])) + abs(math.log(b1 / y["eps_fy1"]))
+                    sc = max(abs(math.log(b0 / y["eps_fy0"])), abs(math.log(b1 / y["eps_fy1"])))
                     if best is None or sc < best[0]:
                         best = (sc, c0)
-            if best:
+            if best and best[0] < math.log(1.25):
                 fy0 = best[1]
                 how["yahoo"] += 1
+        if fy0 is None and h1:
+            fy0 = by_frozen()
+            if fy0 is not None and fy0 > today.year + 1:
+                fy0 = None  # 不知道财年结束月时，本财年不会晚于明年
+            if fy0 is not None:
+                how["frozen"] += 1
         if fy0 is None:
             f = fye or 12
             fy0 = next(Y for Y in range(today.year - 1, today.year + 3) if month_end(Y, f) + timedelta(days=75) > today)
