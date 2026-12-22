@@ -15,7 +15,7 @@
 
   <section class="sec">
     <div class="sec-h"><h1>今日市场</h1><span class="sub" id="asof"></span><a class="right" href="risk.html">恐慌与风险 →</a></div>
-    <ul class="sumlist" id="summary"><li>加载中…</li></ul>
+    <div class="brief" id="summary"><div class="note">加载中…</div></div>
     <div class="gates" id="gates"></div>
   </section>
 
@@ -156,8 +156,19 @@
 
   Z.load("data/home_market.json").then(function(d){
     document.getElementById("asof").textContent="汇总于 "+d.generated_at+" HKT · 各项数据日期见悬停或小字";
-    var S=document.getElementById("summary"); S.innerHTML="";
-    (d.summary||[]).forEach(function(t){ S.appendChild(el("li",null,t)); });
+    // 今日市场三组要点（2026-12-22 用户：市场 / 工作台变化 / 重要股票，bullet，不写 5 日数据）
+    var S=document.getElementById("summary"); S.innerHTML=""; var B=d.brief||{};
+    function grp(title, items, id, empty){ var g=el("div",{cls:"bg"}); g.appendChild(el("h4",null,title)); var u=el("ul",{cls:"sumlist"}); if(id) u.id=id;
+      (items||[]).forEach(function(t){ u.appendChild(el("li",null,t)); }); if(!(items||[]).length && empty) u.appendChild(el("li",{cls:"note"},empty)); g.appendChild(u); S.appendChild(g); return u; }
+    grp("市场", B.market||d.summary, null, "暂无数据");
+    var CU=grp("工作台变化", B.changes, "brief-chg", B.prev?"与上一交易日相比没有重要变化":"");
+    grp("重要股票 / 机会", B.stocks, null, "暂无");
+    // 观点提醒（加密，只能在浏览器里解开后统计）
+    if(window.ZZVIEW && ZZVIEW.all){ ZZVIEW.all().then(function(A){ var L=ZZVIEW.alerts(A.rows||[]).filter(function(a){ return a.level==="hit"||a.level==="near"; });
+      if(!L.length) return; var hit=L.filter(function(a){return a.level==="hit";}), near=L.filter(function(a){return a.level==="near";});
+      var li=el("li"); li.appendChild(document.createTextNode("观点提醒："+(hit.length?"触发 "+hit.length+" 条（"+hit.slice(0,3).map(function(a){return a.name;}).join("、")+"）":"")+(hit.length&&near.length?"；":"")+(near.length?"接近 "+near.length+" 条（"+near.slice(0,3).map(function(a){return a.name;}).join("、")+"）":"")+" "));
+      li.appendChild(el("a",{href:"views.html"},"看详情 →"));
+      var em=CU.querySelector("li.note"); if(em) CU.removeChild(em); CU.appendChild(li); }).catch(function(){}); }
 
     // 风险闸门
     var G=document.getElementById("gates"), GC={red:C.RED,yellow:"#c9a227",green:C.GREEN};

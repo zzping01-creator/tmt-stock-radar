@@ -6,7 +6,7 @@ hk_short / margin / etf / etf_cn / macro_events / calendar / earnings_calendar�
 """
 import json
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone  # noqa: F401
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -229,6 +229,185 @@ def summary(markets, flows, mac):
     return s
 
 
+# ---------------------------------------------------------------- 今日市场要点（2026-12-22 用户：三组 bullet）
+# 用户要求：不写 5 日数据；①前一天 A 股、港股和隔夜美股，简单讲；②工作台的重要变化；③重要股票或机会。
+# 全部按规则从已有数据生成（不调用任何付费接口、不花研值）；涨跌原因没有数据支持就不写；没有变化就少写，不凑数。
+WD = "一二三四五六日"
+
+
+def dlabel(d):
+    try:
+        return f"{d[5:]} 周{WD[date.fromisoformat(d).weekday()]}"
+    except Exception:  # noqa: BLE001
+        return d or ""
+
+
+def pct(v, d=1):
+    return f"{v:+.{d}f}%" if num(v) else "—"
+
+
+def temp_level(v):
+    if not num(v):
+        return ""
+    return "极度恐慌" if v >= 85 else "恐慌" if v >= 70 else "中性" if v >= 45 else "平静" if v >= 25 else "过度乐观"
+
+
+def session_tag(d, now, close_hm):
+    """数据日期是今天、但生成时还没收盘 → 盘中。"""
+    if d == now.strftime("%Y-%m-%d") and now.strftime("%H:%M") < close_hm and now.weekday() < 5:
+        return f"盘中，截至 {now.strftime('%H:%M')}"
+    return ""
+
+
+def load_state():
+    return load("mkt/home_state.json", {})
+
+
+def save_state(st):
+    keep = dict(sorted(st.items())[-15:])
+    (DATA / "mkt").mkdir(exist_ok=True)
+    (DATA / "mkt" / "home_state.json").write_text(json.dumps(keep, ensure_ascii=False, indent=0), encoding="utf-8")
+
+
+def build_brief(macro_raw, mc, flows, now):
+    A = {a.get("code"): a for a in (macro_raw.get("assets") or [])}
+    L = load("latest.json")
+    H = load("home.json")
+    R = load("revisions.json")
+    stocks = L.get("stocks") or []
+    min_n = (L.get("signal") or {}).get("min_analysts", 5)
+    mkt, chg, opp = [], [], []
+
+    # ---- ① 市场
+    hsi, hst = A.get("^HSI") or {}, A.get("^HSTECH") or {}
+    if num(hsi.get("c1")):
+        d = hsi.get("date")
+        tag = session_tag(d, now, "16:10")
+        bits = [f"恒指 {pct(hsi['c1'])}"]
+        if num(hst.get("c1")):
+            bits.append(f"恒生科技 {pct(hst['c1'])}")
+        so = flows.get("south") or {}
+        lt = so.get("latest") or {}
+        if num(lt.get("net")) and lt.get("date") == d:
+            st = so.get("streak") or 0
+            bits.append(f"南向净买入 {lt['net']:+.0f} 亿港元" + (f"（连续 {abs(st)} 日净{'流入' if st > 0 else '流出'}）" if abs(st) >= 3 else ""))
+        sh = flows.get("short") or {}
+        if num(sh.get("ratio")) and sh.get("date") == d and num(sh.get("ma20")) and abs(sh["ratio"] - sh["ma20"]) >= 2:
+            bits.append(f"卖空比例 {sh['ratio']:.1f}%（20 日均 {sh['ma20']:.1f}%）")
+        mkt.append(f"港股（{dlabel(d)}{'，' + tag if tag else ''}）：" + "，".join(bits))
+    a_blk = (mc.get("markets") or {}).get("A") or {}
+    sh_i = (a_blk.get("index") or {}).get("上证指数") or {}
+    hs3 = A.get("000300.SS") or {}
+    a_bits, a_date = [], None
+    if sh_i.get("values") and len(sh_i["values"]) > 1:
+        a_date = sh_i["dates"][-1]
+        a_bits.append(f"上证 {pct(ret(sh_i['values'], 1))}")
+    if num(hs3.get("c1")) and (a_date is None or hs3.get("date") == a_date):
+        a_date = a_date or hs3.get("date")
+        a_bits.append(f"沪深 300 {pct(hs3['c1'])}")
+    br = a_blk.get("breadth") or {}
+    if a_date and (br.get("dates") or [None])[-1] == a_date and num(br.get("cur")):
+        a_bits.append(f"上涨家数占比 {br['cur']:.0f}%")
+    mg = flows.get("margin") or {}
+    if a_date and mg.get("date") == a_date and num(mg.get("net1")) and abs(mg["net1"]) >= 50:
+        a_bits.append(f"两融余额 {mg['net1']:+.0f} 亿元")
+    if a_bits:
+        tag = session_tag(a_date, now, "15:05")
+        mkt.append(f"A 股（{dlabel(a_date)}{'，' + tag if tag else ''}）：" + "，".join(a_bits))
+    spx, ndx = A.get("^GSPC") or {}, A.get("^NDX") or {}
+    if num(spx.get("c1")):
+        d = spx.get("date")
+        bits = [f"标普 500 {pct(spx['c1'])}"]
+        if num(ndx.get("c1")):
+            bits.append(f"纳指 100 {pct(ndx['c1'])}")
+        vix = next((f for f in macro_raw.get("fear") or [] if f.get("key") == "vix"), None)
+        if vix and num(vix.get("v")):
+            bits.append(f"VIX {vix['v']:.1f}")
+        U = load("us.json")
+        big = [x for x in (U.get("stocks") or []) if (x.get("mcap_usd_b") or 0) >= 300 and num(x.get("chg_1d")) and x.get("as_of") == d and abs(x["chg_1d"]) >= 3]
+        big.sort(key=lambda x: -abs(x["chg_1d"]))
+        if big:
+            bits.append("大市值异动：" + "、".join(f"{x.get('cn') or x['name']} {pct(x['chg_1d'])}" for x in big[:3]))
+        lead = "隔夜美股" if d and d < now.strftime("%Y-%m-%d") else "美股"
+        mkt.append(f"{lead}（{dlabel(d)}）：" + "，".join(bits))
+    adr = [s for s in stocks if not str(s.get("code", "")).endswith(".HK") and num(s.get("chg_1d"))]
+    if adr and spx.get("date") and all(s.get("as_of") == spx.get("date") for s in adr[:1]):
+        avg = sum(s["chg_1d"] for s in adr) / len(adr)
+        mkt[-1] += f"；自选中概 ADR {len(adr)} 只平均 {pct(avg)}"
+
+    # ---- ② 工作台变化（对比上一个交易日的状态）
+    as_of = L.get("as_of") or now.strftime("%Y-%m-%d")
+    st = load_state()
+    prev_key = max([k for k in st if k < as_of], default=None)
+    prev = st.get(prev_key) or {}
+    ok = lambda s: (s.get("n_analysts") or 0) >= min_n and (s.get("adv_hkd_m") or 0) >= 30
+    pts = [s for s in stocks if ok(s) and num(s.get("score")) and num(s.get("crowd"))]
+
+    def med(v):
+        v = sorted(v)
+        return (v[len(v) // 2] + v[(len(v) - 1) // 2]) / 2 if v else None
+    xm, ym = med([s["score"] for s in pts]), med([s["crowd"] for s in pts])
+    q1 = sorted([s for s in pts if s["score"] >= xm and s["crowd"] <= ym], key=lambda s: -s["score"])
+    gates = {g["name"]: g.get("state") for g in macro_raw.get("gates") or []}
+    temps = {k: v.get("v") for k, v in (macro_raw.get("temps") or {}).items()}
+    st[as_of] = {"q1": [s["name"] for s in q1], "gates": gates, "temps": temps,
+                 "signal": {s["name"]: s.get("signal") for s in stocks}}
+    save_state(st)
+
+    ch = H.get("changes") or []
+    up = [c["name"] for c in ch if c.get("new") == "积极"]
+    dn = [c["name"] for c in ch if c.get("new") == "谨慎"]
+    other = [c for c in ch if c.get("new") == "中性"]
+    if up or dn:
+        chg.append("信号变化：" + "；".join(x for x in [("新进积极 " + "、".join(up)) if up else "", ("转为谨慎 " + "、".join(dn)) if dn else ""] if x)
+                   + (f"（另有 {len(other)} 只回到中性）" if other else ""))
+    if prev:
+        newq = [n for n in st[as_of]["q1"] if n not in (prev.get("q1") or [])]
+        outq = [n for n in (prev.get("q1") or []) if n not in st[as_of]["q1"]]
+        if newq or outq:
+            chg.append("象限右上（高分不拥挤）" + "；".join(x for x in [("新进 " + "、".join(newq)) if newq else "", ("移出 " + "、".join(outq)) if outq else ""] if x))
+        for k, v in temps.items():
+            pv = (prev.get("temps") or {}).get(k)
+            if temp_level(v) and temp_level(pv) and temp_level(v) != temp_level(pv):
+                chg.append(f"{k}恐慌温度换档：{temp_level(pv)} → {temp_level(v)}（{pv} → {v}）")
+        nm = {"red": "红灯", "yellow": "黄灯", "green": "绿灯"}
+        gc = [f"{k} {nm.get(pg, pg)} → {nm.get(g, g)}" for k, g in gates.items() if (pg := (prev.get("gates") or {}).get(k)) and pg != g]
+        if gc:
+            chg.append("风险闸门：" + "；".join(gc))
+    big_rev = [r for r in (R.get("rows") or []) if (r.get("n") or 0) >= min_n and num(r.get("fy1_7d")) and abs(r["fy1_7d"]) >= 5]
+    big_rev.sort(key=lambda r: -abs(r["fy1_7d"]))
+    if big_rev:
+        chg.append("一致预期 7 天内大幅修正：" + "、".join(f"{r['name']} {pct(r['fy1_7d'])}" for r in big_rev[:4]) + "（下一财年 EPS）")
+
+    # ---- ③ 重要股票 / 机会
+    if q1:
+        opp.append("高分不拥挤（象限右上）前 3：" + "、".join(f"{s['name']}（综合分 {s['score']:.0f}）" for s in q1[:3]))
+    mv = [s for s in stocks if num(s.get("chg_1d")) and abs(s["chg_1d"]) >= 5 and (s.get("adv_hkd_m") or 0) >= 30]
+    mv.sort(key=lambda s: -abs(s["chg_1d"]))
+    if mv:
+        def ev(s):
+            today_ev = [e for e in (s.get("events") or []) if e.get("date") == s.get("as_of")]
+            return f"（当天有{today_ev[0].get('tag')}：{today_ev[0].get('title')}）" if today_ev else ""
+        opp.append("自选股大涨大跌（最近一个交易日 ±5% 以上，日均成交额 ≥3000 万港元）：" + "、".join(f"{s['name']} {pct(s['chg_1d'])}{ev(s)}" for s in mv[:5]))
+    rv = [r for r in (R.get("rows") or []) if (r.get("n") or 0) >= min_n and num(r.get("fy1_30d"))]
+    ups = sorted([r for r in rv if r["fy1_30d"] >= 3], key=lambda r: -r["fy1_30d"])[:3]
+    if ups:
+        opp.append("预期上修最多（30 天，下一财年 EPS，覆盖 ≥5 家）：" + "、".join(f"{r['name']} {pct(r['fy1_30d'])}" for r in ups))
+    sd = load("southbound_module.json").get("sub_daily") or {}
+    if sd.get("dates"):
+        dd = sd["dates"][-1]
+        rows = [(x["name"], x["values"][-1]) for x in sd.get("stocks") or [] if x.get("values") and num(x["values"][-1])]
+        buy = sorted([r for r in rows if r[1] >= 1], key=lambda r: -r[1])[:3]
+        sell = sorted([r for r in rows if r[1] <= -1], key=lambda r: r[1])[:2]
+        if buy or sell:
+            opp.append(f"南向（{dlabel(dd)}）自选股" + "；".join(x for x in [("净买入最多 " + "、".join(f"{n} {v:+.1f} 亿" for n, v in buy)) if buy else "",
+                                                                       ("净卖出最多 " + "、".join(f"{n} {v:+.1f} 亿" for n, v in sell)) if sell else ""] if x) + "（港元）")
+    soon = [e for e in (H.get("catalysts") or []) if (e.get("days") or 99) <= 7 and e.get("type") in ("earnings", "lockup", "index", "connect")]
+    if soon:
+        opp.append("7 天内事件：" + "；".join(f"{e['date'][5:]} {e['title']}" for e in soon[:4]))
+    return {"market": mkt, "changes": chg, "stocks": opp, "prev": prev_key, "as_of": as_of}
+
+
 def main():
     today = datetime.now(HKT).strftime("%Y-%m-%d")
     mc, hs, mg = load("market_crowding.json"), load("hk_short.json"), load("margin.json")
@@ -238,7 +417,8 @@ def main():
     mac = build_macro(macro_raw)
     out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "today": today,
            "markets": markets, "flows": flows, "macro": mac, "events": build_events(today),
-           "summary": summary(markets, flows, mac)}
+           "summary": summary(markets, flows, mac),
+           "brief": build_brief(macro_raw, mc, flows, datetime.now(HKT))}
     (DATA / "home_market.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"首页市场总览：{len(markets)} 个市场、{len(flows)} 项资金、{len(mac['assets'])} 项资产、{len(out['events'])} 个事件")
 

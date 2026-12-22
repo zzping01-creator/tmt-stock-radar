@@ -197,3 +197,6 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .tm-c b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%}
 .tm-c span{font-size:11px;font-variant-numeric:tabular-nums}
 .tm-c:hover{outline:2px solid #111;z-index:2}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 24px}
+.brief .bg h4{margin:0 0 2px;font-size:13px;color:var(--red)}
+.brief .sumlist{font-size:13.5px;line-height:1.7}
