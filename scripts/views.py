@@ -140,6 +140,16 @@ def digest(v):
     return hashlib.sha256(json.dumps({k: v.get(k) for k in CONTENT}, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 
+def us_rel(code):
+    """全球股市个股明细里最新的相对基准值（起点 = 100）"""
+    try:
+        r = (json.loads((ROOT / "data" / "us" / "detail" / f"{code}.json").read_text()).get("chart") or {}).get("rel") or []
+        r = [x for x in r if x is not None]
+        return r[-1] if r else None
+    except (OSError, ValueError):
+        return None
+
+
 def stamp(views, latest):
     """补建立观点时的价格、内容变化日期、变更记录。改动写回源文件。"""
     stocks = {s["code"]: s for s in latest.get("stocks", [])}
@@ -159,6 +169,8 @@ def stamp(views, latest):
             v["set_price"] = s.get("price") or close_on(code, d0)
             v["set_bench"] = bench
             v["set_bench_px"] = close_on(bench, d0) if bench else None
+            if s.get("_us"):
+                v["set_rel"] = us_rel(code)  # 美股等：相对收益 = 现在的相对值 ÷ 建立时 − 1
         elif v.get("set_price") is None:
             v["set_price"] = close_on(code, str(v["set_date"]))
             v["set_bench"] = v.get("set_bench") or bench
@@ -186,6 +198,11 @@ def main():
     views = yaml.safe_load(src.read_text()) or {}
     views = {str(k): v for k, v in views.items()}
     latest = json.loads((ROOT / "data" / "latest.json").read_text())
+    # 全球股市（us.json）的股票也可以写观点：价格 / 基准从 us.json 取，相对基准用个股明细里的相对走势
+    usp = ROOT / "data" / "us.json"
+    if usp.exists():
+        have = {s["code"] for s in latest.get("stocks", [])}
+        latest["stocks"] = latest.get("stocks", []) + [dict(s, _us=True) for s in json.loads(usp.read_text()).get("stocks", []) if s["code"] not in have]
     errs, warns = check(views, latest)
     for w in warns:
         print("提示：" + w)

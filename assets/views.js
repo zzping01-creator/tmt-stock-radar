@@ -31,11 +31,17 @@
   function ctx(){
     if(P) return P;
     var soft=function(p){ return p.catch(function(){ return null; }); };
-    P=Promise.all([j("data/latest.json"), soft(j("data/pe_band.json")), soft(j("data/squeeze.json")), soft(j("data/earnings_calendar.json")), soft(j("data/my_models/index.json"))]).then(function(a){
+    P=Promise.all([j("data/latest.json"), soft(j("data/pe_band.json")), soft(j("data/squeeze.json")), soft(j("data/earnings_calendar.json")), soft(j("data/my_models/index.json")), soft(j("data/us.json"))]).then(function(a){
       var C={latest:a[0], S:{}, PB:(a[1]||{}).stocks||{}, SQ:{}, EC:{}, MM:a[4]||{}, bench:{}, model:{}, ind:{}};
       (a[0].stocks||[]).forEach(function(s){ C.S[s.code]=s; });
       ((a[2]||{}).stocks||[]).forEach(function(s){ C.SQ[s.code]=s; });
       ((a[3]||{}).rows||[]).forEach(function(r){ if(!C.EC[r.code]) C.EC[r.code]=r; });
+      /* 全球股市：字段名不同，补成和自选股一样 */
+      C.US={}; C.urel={}; C.pbp={};
+      ((a[5]||{}).stocks||[]).forEach(function(s){ if(C.S[s.code]) return; C.US[s.code]=1;
+        C.S[s.code]={code:s.code, name:s.cn||s.name, price:s.price, benchmark:s.benchmark, signal:s.signal, score:s.score, crowd:s.crowd, currency:s.ccy, pe_fy1:s.pe_fy1, _us:true,
+          eps_rev_30d:s.eps_rev_30d, eps_rev_90d:s.eps_rev_90d, rev_breadth:s.rev_breadth};
+        if(s.next_earnings&&!C.EC[s.code]) C.EC[s.code]={code:s.code, date:s.next_earnings, status:"确定"}; });
       return C;
     });
     return P;
@@ -58,7 +64,7 @@
   function reset(){ VIEWS=null; }
   /* 每只股票额外要读的：基准价格、我的模型 SOTP、行业跟踪 */
   function extra(C, code, V){
-    var s=C.S[code]||{}, b=V.set_bench||s.benchmark, jobs=[];
+    var s=C.S[code]||{}, b=s._us?null:(V.set_bench||s.benchmark), jobs=[];  /* 全球股市没有基准价格文件，相对收益用个股明细里的相对走势 */
     if(b && C.bench[b]===undefined){ C.bench[b]=txt("data/prices/"+encodeURIComponent(b)+".csv").then(function(t){ var L=t.trim().split("\n"), x=L[L.length-1].split(","); return {d:x[0], v:+x[1]}; }).catch(function(){ return null; }); }
     if(b) jobs.push(C.bench[b]);
     if(C.MM[code] && C.model[code]===undefined){ C.model[code]=j("data/my_models/"+encodeURIComponent(code)+".json").then(function(m){ var t=((m.sotp||{}).totals||[]).filter(function(x){ return /^TP/.test(x.k); }).pop(); return t?t.v[0]:null; }).catch(function(){ return null; }); }
@@ -66,12 +72,17 @@
     var needK=(V.change_mind||[]).some(function(c){ return c&&c.when&&/^kpi/.test(c.when.trim()); });
     if(needK && C.ind[code]===undefined){ C.ind[code]=window.ZZV.get(code).catch(function(){ return null; }); }
     if(C.ind[code]) jobs.push(C.ind[code]);
+    if(C.US[code]){
+      if(!C.pbp[code]) C.pbp[code]=j("data/us/peband/"+encodeURIComponent(code)+".json").then(function(B){ C.PB[code]=B; }).catch(function(){});
+      if(V.set_rel&&C.urel[code]===undefined) C.urel[code]=j("data/us/detail/"+encodeURIComponent(code)+".json").then(function(d){ var r=((d.chart||{}).rel||[]).filter(isN); C.urel[code]=r.length?r[r.length-1]:null; }).catch(function(){ C.urel[code]=null; });
+      jobs.push(C.pbp[code]); if(C.urel[code]&&C.urel[code].then) jobs.push(C.urel[code]);
+    }
     return Promise.all(jobs).then(function(){
       return Promise.all([b?C.bench[b]:null, C.model[code]||null, C.ind[code]||null]);
     });
   }
 
-  function factor(s,k){ var out=null; ["fundamental","technical","flow"].forEach(function(L){ ((s.layers||{})[L]||{factors:[]}).factors.forEach(function(f){ if(f.key===k) out=f.raw; }); }); return out; }
+  function factor(s,k){ if(s._us) return isN(s[k])?s[k]:null; var out=null; ["fundamental","technical","flow"].forEach(function(L){ ((s.layers||{})[L]||{factors:[]}).factors.forEach(function(f){ if(f.key===k) out=f.raw; }); }); return out; }
   function metric(C, code, V, X, key){
     var s=C.S[code]||{}, m=key.split(":"), k=m[0], id=m[1];
     var pb=C.PB[code]||{}, sq=C.SQ[code]||{}, bp=X[0];
@@ -79,7 +90,8 @@
     switch(k){
       case "price": return s.price;
       case "ret": return ret;
-      case "rel": return isN(ret)&&bp&&isN(V.set_bench_px)&&V.set_bench_px>0? ret-(bp.v/V.set_bench_px-1)*100 : null;
+      case "rel": if(V.set_rel&&isN(C.urel&&C.urel[code])) return (C.urel[code]/V.set_rel-1)*100;
+        return isN(ret)&&bp&&isN(V.set_bench_px)&&V.set_bench_px>0? ret-(bp.v/V.set_bench_px-1)*100 : null;
       case "eps30": return factor(s,"eps_rev_30d");
       case "eps90": return factor(s,"eps_rev_90d");
       case "breadth": return factor(s,"rev_breadth");

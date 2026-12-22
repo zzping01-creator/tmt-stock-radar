@@ -94,6 +94,7 @@
     <div class="dt-h"><h2 id="d_name"></h2><span class="cd" id="d_code"></span><span class="ds" id="d_desc"></span></div>
     <div class="kpis" id="d_kpis"></div>
     <div class="reason" id="d_reason"></div>
+    <div class="vw" id="d_vw" style="display:none"></div>
     <div class="grid2">
       <div>
         <div class="sec-h"><h2 style="font-size:14px">股价与均线</h2><span class="right">近 250 个交易日</span></div>
@@ -138,6 +139,8 @@
   </section>
 </main>
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/views.js"></script>
 <script>
 (function(){
   "use strict";
@@ -322,6 +325,7 @@
     document.getElementById("d_reason").innerHTML="";
     var rr=document.getElementById("d_reason"); rr.appendChild(el("b",null,"打分要点：")); rr.appendChild(document.createTextNode(s.reason||"—"));
     document.getElementById("d_bm").textContent="对 "+s.benchmark+"，起点 = 100";
+    if(window.ZZVIEW) ZZVIEW.mount(document.getElementById("d_vw"),code,{hideEmpty:true});
     if(scroll) box.scrollIntoView({behavior:"smooth",block:"start"});
     function fill(d){
       var c=d.chart||{};

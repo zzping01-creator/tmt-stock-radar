@@ -113,7 +113,7 @@
 
     // 卡片
     var cb=document.getElementById("cards");
-    rows.forEach(function(x){ var d=el("div",{cls:"vw",id:"v-"+x.code}); cb.appendChild(d); V.renderCard(d,x,{title:x.E.name+" "+x.code, link:"score.html#"+x.code, linkText:"个股拆解 →"});
+    rows.forEach(function(x){ var d=el("div",{cls:"vw",id:"v-"+x.code}); cb.appendChild(d); V.renderCard(d,x,{title:x.E.name+" "+x.code, link:(A.C.US&&A.C.US[x.code]?"us.html#":"score.html#")+x.code, linkText:"个股拆解 →"});
       var eb=el("button",{cls:"ve-add"},"编辑"); eb.onclick=function(){ edit(x.code); }; d.querySelector(".vw-h").appendChild(eb);
       if(x.V._src==="web") d.appendChild(el("div",{cls:"vw-n"},"最近一次在网页上编辑（"+String(x.V._at||"").replace("T"," ").replace("Z"," UTC")+"）")); });
     if(!rows.length) cb.appendChild(el("div",{cls:"placeholder"},"还没有观点"));
