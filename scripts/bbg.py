@@ -1,7 +1,9 @@
 """读 Bloomberg 一致预期数值版（用户在公用终端刷新 scripts/bbg_template.py 生成的模板后另存的纯数值 xlsx），
 加密写入 data/bbg/consensus.enc.json（浏览器用进站口令解密，见 assets/bbg.js）。
 
-    python3 -I scripts/bbg.py 原始文件夹
+    python3 -I scripts/bbg.py 原始文件夹 [--force]
+        文件可以是转成数值的副本，也可以是在终端刷新完直接另存的带公式模板（读 Excel 保存的缓存值）；
+        最新一份里没刷完的单元格（#N/A Requesting Data / #NAME? / 空）超过 40% 或出现 Requesting 时停下报告，--force 照读。
         原始文件夹 = 项目文件夹 /mnt/project-files/bbg/raw/，放历次 BBG_YYYYMMDD.xlsx（不入库）。
         每次全部重读：最新一份 = 当前值；每份的 当前 / 1个月前 / 3个月前 三个时点合起来 = 走势（周度累积）。
 
@@ -63,7 +65,11 @@ def fye_month(v):
     return None
 
 
-def read_sheet(ws):
+BAD = re.compile(r"^#(N/A Requesting|N/A Connection|N/A Invalid Security|NAME\?|N/A Sec|N/A Login)", re.I)
+
+
+def read_sheet(ws, check=None):
+    """check：统计没刷完 / 出错的单元格，{"requesting":n, "name":n, "empty":n, "cells":n}"""
     rows = list(ws.iter_rows(values_only=True))
     f, p, lab = rows[0], rows[1], rows[2]
     first = next(i for i, x in enumerate(f) if isinstance(x, str) and (x.startswith("BEST_") or x.startswith("TOT_")))
@@ -78,7 +84,14 @@ def read_sheet(ws):
         it = {"bbg": r[0], "ccy": r[col["币种"]] if "币种" in col else None,
               "fye": fye_month(r[col["财年结束"]]) if "财年结束" in col else None, "s": {}, "y": {}, "q": {}}
         for c in range(first, len(f)):
-            fld, per, v = f[c], str(p[c] or "").strip(), num(r[c])
+            if check is not None and f[c]:
+                raw = r[c] if c < len(r) else None
+                check["cells"] += 1
+                if raw is None:
+                    check["empty"] += 1
+                elif isinstance(raw, str) and BAD.match(raw):
+                    check["name" if "NAME" in raw.upper() else "requesting"] += 1
+            fld, per, v = f[c], str(p[c] or "").strip(), num(r[c] if c < len(r) else None)
             if v is None:
                 continue
             if fld in SKEYS and per in ("—", "-", ""):
@@ -98,15 +111,32 @@ def read_sheet(ws):
     return out
 
 
-def read_file(path):
+def read_file(path, strict=True):
+    """数值版或直接另存的带公式模板都行：data_only 读的是 Excel 保存时的缓存值。
+    没刷完（#N/A Requesting Data、#NAME?、缓存为空）的单元格太多时报错，不当成缺数静默跳过。"""
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     m = re.search(r"(20\d{6})", path.name)
     d = date(int(m.group(1)[:4]), int(m.group(1)[4:6]), int(m.group(1)[6:]))
-    snap = {"date": d, "cur": read_sheet(wb["当前"])}
+    probs = []
+
+    def rd(nm):
+        ck = {"requesting": 0, "name": 0, "empty": 0, "cells": 0}
+        out = read_sheet(wb[nm], ck)
+        if ck["cells"]:
+            if ck["requesting"] or ck["name"] or ck["empty"] / ck["cells"] > 0.4:
+                probs.append(f"{path.name}「{nm}」：{ck['cells']} 格里没刷完 {ck['requesting']}、#NAME? {ck['name']}、空 {ck['empty']}")
+        return out
+
+    snap = {"date": d, "cur": rd("当前")}
     for nm, k, n in (("1个月前", "h1", 21), ("3个月前", "h3", 63)):
         if nm in wb.sheetnames:
-            snap[k] = read_sheet(wb[nm])
+            snap[k] = rd(nm)
             snap[k + "_date"] = bday_back(d, n)
+    if probs:
+        msg = "\n".join(probs) + "\n→ 请在终端上等全部刷新完再保存（或加 --force 照样读，缺的当没有数）"
+        if strict:
+            sys.exit(msg)
+        print(msg)
     return snap
 
 
@@ -136,12 +166,12 @@ def cal_to_fiscal(label, fye):
     return f"{fy}Q{4 - k // 3}"
 
 
-def main(folder):
+def main(folder, force=False):
     folder = Path(folder)
     files = sorted(folder.glob("BBG_*.xlsx"))
     if not files:
         sys.exit("没有 BBG_YYYYMMDD.xlsx")
-    snaps = [read_file(f) for f in files]
+    snaps = [read_file(f, strict=not force and f == files[-1]) for f in files]
     snaps.sort(key=lambda s: s["date"])
     last = snaps[-1]
     today = last["date"]
@@ -248,6 +278,7 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(args[0], force="--force" in sys.argv)
