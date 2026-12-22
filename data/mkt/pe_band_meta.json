@@ -220,5 +220,65 @@
   "px_ccy": "HKD",
   "fy_end": 12,
   "ok": true
+ },
+ "PDD": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "YMM": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "PONY": {
+  "fin_ccy": "USD",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "GCT": {
+  "fin_ccy": "USD",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "VIPS": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "TAL": {
+  "fin_ccy": "USD",
+  "px_ccy": "USD",
+  "fy_end": 2,
+  "ok": true
+ },
+ "DOYU": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "MOMO": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "IQ": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
+ },
+ "HUYA": {
+  "fin_ccy": "CNY",
+  "px_ccy": "USD",
+  "fy_end": 12,
+  "ok": true
  }
 }
