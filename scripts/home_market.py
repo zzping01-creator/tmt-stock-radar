@@ -278,42 +278,62 @@ def build_brief(macro_raw, mc, flows, now):
     min_n = (L.get("signal") or {}).get("min_analysts", 5)
     mkt, chg, opp = [], [], []
 
-    # ---- ① 市场
-    hsi, hst = A.get("^HSI") or {}, A.get("^HSTECH") or {}
-    if num(hsi.get("c1")):
-        d = hsi.get("date")
-        tag = session_tag(d, now, "16:10")
-        bits = [f"恒指 {pct(hsi['c1'])}"]
-        if num(hst.get("c1")):
-            bits.append(f"恒生科技 {pct(hst['c1'])}")
-        so = flows.get("south") or {}
+    # ---- ① 市场：只写最近一个「已收盘」的交易日（用户 12-22：不写盘中），美股写隔夜
+    today = now.strftime("%Y-%m-%d")
+    hk_open = now.weekday() < 5 and "09:15" <= now.strftime("%H:%M") < "16:10"
+    a_open = now.weekday() < 5 and "09:15" <= now.strftime("%H:%M") < "15:05"
+    so = flows.get("south") or {}
+    hk_days = sorted(set((so.get("dates") or []) + ((flows.get("short") or {}).get("dates") or [])))
+
+    def closed(asset, is_open, days):
+        """(日期, 1 日涨跌%)：交易时段内用前一收盘日（spark 倒数第 2、3 个点）。"""
+        if not num(asset.get("c1")):
+            return None, None
+        if asset.get("date") == today and is_open:
+            sp = [x for x in (asset.get("spark") or []) if num(x)]
+            prev = [d for d in days if d < today]
+            if len(sp) >= 3 and sp[-3] and prev:
+                return prev[-1], round((sp[-2] / sp[-3] - 1) * 100, 2)
+            return None, None
+        return asset.get("date"), asset["c1"]
+
+    hk_d, hk1 = closed(A.get("^HSI") or {}, hk_open, hk_days)
+    if hk_d:
+        bits = [f"恒指 {pct(hk1)}"]
+        _, ht1 = closed(A.get("^HSTECH") or {}, hk_open, hk_days)
+        if num(ht1):
+            bits.append(f"恒生科技 {pct(ht1)}")
         lt = so.get("latest") or {}
-        if num(lt.get("net")) and lt.get("date") == d:
+        if num(lt.get("net")) and lt.get("date") == hk_d:
             st = so.get("streak") or 0
             bits.append(f"南向净买入 {lt['net']:+.0f} 亿港元" + (f"（连续 {abs(st)} 日净{'流入' if st > 0 else '流出'}）" if abs(st) >= 3 else ""))
         sh = flows.get("short") or {}
-        if num(sh.get("ratio")) and sh.get("date") == d and num(sh.get("ma20")) and abs(sh["ratio"] - sh["ma20"]) >= 2:
+        if num(sh.get("ratio")) and sh.get("date") == hk_d and num(sh.get("ma20")) and abs(sh["ratio"] - sh["ma20"]) >= 2:
             bits.append(f"卖空比例 {sh['ratio']:.1f}%（20 日均 {sh['ma20']:.1f}%）")
-        mkt.append(f"港股（{dlabel(d)}{'，' + tag if tag else ''}）：" + "，".join(bits))
+        mkt.append(f"港股（{dlabel(hk_d)}）：" + "，".join(bits))
     a_blk = (mc.get("markets") or {}).get("A") or {}
     sh_i = (a_blk.get("index") or {}).get("上证指数") or {}
-    hs3 = A.get("000300.SS") or {}
+    a_d_all = [d for d in (sh_i.get("dates") or [])]
+    cut = [i for i, d in enumerate(a_d_all) if not (d == today and a_open)]
     a_bits, a_date = [], None
-    if sh_i.get("values") and len(sh_i["values"]) > 1:
-        a_date = sh_i["dates"][-1]
-        a_bits.append(f"上证 {pct(ret(sh_i['values'], 1))}")
-    if num(hs3.get("c1")) and (a_date is None or hs3.get("date") == a_date):
-        a_date = a_date or hs3.get("date")
-        a_bits.append(f"沪深 300 {pct(hs3['c1'])}")
-    br = a_blk.get("breadth") or {}
-    if a_date and (br.get("dates") or [None])[-1] == a_date and num(br.get("cur")):
-        a_bits.append(f"上涨家数占比 {br['cur']:.0f}%")
-    mg = flows.get("margin") or {}
-    if a_date and mg.get("date") == a_date and num(mg.get("net1")) and abs(mg["net1"]) >= 50:
-        a_bits.append(f"两融余额 {mg['net1']:+.0f} 亿元")
-    if a_bits:
-        tag = session_tag(a_date, now, "15:05")
-        mkt.append(f"A 股（{dlabel(a_date)}{'，' + tag if tag else ''}）：" + "，".join(a_bits))
+    if len(cut) >= 2:
+        i1, i0 = cut[-1], cut[-2]
+        v = sh_i["values"]
+        if num(v[i1]) and num(v[i0]) and v[i0]:
+            a_date = a_d_all[i1]
+            a_bits.append(f"上证 {pct((v[i1] / v[i0] - 1) * 100)}")
+    if a_date:
+        h3d, h31 = closed(A.get("000300.SS") or {}, a_open, a_d_all)
+        if h3d == a_date and num(h31):
+            a_bits.append(f"沪深 300 {pct(h31)}")
+        br = a_blk.get("breadth") or {}
+        bd, bv = br.get("dates") or [], br.get("values") or []
+        if a_date in bd and num(bv[bd.index(a_date)]):
+            a_bits.append(f"上涨家数占比 {bv[bd.index(a_date)]:.0f}%")
+        mg = flows.get("margin") or {}
+        if mg.get("date") == a_date and num(mg.get("net1")) and abs(mg["net1"]) >= 50:
+            a_bits.append(f"两融余额 {mg['net1']:+.0f} 亿元")
+        mkt.append(f"A 股（{dlabel(a_date)}）：" + "，".join(a_bits))
     spx, ndx = A.get("^GSPC") or {}, A.get("^NDX") or {}
     if num(spx.get("c1")):
         d = spx.get("date")
@@ -328,12 +348,25 @@ def build_brief(macro_raw, mc, flows, now):
         big.sort(key=lambda x: -abs(x["chg_1d"]))
         if big:
             bits.append("大市值异动：" + "、".join(f"{x.get('cn') or x['name']} {pct(x['chg_1d'])}" for x in big[:3]))
-        lead = "隔夜美股" if d and d < now.strftime("%Y-%m-%d") else "美股"
-        mkt.append(f"{lead}（{dlabel(d)}）：" + "，".join(bits))
-    adr = [s for s in stocks if not str(s.get("code", "")).endswith(".HK") and num(s.get("chg_1d"))]
-    if adr and spx.get("date") and all(s.get("as_of") == spx.get("date") for s in adr[:1]):
-        avg = sum(s["chg_1d"] for s in adr) / len(adr)
-        mkt[-1] += f"；自选中概 ADR {len(adr)} 只平均 {pct(avg)}"
+        adr = [x for x in stocks if not str(x.get("code", "")).endswith(".HK") and num(x.get("chg_1d")) and x.get("as_of") == d]
+        if adr:
+            bits.append(f"自选中概 ADR {len(adr)} 只平均 {pct(sum(x['chg_1d'] for x in adr) / len(adr))}")
+        mkt.append(f"隔夜美股（{dlabel(d)}）：" + "，".join(bits))
+
+    def last_close_ret(code, cutoff):
+        """自选股最近一个已收盘交易日的涨跌（data/prices，日期不晚于 cutoff）。"""
+        try:
+            rows = (DATA / "prices" / f"{code}.csv").read_text().strip().splitlines()[1:]
+        except Exception:  # noqa: BLE001
+            return None, None
+        rows = [r.split(",") for r in rows if r.split(",")[0] <= cutoff]
+        if len(rows) < 2:
+            return None, None
+        try:
+            c1, c0 = float(rows[-1][1]), float(rows[-2][1])
+        except ValueError:
+            return None, None
+        return rows[-1][0], (c1 / c0 - 1) * 100 if c0 else None
 
     # ---- ② 工作台变化（对比上一个交易日的状态）
     as_of = L.get("as_of") or now.strftime("%Y-%m-%d")
@@ -382,13 +415,21 @@ def build_brief(macro_raw, mc, flows, now):
     # ---- ③ 重要股票 / 机会
     if q1:
         opp.append("高分不拥挤（象限右上）前 3：" + "、".join(f"{s['name']}（综合分 {s['score']:.0f}）" for s in q1[:3]))
-    mv = [s for s in stocks if num(s.get("chg_1d")) and abs(s["chg_1d"]) >= 5 and (s.get("adv_hkd_m") or 0) >= 30]
-    mv.sort(key=lambda s: -abs(s["chg_1d"]))
+    mv = []
+    for x in stocks:
+        if (x.get("adv_hkd_m") or 0) < 30:
+            continue
+        hk = str(x.get("code", "")).endswith(".HK")
+        d1, r1 = last_close_ret(x["code"], (hk_d or today) if hk else (spx.get("date") or today))
+        if num(r1) and abs(r1) >= 5:
+            mv.append((x, d1, r1))
+    mv.sort(key=lambda t: -abs(t[2]))
     if mv:
-        def ev(s):
-            today_ev = [e for e in (s.get("events") or []) if e.get("date") == s.get("as_of")]
-            return f"（当天有{today_ev[0].get('tag')}：{today_ev[0].get('title')}）" if today_ev else ""
-        opp.append("自选股大涨大跌（最近一个交易日 ±5% 以上，日均成交额 ≥3000 万港元）：" + "、".join(f"{s['name']} {pct(s['chg_1d'])}{ev(s)}" for s in mv[:5]))
+        def ev(x, d1):
+            e = [e for e in (x.get("events") or []) if e.get("date") == d1]
+            return f"（当天有{e[0].get('tag')}：{e[0].get('title')}）" if e else ""
+        opp.append("自选股大涨大跌（最近一个收盘日 ±5% 以上，日均成交额 ≥3000 万港元）：" + "、".join(
+            f"{x['name']} {pct(r1)}{'' if d1 == (hk_d if str(x['code']).endswith('.HK') else spx.get('date')) else '（' + d1[5:] + '）'}{ev(x, d1)}" for x, d1, r1 in mv[:5]))
     rv = [r for r in (R.get("rows") or []) if (r.get("n") or 0) >= min_n and num(r.get("fy1_30d"))]
     ups = sorted([r for r in rv if r["fy1_30d"] >= 3], key=lambda r: -r["fy1_30d"])[:3]
     if ups:

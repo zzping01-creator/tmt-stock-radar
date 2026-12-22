@@ -160,7 +160,7 @@
     var S=document.getElementById("summary"); S.innerHTML=""; var B=d.brief||{};
     function grp(title, items, id, empty){ var g=el("div",{cls:"bg"}); g.appendChild(el("h4",null,title)); var u=el("ul",{cls:"sumlist"}); if(id) u.id=id;
       (items||[]).forEach(function(t){ u.appendChild(el("li",null,t)); }); if(!(items||[]).length && empty) u.appendChild(el("li",{cls:"note"},empty)); g.appendChild(u); S.appendChild(g); return u; }
-    grp("市场", B.market||d.summary, null, "暂无数据");
+    grp("市场", B.market, null, "暂无已收盘数据");
     var CU=grp("工作台变化", B.changes, "brief-chg", B.prev?"与上一交易日相比没有重要变化":"");
     grp("重要股票 / 机会", B.stocks, null, "暂无");
     // 观点提醒（加密，只能在浏览器里解开后统计）
