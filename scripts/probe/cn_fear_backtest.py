@@ -99,7 +99,7 @@ def metrics(t):
     fv = f60.dropna()
     return {"M1 大跌日均温": round(t[sell].mean(), 1), "M2 大涨日均温": round(t[rally].mean(), 1),
             "M3 大涨误报%": round((t[rally] >= 70).mean() * 100, 1), "M4 大跌命中%": round((t[sell] >= 70).mean() * 100, 1),
-            "M5 秩相关": round(t.corr(r20.mean(axis=1), method="spearman"), 2),
+            "M5 秩相关": round(t.rank().corr(r20.mean(axis=1).rank()), 2),
             "M6 ≥70减≤30后60日%": round(fv[hi.reindex(fv.index)].mean() - fv[lo.reindex(fv.index)].mean(), 1),
             "≥70 天数": int(hi.sum()), "≤30 天数": int(lo.sum()), "当前": round(t.iloc[-1], 0)}
 mo, mn = metrics(old), metrics(new)
