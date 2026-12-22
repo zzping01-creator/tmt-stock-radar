@@ -17,6 +17,20 @@
     });
     return P;
   }
+  /* 5 年月度历史的派生结果（scripts/bbg_hist.py 算好加密）：配对页 3 个月修正、修正广度页月度历史 */
+  var PH=null;
+  function hist(){
+    if(PH) return PH;
+    if(!window.ZZV) return Promise.reject(new Error("novault"));
+    PH=ZZV.getPath("data/bbg/hist_derived.enc.json").catch(function(e){
+      PH=null;
+      if(e&&e.message==="need") return new Promise(function(res,rej){
+        window.addEventListener("zzunlock",function once(){ window.removeEventListener("zzunlock",once); hist().then(res,rej); });
+      });
+      throw e;
+    });
+    return PH;
+  }
   function isN(v){ return typeof v==="number"&&isFinite(v); }
   function epsKey(it){ return it&&it.b==="GAAP"?"eps_g":"eps"; }
   /* 变化率 %：前值 ≤0 或很小时不给（与 Yahoo 修正同样处理） */
@@ -48,5 +62,5 @@
       b1m:rev(it,q,"ebit","h1"), n1m:rev(it,q,"ni","h1"), gm3m:dpp(it,q,"gm","h3"), gm1m:dpp(it,q,"gm","h1"), eps:x[e], ekey:e};
   }
   function qlabel(q){ return q? q.slice(0,4)+" 财年 Q"+q.slice(-1) : "—"; }
-  window.ZZBBG={load:load, row:row, trend:trend, quarter:quarter, qlabel:qlabel, rev:rev, epsKey:epsKey};
+  window.ZZBBG={load:load, hist:hist, row:row, trend:trend, quarter:quarter, qlabel:qlabel, rev:rev, epsKey:epsKey};
 })();

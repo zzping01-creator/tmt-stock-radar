@@ -37,7 +37,7 @@
   </section>
 
   <section class="sec">
-    <div class="sec-h"><h2>月度历史（近 5 年）</h2><span class="sub">同花顺 iFinD 每个月末的一致预期 EPS，同一财年比上月末；柱 = 当月净广度，线 = 3 个月均值</span></div>
+    <div class="sec-h"><h2>月度历史（近 5 年）</h2><span class="sub" id="msub">Bloomberg（自选股、全球股市）/ 同花顺 iFinD（A 股科技）每个月末的一致预期 EPS，同一财年比上月末；柱 = 当月净广度，线 = 3 个月均值</span></div>
     <div class="chips" id="c2"></div>
     <div id="mchart" style="margin-top:10px"></div>
     <div id="mlg"></div>
@@ -59,16 +59,19 @@
     <div class="note">
       · <b>当前（Yahoo）</b>：自选股（两地上市用 ADR 口径，与预期修正页相同）和全球股市池。下一财年（+1y）EPS 一致预期 30 天修正 &gt; +0.5% 记一家上调、&lt; −0.5% 记下调；<b>之前两个月</b> = 30 天前对 90 天前的修正折成月率（Yahoo 只给当前、7 / 30 / 90 天前四个点，60 天前没有）。覆盖少于 3 家的公司不计。<b>券商人次</b> = Yahoo 近 30 天上调 / 下调预期的分析师人次合计，净值 = (上调 − 下调) ÷ 合计。<br>
       · <b>拐点提示</b>：之前两个月净广度 ≤ −20、近 30 天 ≥ 0 标"转向上修"，反过来标"转向下修"；净广度变化 ≥ +30 / ≤ −30 标"改善 / 恶化"。少于 3 家的组不提示。<br>
+      · <b>月度历史（Bloomberg）</b>：自选股（不含 A 股，两地上市用港股代码、每港股 EPS）与全球股市池，Bloomberg BEst 一致预期每个月末的值（2021-11 起，一次性从终端拉取，之后随每周模板补）。财年 = 各公司自己的 FY1（本财年期末 + 75 天前算本财年，FY1 = 本财年 + 1），EPS 按惯用利润口径（经调整 / GAAP）；同一财年本月末 ÷ 上月末 − 1，门槛 ±0.5%，前后值 ≤ 0 不算。没有"本月至今"列。需要进站口令解密。<br>
       · <b>月度历史（iFinD）</b>：港股自选（一手港股，不含只在美国上市的）与 A 股科技（名单同业绩日历）。财年 = FY1（4 月起为当年 +1，1–3 月为当年，与预期修正页一致），同一财年本月末 ÷ 上月末 − 1，门槛同上 ±0.5%；最后一列"本月至今"= 今天 vs 上月末。拐点 = 3 个月均值由负转正（转向上修）或由正转负（转向下修），或比 3 个月前变化 ≥ 30。少于 3 家有数的月份不计。iFinD EPS 是券商报表口径均值，和 Yahoo 经调整口径不同，不要混比水平值。<br>
       · 年初财年切换（4 月）当月，部分公司新财年预期刚建立，修正可能偏大。广度只看家数，不看幅度；一只股票的大幅修正在这里只算一家。
     </div>
   </section>
 </main>
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/bbg.js"></script>
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el, D=null, U1="自选股", U2="港股自选", U3=null, SELG=null;
+  var Z=ZZ, el=Z.el, D=null, U1="自选股", U2="自选股（BBG）", U3=null, SELG=null;
   Z.header("breadth");
   Z.foot("数据来源：Yahoo Finance（EPS Trend、EPS Revisions），同花顺 iFinD 一致预期（月末快照）。仅供个人跟踪参考，不构成投资建议。");
   function cspan(v,d,suf){ return Z.span(Z.isNum(v)?Z.sgn(v,d===undefined?1:d,suf===undefined?"%":suf):"—","num "+Z.cls(v)); }
@@ -84,9 +87,12 @@
     function col(v){ return Z.isNum(v)?(v>0?"#800000":(v<0?"#2f7d55":null)):null; }
     ["自选股","全球股市"].forEach(function(u){ var g=(D.yahoo[u]||{groups:[]}).groups[0]; if(!g) return;
       k(u+" 净广度（30 天）", Z.sgn(g.net,0), "上调 "+g.up+" / 下调 "+g.dn+" 家；之前两个月 "+Z.sgn(g.p_net,0), col(g.net)); });
-    var m=D.monthly["港股自选"];
+    var m=D.monthly["自选股（BBG）"]||D.monthly["港股自选（iFinD）"], mk=D.monthly["自选股（BBG）"]?"自选股 月度净广度（BBG）":"港股自选 月度净广度";
     if(m){ var r=m.rows[0], i=r.net.length-2; while(i>0&&!Z.isNum(r.net[i])) i--;
-      k("港股自选 月度净广度", Z.sgn(r.net[i],0), m.months[i]+"；3 个月均值 "+Z.sgn(r.ma3[i],0)+(Z.isNum(r.net[r.net.length-1])?"；本月至今 "+Z.sgn(r.net[r.net.length-1],0):""), col(r.net[i])); }
+      var last=m.months[m.months.length-1]==="本月至今";
+      if(!last) i=r.net.length-1;
+      while(i>0&&!Z.isNum(r.net[i])) i--;
+      k(mk, Z.sgn(r.net[i],0), m.months[i]+"；3 个月均值 "+Z.sgn(r.ma3[i],0)+(last&&Z.isNum(r.net[r.net.length-1])?"；本月至今 "+Z.sgn(r.net[r.net.length-1],0):""), col(r.net[i])); }
     var turns=[];
     Object.keys(D.yahoo).forEach(function(u){ D.yahoo[u].groups.forEach(function(g){ if(g.turn&&(g.turn.indexOf("转向")===0)&&g.n>=3) turns.push(g.name+" "+g.turn.replace("转向","转")); }); });
     k("拐点（近 30 天）", String(turns.length), turns.slice(0,4).join("、")+(turns.length>4?" 等":"")||"没有组由负转正 / 由正转负");
@@ -166,7 +172,13 @@
 
   Z.load("data/rev_breadth.json").then(function(d){
     D=d; Z.setMeta({as_of:d.today, updated:d.generated_at});
+    var ifd=D.monthly; D.monthly={};
+    Object.keys(ifd).forEach(function(k){ D.monthly[k==="港股自选"?"港股自选（iFinD）":k]=ifd[k]; });
     kpis(); drawYahoo(); drawMonthly(); drawDaily();
+    if(window.ZZBBG) ZZBBG.hist().then(function(H){
+      var b=H.breadth||{}, m={}; Object.keys(b).forEach(function(k){ m[k]=b[k]; }); Object.keys(D.monthly).forEach(function(k){ m[k]=D.monthly[k]; });
+      D.monthly=m; if(m["自选股（BBG）"]) U2="自选股（BBG）"; kpis(); drawMonthly();
+    }).catch(function(){});
   }).catch(function(){ document.querySelector("main").insertBefore(el("div",{cls:"placeholder"},"数据还没生成：下次全量运行后出现"), document.querySelector("main").children[1]); });
 })();
 </script>

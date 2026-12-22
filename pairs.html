@@ -54,7 +54,7 @@
       <div id="lg_pe"></div>
     </section>
     <section class="sec">
-      <div class="sec-h"><h2>3 个月 EPS 修正差 A − B</h2><span class="right">iFinD 一致预期月末快照，百分点；只有港股</span></div>
+      <div class="sec-h"><h2>3 个月 EPS 修正差 A − B</h2><span class="right" id="rev_src">iFinD 一致预期月末快照，百分点；只有港股</span></div>
       <div class="chart" id="c_rev"></div>
       <div id="lg_rev"></div>
     </section>
@@ -77,7 +77,7 @@
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note"><b>价格比</b>：A 收盘价 ÷ B 收盘价，周线，换算成起点 = 100。港股和美股中概混配时不换汇（港元盯住美元，只差一个常数，不影响分位）。近 5 年周线取自个股 PE band 的股价，没有 PE band 的（亏损股）只有近 2 年。<br><br>
     <b>PE 溢价</b>：A 的下一年 PE ÷ B 的下一年 PE − 1，口径同自选股页的 PE band（港股是 iFinD 一致预期月末快照，无前视；美股中概往年用事后实际 EPS，有前视）。亏损、PE 异常的周不计，所以亏损股没有这一项。<br><br>
-    <b>EPS 修正差</b>：两只各自"同一财年 EPS 预期，本月末 ÷ 3 个月前 − 1"相减，财年取两期都有的较晚一年。只有港股一手（含二次上市）有历史；美股中概只看当前 30 / 90 天修正（Yahoo）。<br><br>
+    <b>EPS 修正差</b>：两只各自"同一财年 EPS 预期，本月末 ÷ 3 个月前 − 1"相减。解锁后用 Bloomberg 月末一致预期（2021-11 起；两地上市用港股代码、每港股 EPS；财年 = 各自 FY1，EPS 按惯用口径，前后值 ≤ 0 或修正超过 ±100% 的月份不算），自选股全部有历史；没解锁时退回 iFinD 月末快照（只有港股一手，财年取两期都有的较晚一年）。<br><br>
     <b>回归半衰期</b>：近 3 年周度对数价格比做 AR(1)，价比偏离均值后平均要多少周回到一半；"不回归"表示这段时间价比更像趋势。<b>beta / 对冲比例</b>：近 120 个共同交易日，A 日收益对 B 日收益回归的斜率，即做多 1 元 A 需要做空多少元 B 才能中性。<br><br>
     分位和 z 值只是描述历史位置，不代表一定回归；公司基本面变化（业务拆分、回购、并表）会让价比长期偏离。</div>
   </section>
@@ -88,9 +88,9 @@
 <script>
 (function(){
   "use strict";
-  var Z=ZZ, el=Z.el, C=Z.C, isNum=Z.isNum;
+  var Z=ZZ, el=Z.el, C=Z.C, isNum=Z.isNum, REVSRC="iFinD";
   Z.header("pairs");
-  Z.foot("数据来源：Yahoo Finance、同花顺 iFinD 一致预期（均为工作台已有数据，本页不另取数据）。统计为机械计算，仅供个人跟踪参考，不构成投资建议。");
+  Z.foot("数据来源：Yahoo Finance、Bloomberg 一致预期（加密）、同花顺 iFinD 一致预期（均为工作台已有数据，本页不另取数据）。统计为机械计算，仅供个人跟踪参考，不构成投资建议。");
   var D, S, A=null, B=null;
 
   function fail(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); }
@@ -163,7 +163,7 @@
       {key:"pm",label:"PE 溢价",title:"A 下一年 PE ÷ B − 1",sort:function(x){return x.c.ps&&x.c.ps.cur;},fmt:function(x){ return Z.span(x.c.ps?Z.sgn(x.c.ps.cur,0,"%"):"—","num"); }},
       {key:"pp",label:"溢价分位",sort:function(x){return x.c.ps&&x.c.ps.pct;},fmt:function(x){ return pctSpan(x.c.ps&&x.c.ps.pct); }},
       {key:"y30",label:"修正差 30天",title:"Yahoo EPS 30 天修正，A − B，百分点",sort:function(x){return x.c.y30;},fmt:function(x){ return Z.span(Z.sgn(x.c.y30,1),"num "+Z.cls(x.c.y30)); }},
-      {key:"rd",label:"修正差 3月",title:"iFinD 3 个月 EPS 修正，A − B，百分点（最近一个月末）",sort:function(x){return x.c.rds&&x.c.rds.cur;},fmt:function(x){ return Z.span(x.c.rds?Z.sgn(x.c.rds.cur,1):"—","num "+(x.c.rds?Z.cls(x.c.rds.cur):"")); }},
+      {key:"rd",label:"修正差 3月",title:"3 个月 EPS 修正，A − B，百分点（最近一个月末；有 BBG 历史用 BBG，否则 iFinD）",sort:function(x){return x.c.rds&&x.c.rds.cur;},fmt:function(x){ return Z.span(x.c.rds?Z.sgn(x.c.rds.cur,1):"—","num "+(x.c.rds?Z.cls(x.c.rds.cur):"")); }},
       {key:"co",label:"120日相关",sort:function(x){return x.c.cb&&x.c.cb.corr;},fmt:function(x){ return Z.span(x.c.cb?Z.f(x.c.cb.corr,2):"—","num"); }}
     ], rows, {limit:0, onClick:function(x){ select(x.p.a,x.p.b,true); }, selected:function(x){ return x.p.a===A&&x.p.b===B; }});
   }
@@ -184,8 +184,8 @@
     kpi(K,"PE A / B", (isNum(sa.pe_band)?Z.f(sa.pe_band,1):"—")+" / "+(isNum(sb.pe_band)?Z.f(sb.pe_band,1):"—"), "下一年 PE，倍");
     kpi(K,"PE 溢价", c.ps?Z.sgn(c.ps.cur,0,"%"):"—", c.ps?"分位 "+c.ps.pct+" · 5 年均值 "+Z.sgn(c.ps.mean,0,"%"):"有一方亏损或无 PE");
     var bA=sa.bbg, bB=sb.bbg, bd=bA&&bB&&isNum(bA.e1m)&&isNum(bB.e1m)?bA.e1m-bB.e1m:null;
-    if(isNum(bd)) kpi(K,"EPS 修正差（BBG）", Z.sgn(bd,1), "1 个月，百分点；3 个月 "+(isNum(bA.e3m)&&isNum(bB.e3m)?Z.sgn(bA.e3m-bB.e3m,1):"—")+(c.rds?" · iFinD 3 个月分位 "+c.rds.pct:""));
-    else kpi(K,"EPS 修正差", c.rds?Z.sgn(c.rds.cur,1):(isNum(c.y30)?Z.sgn(c.y30,1):"—"), c.rds?"3 个月 iFinD · 分位 "+c.rds.pct+(isNum(c.y30)?" · Yahoo 30天 "+Z.sgn(c.y30,1):""):"Yahoo 30 天，百分点");
+    if(isNum(bd)) kpi(K,"EPS 修正差（BBG）", Z.sgn(bd,1), "1 个月，百分点；3 个月 "+(isNum(bA.e3m)&&isNum(bB.e3m)?Z.sgn(bA.e3m-bB.e3m,1):"—")+(c.rds?" · "+REVSRC+" 3 个月历史分位 "+c.rds.pct:""));
+    else kpi(K,"EPS 修正差", c.rds?Z.sgn(c.rds.cur,1):(isNum(c.y30)?Z.sgn(c.y30,1):"—"), c.rds?"3 个月 "+REVSRC+" · 分位 "+c.rds.pct+(isNum(c.y30)?" · Yahoo 30天 "+Z.sgn(c.y30,1):""):"Yahoo 30 天，百分点");
     kpi(K,"相关 / beta", c.cb?Z.f(c.cb.corr,2)+" / "+Z.f(c.cb.beta,2):"—", "近 120 个共同交易日");
     kpi(K,"回归半衰期", c.hl===null?"—":(c.hl===Infinity?"不回归":Z.f(c.hl,0)+" 周"), "近 3 年周线 AR(1)");
 
@@ -211,7 +211,7 @@
       lr.appendChild(Z.legend([["A − B（柱）",C.RED],[sa.name+" 3 个月修正","#b8860b"],[sb.name+" 3 个月修正","#3e5c76"]]));
     } else {
       var bx=document.getElementById("c_rev"); bx.innerHTML="";
-      bx.appendChild(el("div",{cls:"empty"},"有一方没有 iFinD 历史一致预期（美股中概或亏损股）。当前 Yahoo 修正差：30 天 "+Z.sgn(c.y30,1)+"、90 天 "+Z.sgn(c.y90,1)+" 个百分点"));
+      bx.appendChild(el("div",{cls:"empty"},(REVSRC==="BBG"?"有一方没有 BBG 历史一致预期或 EPS ≤ 0（亏损股）。":"有一方没有 iFinD 历史一致预期（美股中概或亏损股）。")+"当前 Yahoo 修正差：30 天 "+Z.sgn(c.y30,1)+"、90 天 "+Z.sgn(c.y90,1)+" 个百分点"));
     }
     // 日线
     var d100=rebase(c.dr), ma=d100.map(function(_,i){ if(i<59) return null; var s=0; for(var k=i-59;k<=i;k++) s+=d100[k]; return s/60; });
@@ -265,6 +265,13 @@
   /* 财务预测 BBG 优先（用户 2026-12-22）：浏览器解密后给每只补 bbg_* 字段，再重画对比 */
   function addBBG(){
     if(!window.ZZBBG||!S) return;
+    ZZBBG.hist().then(function(H){
+      var P=H.pairs; if(!P||!P.months||!P.rev) return;
+      D.months=P.months; REVSRC="BBG";
+      Object.keys(S).forEach(function(c){ S[c].m_rev=P.rev[c]||null; });
+      var rs=document.getElementById("rev_src"); if(rs) rs.textContent="Bloomberg 一致预期月末值（各自 FY1，惯用口径），百分点";
+      drawTable(); if(A&&B) drawDetail();
+    }).catch(function(){});
     ZZBBG.load().then(function(X){
       Object.keys(S).forEach(function(c){
         var it=X.items[c]; if(!it) return; var r=ZZBBG.row(c,it), y=it.y||{}, k=ZZBBG.epsKey(it), f1=String(it.fy0+1), f0=String(it.fy0);
