@@ -142,12 +142,13 @@
 <script src="assets/vault.js"></script>
 <script src="assets/views.js"></script>
 <script src="assets/bbg.js"></script>
+<script src="assets/peband_bbg.js"></script>
 <script>
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, isNum=Z.isNum, RED=Z.C.RED, GREEN=Z.C.GREEN;
   Z.header("us");
-  var D=null, EX=null, LAY="全部", SEC="", PER="chg_1d", SEL=null, CACHE={}, PBC={};
+  var D=null, EX=null, LAY="全部", SEC="", PER="chg_1d", SEL=null, CACHE={}, PBC={}, PBD=null, PBB={};
   var PERS=[["chg_1d","1 日"],["chg_5d","5 日"],["chg_20d","20 日"],["chg_60d","60 日"],["chg_ytd","年初至今"]];
 
   function med(a){ a=a.filter(isNum).sort(function(x,y){return x-y;}); if(!a.length) return null; var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
@@ -392,14 +393,19 @@
     if(!pe){ pb.appendChild(el("div",{cls:"empty"},EX?"没有 PE band（EPS 为负、历史不足一年，或 Yahoo 没有历史业绩）":"数据加载中")); }
     else {
       ps.textContent="当前 "+Z.f(pe.cur,1)+"x · 均值 "+Z.f(pe.mean,1)+"x · "+(isNum(pe.z)?Z.sgn(pe.z,1)+"σ":"")+(isNum(pe.pctile)?" · 分位 "+Z.f(pe.pctile,0)+"%":"");
-      var drawPB=function(B){
+      var drawPB=function(B0){
+        // 有 BBG 历史就换成 BBG 下一财年 EPS（股价、财年结束月沿用这份文件）；算不出或口径对不上退回 Yahoo
+        var B=B0, G=null;
+        if(PBD){ if(!(code in PBB)) PBB[code]=ZZPB.band(code,{dates:B0.dates,price:B0.price,ccy:B0.ccy,fy_end:B0.fy_end},PBD,{ref:B0.cur}); G=PBB[code]; }
+        if(G&&!G.err){ B=G; ps.textContent="当前 "+Z.f(B.cur,1)+"x · 均值 "+Z.f(B.mean,1)+"x · "+(isNum(B.z)?Z.sgn(B.z,1)+"σ":"")+(isNum(B.pctile)?" · 分位 "+Z.f(B.pctile,0)+"%":"")+" · Bloomberg"; }
         var c=function(m){ return B.dates.map(function(){return m;}); }, PBc=["#b5b5b5","#8a8a8a",RED,"#8a8a8a","#b5b5b5"];
         var lv=[[B.mean+2*B.sd,"6,3","+2σ"],[B.mean+B.sd,"3,3","+1σ"],[B.mean,"","均值"],[B.mean-B.sd,"3,3","-1σ"],[B.mean-2*B.sd,"6,3","-2σ"]];
         var ser=lv.filter(function(x){return x[0]>0;}).map(function(x,i){ return {values:c(x[0]),color:PBc[i],dash:x[1],label:x[2]}; });
         ser.push({values:B.pe,color:"#111",width:1.8,label:"PE"});
         Z.chart(pb,B.dates,ser,{h:200});
         pl.appendChild(Z.legend([["PE","#111"],["均值",RED],["±1σ","#8a8a8a",1],["±2σ","#b5b5b5",1]]));
-        pn.textContent="自 "+B.start+"，"+B.n_weeks+" 周。"+(B.fy_actual&&B.fy_actual.length?"FY"+B.fy_actual[0]+"–FY"+B.fy_actual[B.fy_actual.length-1]+" 用实际 EPS（事后值），":"")+((B.fy_est||[]).length?"FY"+B.fy_est.join(" / FY")+" 用 Yahoo 当前一致预期。":"")+(B.eps_fx==="fx"?"EPS 按周汇率换算成股价货币。":"");
+        if(B.basis==="bbg"){ pn.textContent="自 "+B.start+"，"+B.n_weeks+" 周。EPS = Bloomberg 当时的下一财年一致预期（月末快照，最近一个月用每周快照）"+(B.eps_field==="eps_g"?"GAAP":"经调整")+" EPS，无前视"+(B.eps_ccy&&B.eps_ccy!==B.ccy?"，"+B.eps_ccy+" 按周汇率换成 "+B.ccy:"")+"。"; return; }
+        pn.textContent=(G&&G.err?"BBG 版未用（"+G.err+"）。":"")+"自 "+B.start+"，"+B.n_weeks+" 周。"+(B.fy_actual&&B.fy_actual.length?"FY"+B.fy_actual[0]+"–FY"+B.fy_actual[B.fy_actual.length-1]+" 用实际 EPS（事后值），":"")+((B.fy_est||[]).length?"FY"+B.fy_est.join(" / FY")+" 用 Yahoo 当前一致预期。":"")+(B.eps_fx==="fx"?"EPS 按周汇率换算成股价货币。":"");
       };
       if(PBC[code]) drawPB(PBC[code]); else Z.load("data/us/peband/"+encodeURIComponent(code)+".json").then(function(B){ PBC[code]=B; if(SEL===code) drawPB(B); }).catch(function(){ pb.innerHTML='<div class="empty">PE band 加载失败</div>'; });
     }
@@ -432,6 +438,7 @@
     D.sectors.forEach(function(k){ if(n[k]) f.appendChild(el("option",{value:k},k+"（"+n[k]+"）")); }); f.value=SEC;
   }
 
+  if(window.ZZPB) ZZPB.load().then(function(x){ PBD=x; PBB={}; if(SEL&&D) show(SEL,false); }).catch(function(){});
   Z.load("data/us/extra.json").then(function(x){ EX=x; if(D){ drawCal(); drawRank(); if(SEL) show(SEL,false); } }).catch(function(){ EX={stocks:{}}; });
   function loadBBG(){ if(!window.ZZBBG) return; ZZBBG.load().then(function(x){ BB=x; overlay(); if(D){ drawAll(); if(SEL) show(SEL,false); } }).catch(function(){}); }
   Z.load("data/us.json").then(function(d){

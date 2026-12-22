@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "mkt" / "pe_band_eps.csv"
 META = ROOT / "data" / "mkt" / "pe_band_meta.json"
 OUT = ROOT / "data" / "pe_band.json"
+OUT_PX = ROOT / "data" / "pe_band_px.json"   # 周线股价 + 财年结束月：浏览器解密 BBG 历史 EPS 后自己算 PE band
+OUT_FX = ROOT / "data" / "fx_weekly.json"     # 周线汇率（每单位外币折多少美元）
+FX_CCY = ("CNY", "HKD", "EUR", "JPY", "KRW", "TWD", "GBP", "CHF")
 YEARS = 5
 STALE_DAYS = 62     # 快照超过这个天数不再沿用
 MAX_CALLS = 400          # 单次运行 iFinD 调用上限（首次回补约 150–200 次）
@@ -265,6 +268,48 @@ def us_band(stocks, start):
     return out
 
 
+def write_px(cfg, start, today):
+    """不依赖 iFinD：自选股全部 47 只的周线收盘、股价货币、财年结束月，及周线汇率。
+    BBG 历史一致预期只有密文（Actions 解不了），PE band 的 BBG 版在浏览器里用这些价格算。"""
+    import yfinance as yf
+
+    stocks = cfg["stocks"]
+    codes = [s["code"] for s in stocks]
+    fye_cfg = (cfg.get("earnings_calendar") or {}).get("fiscal_year_end") or {}
+    meta = load_meta(codes)
+    try:
+        px = yf.download(codes, start=start, interval="1wk", auto_adjust=False, progress=False, group_by="column")["Close"]
+        px.index = pd.to_datetime(px.index).tz_localize(None)
+    except Exception as e:  # noqa: BLE001
+        print(f"  周线股价失败：{type(e).__name__}")
+        return
+    out = {}
+    for s in stocks:
+        c = s["code"]
+        if c not in px:
+            continue
+        p = px[c].dropna()
+        if len(p) < 20:
+            continue
+        m = meta.get(c) or {}
+        out[c] = {"dates": [d.strftime("%Y-%m-%d") for d in p.index], "price": [round(float(v), 3) for v in p],
+                  "ccy": m.get("px_ccy") or ("HKD" if c.endswith(".HK") else "USD"),
+                  "fy_end": int(fye_cfg.get(c) or m.get("fy_end") or 12)}
+    OUT_PX.write_text(json.dumps({"as_of": today.isoformat(), "stocks": out}, ensure_ascii=False))
+    fx = {}
+    for k in FX_CCY:
+        try:
+            h = yf.Ticker(f"{k}USD=X").history(start=start, interval="1wk")["Close"].dropna()
+            h.index = pd.to_datetime(h.index).tz_localize(None)
+            if len(h) > 20:
+                fx[k] = {"dates": [d.strftime("%Y-%m-%d") for d in h.index], "v": [float(f"{v:.6g}") for v in h]}
+        except Exception:  # noqa: BLE001
+            pass
+    if fx:
+        OUT_FX.write_text(json.dumps({"as_of": today.isoformat(), "usd_per": fx}, ensure_ascii=False))
+    print(f"  周线股价 {len(out)}/{len(codes)} 只，汇率 {len(fx)}/{len(FX_CCY)} 种")
+
+
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     stocks = [s for s in cfg["stocks"] if str(s["code"]).endswith(".HK")]
@@ -272,6 +317,10 @@ def main():
     codes = [s["code"] for s in stocks]
     today = date.today()
     start = (today - timedelta(days=365 * YEARS + 10)).isoformat()
+    try:
+        write_px(cfg, start, today)
+    except Exception as e:  # noqa: BLE001
+        print(f"  周线股价 / 汇率失败：{type(e).__name__}")
     if "--us-only" in sys.argv:  # 分支上试跑：只算美股，并入现有文件
         old = json.loads(OUT.read_text()) if OUT.exists() else {"stocks": {}}
         old["stocks"].update(us_band(us_stocks, start))

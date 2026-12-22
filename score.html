@@ -121,6 +121,7 @@
 <script src="assets/vault.js"></script>
 <script src="assets/views.js"></script>
 <script src="assets/bbg.js"></script>
+<script src="assets/peband_bbg.js"></script>
 <script>ZZ.header("score");</script>
 <div class="wrap">
   <header>
@@ -162,7 +163,7 @@
   "use strict";
   var RED="#800000", INK="#111", G2="#777", G3="#b5b5b5", G4="#e4e4e4";
   var tip=document.getElementById("tip");
-  var PEB=null, DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
+  var PEB=null, PBB={}, PBBDONE=false, DATA=null, SECTOR="全部", SEL=null, SHOW_ALL_TECH=false; var RANK_OPEN=false;
   // 市场确认层默认显示计分的 5 项，其余为参考指标（不计分，点"展开"可看）
   var TECH_SHOW=["rs_60d","mom_120_20","dist_high","low_vol","trend_state"];
 
@@ -562,6 +563,8 @@
   // PE band 配色：偏贵一侧暗红、偏便宜一侧绿，2σ 深、1σ 浅，均值灰
   var PB=["#800000","#d9817a","#777","#7fbf9b","#2f7d55"];
   function PBLG(main){ return [[main,INK],["+2σ",PB[0],1],["+1σ",PB[1],1],["均值",PB[2]],["-1σ",PB[3],1],["-2σ",PB[4],1]]; }
+  /* PE band 用哪个：BBG（浏览器解密算，用户 12-22 定非 A 股优先）> iFinD / Yahoo（pe_band.json） */
+  function pickBand(code){ var b=PBB[code]; if(b&&!b.err) return b; return PEB&&PEB.stocks?PEB.stocks[code]:null; }
   function card(s,i){
     var c=el("div",{cls:"card",id:"c-"+i});
     var h=el("div",{cls:"card-h"});
@@ -656,10 +659,10 @@
     var c4=el("div",{cls:"chart"}); c4.appendChild(el("h4",null,"沽空比例（沽空股数 / 成交股数）"));
     if(s.hk_code) c4.appendChild(el("div",{"data-chart":"short","data-i":i})); else c4.appendChild(el("div",{cls:"empty"},"美股，不适用"));
     ch2.appendChild(c4); c.appendChild(ch2);
-    var ch3=el("div",{cls:"charts2"}), B=PEB&&PEB.stocks?PEB.stocks[s.code]:null;
+    var ch3=el("div",{cls:"charts2"}), B=pickBand(s.code);
     var c6=el("div",{cls:"chart"}), c7=el("div",{cls:"chart"});
-    var TTM=B&&B.basis==="fy_next_actual";
-    c6.appendChild(el("h4",null,"PE band（下一年 PE，近"+((PEB&&PEB.years)||5)+"年）"));
+    var TTM=B&&B.basis==="fy_next_actual", BBGB=B&&B.basis==="bbg", BERR=PBB[s.code]&&PBB[s.code].err;
+    c6.appendChild(el("h4",null,"PE band（下一年 PE，近"+((PEB&&PEB.years)||5)+"年"+(BBGB?"，Bloomberg 一致预期":"")+"）"));
     c7.appendChild(el("h4",null,"股价与 PE 倍数通道"));
     if(B){
       var sub="当前 "+(B.cur===null?"—":f1(B.cur)+"x")+" · 均值 "+f1(B.mean)+"x · σ "+f1(B.sd)+"x"+(B.z===null?"":" · 偏离 "+(B.z>=0?"+":"")+f1(B.z,1)+"σ")+(B.pctile===null?"":" · 历史分位 "+Math.round(B.pctile)+"%")+" · 自 "+B.start+(B.n_excl?" · "+B.n_excl+" 周 EPS 接近 0 未计入":"");
@@ -669,9 +672,9 @@
       c7.appendChild(el("div",{cls:"pebs"},"各线 = 下一年 EPS × 对应倍数（均值、±1σ、±2σ），单位 "+(B.ccy||"")));
       c7.appendChild(legend(PBLG("收盘")));
       c7.appendChild(el("div",{"data-chart":"pxb","data-i":i}));
-      c6.appendChild(el("div",{cls:"pebs",style:"margin-top:4px;color:#888"},TTM?"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；非 12 月年结的用当前财年之后那一年）。美股 iFinD 没有，Yahoo 也没有历史一致预期：已披露完的财年用实际 EPS（经调整，四季相加），"+((B.fy_est||[]).join("、")||"未披露的财年")+" 用 Yahoo 当前一致预期。往年是事后实际值，不是当时的预期。":"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；阿里等非 12 月年结的用当前财年之后那一年，如 2026 年 12 月用 FY2028），财年按结束年份记。EPS = 同花顺 iFinD 当时（各月末）的一致预期；iFinD 多为报表口径，PE 一般比上方 Yahoo 经调整口径高一成左右。"));
+      c6.appendChild(el("div",{cls:"pebs",style:"margin-top:4px;color:#888"},BBGB?"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；非 12 月年结的用当前财年之后那一年，如阿里 2026 年 12 月用 FY2028），财年按结束年份记。EPS = Bloomberg 当时的一致预期（月末快照，最近一个月用每周快照，无前视）："+(B.eps_field==="eps_g"?"GAAP EPS":"经调整 EPS")+"，"+B.eps_ccy+(B.eps_ccy!==B.ccy?" 按当周汇率换成 "+B.ccy:"")+(B.ads&&B.ads>1?"；周度快照是 ADR 代码，按 1 ADS = "+B.ads+" 股换算":"")+"。":(BERR?"BBG 版不可用（"+BERR+"），下面是原口径：":"")+(TTM?"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；非 12 月年结的用当前财年之后那一年）。美股 iFinD 没有，Yahoo 也没有历史一致预期：已披露完的财年用实际 EPS（经调整，四季相加），"+((B.fy_est||[]).join("、")||"未披露的财年")+" 用 Yahoo 当前一致预期。往年是事后实际值，不是当时的预期。":"下一年 = 下一财年（12 月年结的 2026 年各周用 FY2027；阿里等非 12 月年结的用当前财年之后那一年，如 2026 年 12 月用 FY2028），财年按结束年份记。EPS = 同花顺 iFinD 当时（各月末）的一致预期；iFinD 多为报表口径，PE 一般比上方 Yahoo 经调整口径高一成左右。")));
     } else {
-      var why=!PEB?"数据加载中":((PEB.skipped||{})[s.code]?"暂不显示："+PEB.skipped[s.code]:"EPS 为负或历史不足一年，PE 没有意义");
+      var why=!PEB?"数据加载中":(BERR?"暂不显示："+BERR+((PEB.skipped||{})[s.code]?"；原口径："+PEB.skipped[s.code]:""):((PEB.skipped||{})[s.code]?"暂不显示："+PEB.skipped[s.code]:"EPS 为负或历史不足一年，PE 没有意义"));
       c6.appendChild(el("div",{cls:"empty"},why)); c7.appendChild(el("div",{cls:"empty"},why));
     }
     ch3.appendChild(c6); ch3.appendChild(c7); c.appendChild(ch3);
@@ -705,7 +708,7 @@
         if(!H||H.dates.length<2){ box.innerHTML='<div class="empty">满 2 个交易日后显示</div>'; return; }
         lineChart(box,H.dates,[{values:H.values,color:RED,width:1.6,label:"综合分"}],{h:170,unit:"score",min:0,max:100,refs:[DATA.signal.cautious,DATA.signal.positive]});
       } else if(k==="peb"||k==="pxb"){
-        var B=PEB&&PEB.stocks[s.code]; if(!B) return;
+        var B=pickBand(s.code); if(!B) return;
         var cst=function(m){ return B.dates.map(function(){ return m; }); };
         var lv=[[B.mean+2*B.sd,PB[0],"6,3","+2σ"],[B.mean+B.sd,PB[1],"3,3","+1σ"],[B.mean,PB[2],"","均值"],[B.mean-B.sd,PB[3],"3,3","-1σ"],[B.mean-2*B.sd,PB[4],"6,3","-2σ"]];
         if(k==="peb"){
@@ -778,6 +781,15 @@
 
   fetch("data/crowding.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.stocks){ SUBMAP={}; c.stocks.forEach(function(s){ if(s.sub) SUBMAP[s.code]=s.sub; }); if(DATA) drawFactorMap(); } }).catch(function(){});
   fetch("data/pe_band.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(p){ PEB=p||{stocks:{}}; if(DATA) render(DATA); }).catch(function(){ PEB={stocks:{}}; });
+  // BBG 版 PE band：解密后在浏览器里算（没有口令或解密失败就沿用 pe_band.json）
+  Promise.all([fetch("data/pe_band_px.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }),
+               fetch("data/pe_band.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }),
+               window.ZZPB?ZZPB.load():Promise.reject(new Error("nobbg"))])
+    .then(function(a){
+      var px=(a[0]&&a[0].stocks)||{}, old=(a[1]&&a[1].stocks)||{};
+      Object.keys(px).forEach(function(c){ try{ PBB[c]=ZZPB.band(c,px[c],a[2],{ref:old[c]&&old[c].cur}); }catch(e){ PBB[c]={err:"计算出错"}; } });
+      PBBDONE=true; if(DATA) render(DATA);
+    }).catch(function(){ PBBDONE=true; });
   if(window.ZZBBG){ Promise.all([ZZBBG.load(), CDET===null?fetch("data/consensus_detail.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }):Promise.resolve(CDET)])
     .then(function(a){ BB=a[0]; if(CDET===null) CDET=a[1]||{}; if(DATA) render(DATA); }).catch(function(){}); }
   var MMP=fetch("data/my_models/index.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():{}; }).then(function(x){ MMIDX=x||{}; }).catch(function(){ MMIDX={}; });
