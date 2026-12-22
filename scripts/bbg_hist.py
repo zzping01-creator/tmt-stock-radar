@@ -1,6 +1,12 @@
 """读 Bloomberg 5 年月度历史一致预期 EPS（scripts/bbg_hist_template.py 生成的模板，用户刷新后另存 BBG_HIST_*.xlsx）。
 
-    python3 -I scripts/bbg_hist.py /mnt/project-files/bbg/hist/BBG_HIST_YYYYMMDD.xlsx [--force]
+    python3 -I scripts/bbg_hist.py [/mnt/project-files/bbg/hist/BBG_HIST_YYYYMMDD.xlsx] [--force]
+    （不给文件就用 hist/ 里最新的 BBG_HIST_*.xlsx；每周跑完 bbg.py 后再跑一次这个，把新快照接到历史后面）
+
+接每周快照（/mnt/project-files/bbg/raw/BBG_YYYYMMDD.xlsx 的「当前」页，读法同 bbg.py）：
+  只接历史最后一个月之后的月份；同一个月有几份时用日期最晚（离月末最近）的一份，asof = 快照日期（当月未完也接，作"本月至今"）。
+  快照里用 ADR 代码的公司要换成每港股：用快照「1个月前」页对历史最后一个月末，同财年比值的中位数取整成换股比例 k
+  （各财年比值都在 k 的 ±8% 内、币种相同才算换得上）；k = 1 就是同一口径。换不上的公司不接，日志列出代码。
 
 输出：
   /mnt/project-files/bbg/hist/eps_hist.csv   明文，只在项目文件夹（不入库）：asof,code,fy,field,eps,ccy
@@ -94,6 +100,13 @@ def read_meta(path):
             fye = r[5].month
         out[r[1]] = (fye or 12, str(r[3] or "non-GAAP"))
     return out
+
+
+def read_tickers(path):
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    if "公司" not in wb.sheetnames:
+        return {}
+    return {r[1]: str(r[0]).strip() for r in list(wb["公司"].iter_rows(values_only=True))[1:] if r and r[0] and r[1]}
 
 
 def month_end(y, m):
@@ -213,15 +226,91 @@ def derive(recs, meta):
     return {"as_of": months[-1] if months else None, "pairs": {"months": months, "rev": pairs}, "breadth": br}
 
 
+def extend(recs, raw_dir=Path("/mnt/project-files/bbg/raw"), hist_tk=None):
+    """把每周快照接到历史后面。返回 (新增记录, 接上家数, 换不上的代码)。"""
+    import bbg  # 同目录 scripts/bbg.py
+    files = sorted(raw_dir.glob("BBG_*.xlsx"))
+    if not files or not recs:
+        return [], 0, []
+    last = max(r[0] for r in recs)[:7]
+    snaps = []
+    for f in files:
+        try:
+            sn = bbg.read_file(f, strict=False)
+        except SystemExit:
+            continue
+        snaps.append(sn)
+    # 每个月取日期最晚的一份
+    by_m = {}
+    for sn in snaps:
+        m = sn["date"].isoformat()[:7]
+        if m > last and (m not in by_m or sn["date"] > by_m[m]["date"]):
+            by_m[m] = sn
+    if not by_m:
+        return [], 0, []
+    H = {}  # (code, fld, fy) → 历史最后一个月末的值
+    ccy = {}
+    for d, code, fy, fld, x, c in recs:
+        ccy[code] = c
+        if d[:7] == last:
+            H[(code, fld, fy)] = x
+    # 换股比例：用最早一份接上的快照的「1个月前」页（日期最接近历史最后月末）比
+    first = by_m[min(by_m)]
+    ref = first.get("h1") or first["cur"]
+    k_of, bad = {}, []
+    for code, it in ref.items():
+        if code not in ccy:
+            continue
+        rs = []
+        for fy, b in (it.get("y") or {}).items():
+            for fk in ("eps", "eps_g"):
+                h = H.get((code, fk, int(fy)))
+                v = b.get(fk)
+                if h and v and h > 0 and v > 0:
+                    rs.append(v / h)
+        same_ccy = not it.get("ccy") or not ccy[code] or it.get("ccy") == ccy[code]
+        if same_ccy and hist_tk and str(it.get("bbg") or "").strip() == hist_tk.get(code):
+            k_of[code] = 1  # 快照和历史是同一个 BBG 代码：同一口径，不用换算
+            continue
+        if not rs:
+            bad.append(code)
+            continue
+        rs.sort()
+        med = rs[len(rs) // 2]
+        k = max(1, round(med))
+        # 「1个月前」与历史月末差约一周，期间有修正，所以只要求中位数贴近整数比例
+        if same_ccy and med > 0.9 and abs(med / k - 1) < 0.08 and sum(abs(x / k - 1) < 0.15 for x in rs) * 2 > len(rs):
+            k_of[code] = k
+        else:
+            bad.append(code)
+    out = []
+    for m, sn in sorted(by_m.items()):
+        d = sn["date"].isoformat()
+        for code, k in k_of.items():
+            it = sn["cur"].get(code) or {}
+            for fy, b in (it.get("y") or {}).items():
+                for fk in ("eps", "eps_g"):
+                    v = b.get(fk)
+                    if v is not None and str(fy).isdigit():
+                        out.append((d, code, int(fy), fk, v / k, ccy[code]))
+    return out, len(k_of), sorted(bad)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
-        sys.exit(__doc__)
+        hs = sorted(OUT_CSV.parent.glob("BBG_HIST_*.xlsx"))
+        if not hs:
+            sys.exit(__doc__)
+        args = [str(hs[-1])]
     recs, bad, ok, empty = read(args[0])
     total = len(recs) + bad
     print(f"BBG 历史：{len(recs)} 个点，{ok} 行有数、{empty} 行空，没刷完 / 出错 {bad} 格")
     if total and bad / total > 0.01 and "--force" not in sys.argv:
         sys.exit("没刷完的格子超过 1%，请在终端刷完再存；确实要读加 --force")
+    ext, nk, nok = extend(recs, hist_tk=read_tickers(args[0]))
+    recs += ext
+    print(f"接每周快照：{nk} 家接上 {len(ext)} 个点（{', '.join(sorted({r[0] for r in ext})) or '没有新月份'}）；换不上 {len(nok)} 家：{' '.join(nok)}")
     recs.sort()
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     with OUT_CSV.open("w", newline="") as f:
