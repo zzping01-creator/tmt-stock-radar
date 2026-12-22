@@ -64,7 +64,7 @@
   .mini{display:inline-block;width:46px;height:6px;background:var(--g4);position:relative;vertical-align:middle;margin-left:4px}
   .mini i{position:absolute;left:0;top:0;bottom:0;background:var(--red)}
   .na{color:var(--g3)}
-  .charts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:10px}
+  .charts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:10px}
   .charts2{display:grid;grid-template-columns:2fr 2fr;gap:12px;margin-top:10px}
   .pebs{font-size:12px;color:#555;margin:-2px 0 4px}
   .chart h4{margin:0 0 2px;font-size:12.5px;color:var(--g1);font-weight:600}
@@ -122,6 +122,7 @@
 <script src="assets/views.js"></script>
 <script src="assets/bbg.js"></script>
 <script src="assets/peband_bbg.js"></script>
+<script src="assets/weekly.js"></script>
 <script>ZZ.header("score");</script>
 <div class="wrap">
   <header>
@@ -135,7 +136,7 @@
   <div class="tblwrap">
     <table id="rank">
       <thead><tr>
-        <th>#</th><th class="l">股票</th><th class="l">综合分</th><th>信号</th>
+        <th>#</th><th class="l">股票</th><th class="l">综合分</th><th>信号</th><th title="周线方向：周收盘与 30 周线的位置、30 周线的方向；只展示，不影响打分">周线</th>
         <th>预期</th><th>市场确认</th><th>资金面</th><th>拥挤度</th><th>收盘</th><th>1日</th><th>20日</th><th class="l">主要依据</th>
       </tr></thead>
       <tbody></tbody>
@@ -299,6 +300,7 @@
       [d.signal.cautious,d.signal.positive].forEach(function(p){ var u=el("u"); u.style.left=p+"%"; bar.appendChild(u); });
       tds.appendChild(bar); tr.appendChild(tds);
       var tdg=el("td"); tdg.appendChild(el("span",{cls:"sig "+sigCls(s.signal)},s.signal)); tr.appendChild(tdg);
+      var tdw=el("td"); tdw.appendChild(ZZWK.badge(s.code)); tr.appendChild(tdw);
       ["fundamental","technical","flow"].forEach(function(k){ var td=el("td"); td.appendChild(heat(s.layers[k].score)); tr.appendChild(td); });
       var tdc=el("td",{cls:"num"},s.crowd===null||s.crowd===undefined?"—":Math.round(s.crowd)+(s.crowd>=70?" 拥挤":(s.crowd<=30?" 冷":""))); if(s.crowd>=70){ tdc.style.color=RED; tdc.style.fontWeight="700"; } tr.appendChild(tdc);
       tr.appendChild(el("td",{cls:"num"},f1(s.price,2)));
@@ -338,6 +340,7 @@
     var cards=document.getElementById("cards"); cards.innerHTML="";
     d.stocks.forEach(function(s,i){ if(s.code===SEL) cards.appendChild(card(s,i)); });
     drawCharts();
+    cards.querySelectorAll(".wk").forEach(function(b){ b._wkMount(); });
     renderMethod(d);
   }
 
@@ -602,6 +605,14 @@
     if(MMIDX&&MMIDX[s.code]){ var mmb=el("div",{cls:"mm",id:"mm-"+i}); mmb.appendChild(el("div",{cls:"pend"},"我的模型加载中…")); c.appendChild(mmb); loadMine(s,mmb); }
     if(window.ZZV){ var itb=el("div",{cls:"it",id:"it-"+i}); itb.style.display="none"; c.appendChild(itb); ZZV.mount(itb,s.code); }
 
+    // 周线为主的技术面：默认周 K，"日线 1 年"按钮切回原来的价格均线图和日线 MACD
+    var wkb=el("div",{cls:"wk"}); c.appendChild(wkb);
+    wkb._wkMount=function(){ ZZWK.mount(wkb,s,function(box){
+      var a=el("div",{cls:"chart"}); a.appendChild(legend([["收盘",INK],["MA20",RED],["MA60",G2],["MA120",G3],["MA250",G3,1]])); a.appendChild(el("div",{"data-chart":"px","data-i":i}));
+      a.appendChild(el("h4",{style:"margin-top:8px"},"日线 MACD(12,26,9)")); a.appendChild(legend([["DIF",INK],["DEA",RED],["柱",G3]])); a.appendChild(el("div",{"data-chart":"macd","data-i":i}));
+      box.appendChild(a); drawCharts(a);
+    }); };
+
     var g=el("div",{cls:"grid3"});
     ["fundamental","technical","flow","crowd"].forEach(function(k){
       var L=s.layers[k]; if(!L) return;
@@ -641,24 +652,16 @@
     c.appendChild(g);
 
     var ch=el("div",{cls:"charts"});
-    var c1=el("div",{cls:"chart"}); c1.appendChild(el("h4",null,"价格与均线（近一年）"));
-    c1.appendChild(legend([["收盘",INK],["MA20",RED],["MA60",G2],["MA120",G3],["MA250",G3,1]]));
-    c1.appendChild(el("div",{"data-chart":"px","data-i":i}));
     var c2=el("div",{cls:"chart"});
     if(s.hk_code){ c2.appendChild(el("h4",null,"港股通持股占比")); c2.appendChild(legend([["占已发行股份 %",RED]])); c2.appendChild(el("div",{"data-chart":"sb","data-i":i})); }
     else { c2.appendChild(el("h4",null,"港股通持股占比")); c2.appendChild(el("div",{cls:"empty"},"美股，不适用")); }
     var c3=el("div",{cls:"chart"}); c3.appendChild(el("h4",null,"综合分走势"));
     c3.appendChild(legend([["综合分",RED],["阈值",G3,1]]));
     c3.appendChild(el("div",{"data-chart":"score","data-i":i}));
-    ch.appendChild(c1); ch.appendChild(c2); ch.appendChild(c3);
-    c.appendChild(ch);
-    var ch2=el("div",{cls:"charts2"});
-    var c5=el("div",{cls:"chart"}); c5.appendChild(el("h4",null,"MACD(12,26,9)"));
-    c5.appendChild(legend([["DIF",INK],["DEA",RED],["柱",G3]]));
-    c5.appendChild(el("div",{"data-chart":"macd","data-i":i})); ch2.appendChild(c5);
+    ch.appendChild(c2); ch.appendChild(c3);
     var c4=el("div",{cls:"chart"}); c4.appendChild(el("h4",null,"沽空比例（沽空股数 / 成交股数）"));
     if(s.hk_code) c4.appendChild(el("div",{"data-chart":"short","data-i":i})); else c4.appendChild(el("div",{cls:"empty"},"美股，不适用"));
-    ch2.appendChild(c4); c.appendChild(ch2);
+    ch.appendChild(c4); c.appendChild(ch);
     var ch3=el("div",{cls:"charts2"}), B=pickBand(s.code);
     var c6=el("div",{cls:"chart"}), c7=el("div",{cls:"chart"});
     var TTM=B&&B.basis==="fy_next_actual", BBGB=B&&B.basis==="bbg", BERR=PBB[s.code]&&PBB[s.code].err;
@@ -685,9 +688,9 @@
     return c;
   }
 
-  function drawCharts(){
+  function drawCharts(root){
     if(!DATA) return;
-    document.querySelectorAll("[data-chart]").forEach(function(box){
+    (root||document).querySelectorAll("[data-chart]").forEach(function(box){
       var s=DATA.stocks[+box.getAttribute("data-i")], k=box.getAttribute("data-chart");
       if(k==="px"){
         var C=s.chart;
@@ -723,7 +726,7 @@
       } else if(k==="short"){
         var R=s.short_ratio;
         if(!R||R.dates.length<2){ box.innerHTML='<div class="empty">沽空数据从开始运行之日起累积</div>'; return; }
-        lineChart(box,R.dates,[{values:R.values,color:INK,width:1.4,label:"沽空比例"}],{h:110,unit:"%"});
+        lineChart(box,R.dates,[{values:R.values,color:INK,width:1.4,label:"沽空比例"}],{h:170,unit:"%"});
       }
     });
   }
@@ -777,7 +780,8 @@
   }
 
   var rt=null;
-  window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(drawCharts,150); });
+  window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ drawCharts(); ZZWK.redraw(); },150); });
+  ZZWK.load().then(function(){ if(DATA) render(DATA); });
 
   fetch("data/crowding.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(c){ if(c&&c.stocks){ SUBMAP={}; c.stocks.forEach(function(s){ if(s.sub) SUBMAP[s.code]=s.sub; }); if(DATA) drawFactorMap(); } }).catch(function(){});
   fetch("data/pe_band.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.json():null; }).then(function(p){ PEB=p||{stocks:{}}; if(DATA) render(DATA); }).catch(function(){ PEB={stocks:{}}; });

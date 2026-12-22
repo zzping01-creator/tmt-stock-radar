@@ -1,0 +1,1559 @@
+{
+"generated_at": "2026-12-22 19:50",
+"stocks": {
+"0700.HK": {
+"as_of": "2026-12-22",
+"price": 344.6,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 42,
+"ma30": 419.1667,
+"dist30": -18.6481,
+"ma30_chg4": -3.5467,
+"week_close": 341.0,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.6502,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 345.48
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 333.0,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 349.0,
+"n": 1,
+"last": "2024-08-09"
+}
+},
+"9988.HK": {
+"as_of": "2026-12-22",
+"price": 81.5,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 37,
+"ma30": 104.6483,
+"dist30": -22.1679,
+"ma30_chg4": -5.6046,
+"week_close": 81.45,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.6503,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 84.565
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 79.5,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 87.475,
+"n": 2,
+"last": "2026-06-26"
+}
+},
+"9999.HK": {
+"as_of": "2026-12-22",
+"price": 167.4,
+"n_weeks": 341,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 3,
+"ma30": 188.2233,
+"dist30": -11.8069,
+"ma30_chg4": -1.008,
+"week_close": 166.0,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.7309,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 166.235
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 162.05,
+"n": 2,
+"last": "2024-12-13"
+},
+"resist": {
+"p": 170.15,
+"n": 4,
+"last": "2026-05-22"
+}
+},
+"9618.HK": {
+"as_of": "2026-12-22",
+"price": 103.9,
+"n_weeks": 340,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 6,
+"ma30": 108.6683,
+"dist30": -4.664,
+"ma30_chg4": -2.0727,
+"week_close": 103.6,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.6941,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 103.3775
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 95.7833,
+"n": 6,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 110.3333,
+"n": 3,
+"last": "2025-12-19"
+}
+},
+"3690.HK": {
+"as_of": "2026-12-22",
+"price": 68.35,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 6,
+"ma30": 75.75,
+"dist30": -11.0891,
+"ma30_chg4": -2.5849,
+"week_close": 67.35,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.8197,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 67.37
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 63.65,
+"n": 1,
+"last": "2026-06-26"
+},
+"resist": {
+"p": 73.6,
+"n": 1,
+"last": "2026-03-06"
+}
+},
+"PDD": {
+"as_of": "2026-12-21",
+"price": 87.74,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": 0,
+"weeks": 4,
+"ma30": 82.9867,
+"dist30": 5.4507,
+"ma30_chg4": -1.482,
+"week_close": 87.51,
+"prev": -1,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 1.1951,
+"daily": {
+"k": 0,
+"above20": true,
+"macd_up": false,
+"ma20": 87.4375
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 75.495,
+"n": 2,
+"last": "2026-11-13"
+},
+"resist": {
+"p": 94.76,
+"n": 5,
+"last": "2026-08-14"
+}
+},
+"9888.HK": {
+"as_of": "2026-12-22",
+"price": 61.4,
+"n_weeks": 300,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 26,
+"ma30": 91.31,
+"dist30": -34.0707,
+"ma30_chg4": -9.3052,
+"week_close": 60.2,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.8066,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 62.36
+},
+"combo": "日线不明",
+"conflict": false,
+"support": null,
+"resist": {
+"p": 74.25,
+"n": 3,
+"last": "2025-04-11"
+}
+},
+"1024.HK": {
+"as_of": "2026-12-22",
+"price": 22.74,
+"n_weeks": 307,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 43,
+"ma30": 34.0673,
+"dist30": -37.4181,
+"ma30_chg4": -9.4283,
+"week_close": 21.32,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.9457,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 21.104
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 19.33,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 29.72,
+"n": 1,
+"last": "2026-11-13"
+}
+},
+"9961.HK": {
+"as_of": "2026-12-22",
+"price": 334.4,
+"n_weeks": 296,
+"week_end": "2026-12-18",
+"state": 0,
+"weeks": 2,
+"ma30": 333.68,
+"dist30": 0.036,
+"ma30_chg4": -2.8324,
+"week_close": 333.8,
+"prev": -1,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.9824,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 328.23
+},
+"combo": "日线偏强",
+"conflict": false,
+"support": {
+"p": 304.4,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 356.2,
+"n": 1,
+"last": "2026-11-06"
+}
+},
+"0780.HK": {
+"as_of": "2026-12-22",
+"price": 8.535,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 42,
+"ma30": 11.4642,
+"dist30": -26.4229,
+"ma30_chg4": -9.047,
+"week_close": 8.435,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.6676,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 8.3708
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": null,
+"resist": {
+"p": 9.555,
+"n": 1,
+"last": "2026-10-30"
+}
+},
+"1698.HK": {
+"as_of": "2026-12-22",
+"price": 40.88,
+"n_weeks": 222,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 2,
+"ma30": 35.0427,
+"dist30": 17.1144,
+"ma30_chg4": 1.813,
+"week_close": 41.04,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 2.1121,
+"daily": {
+"k": 0,
+"above20": true,
+"macd_up": false,
+"ma20": 40.289
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 40.435,
+"n": 4,
+"last": "2026-08-14"
+},
+"resist": {
+"p": 46.225,
+"n": 2,
+"last": "2025-04-11"
+}
+},
+"9626.HK": {
+"as_of": "2026-12-22",
+"price": 100.8,
+"n_weeks": 299,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 37,
+"ma30": 121.4283,
+"dist30": -19.2116,
+"ma30_chg4": -6.5073,
+"week_close": 98.1,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.9341,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 96.12
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 98.9,
+"n": 1,
+"last": "2024-08-23"
+},
+"resist": {
+"p": 104.6,
+"n": 1,
+"last": "2024-03-15"
+}
+},
+"2076.HK": {
+"as_of": "2026-12-22",
+"price": 57.9,
+"n_weeks": 209,
+"week_end": "2026-12-18",
+"state": 0,
+"weeks": 1,
+"ma30": 58.252,
+"dist30": -3.866,
+"ma30_chg4": 0.5437,
+"week_close": 56.0,
+"prev": 1,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.6961,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 57.011
+},
+"combo": "日线偏强",
+"conflict": false,
+"support": {
+"p": 57.25,
+"n": 2,
+"last": "2024-12-13"
+},
+"resist": {
+"p": 64.8,
+"n": 1,
+"last": "2025-07-04"
+}
+},
+"YMM": {
+"as_of": "2026-12-21",
+"price": 9.16,
+"n_weeks": 287,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 7,
+"ma30": 8.7103,
+"dist30": 8.1474,
+"ma30_chg4": 1.0636,
+"week_close": 9.42,
+"prev": 0,
+"macd_up": true,
+"macd_pos": true,
+"vol_x": 1.0927,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 9.218
+},
+"combo": "日线回调",
+"conflict": true,
+"support": {
+"p": 8.0663,
+"n": 4,
+"last": "2026-09-25"
+},
+"resist": {
+"p": 9.365,
+"n": 2,
+"last": "2026-11-06"
+}
+},
+"PONY": {
+"as_of": "2026-12-21",
+"price": 3.1,
+"n_weeks": 108,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 42,
+"ma30": 6.2907,
+"dist30": -54.3769,
+"ma30_chg4": -11.2324,
+"week_close": 2.87,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.1436,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 3.095
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": null,
+"resist": {
+"p": 4.11,
+"n": 1,
+"last": "2025-04-25"
+}
+},
+"GCT": {
+"as_of": "2026-12-21",
+"price": 68.56,
+"n_weeks": 227,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 20,
+"ma30": 50.5148,
+"dist30": 32.8818,
+"ma30_chg4": 8.3506,
+"week_close": 67.125,
+"prev": 0,
+"macd_up": true,
+"macd_pos": true,
+"vol_x": 1.0641,
+"daily": {
+"k": 0,
+"above20": true,
+"macd_up": false,
+"ma20": 68.0618
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 56.27,
+"n": 1,
+"last": "2026-08-07"
+},
+"resist": null
+},
+"9899.HK": {
+"as_of": "2026-12-22",
+"price": 95.05,
+"n_weeks": 264,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 53,
+"ma30": 100.4433,
+"dist30": -5.5686,
+"ma30_chg4": -3.8804,
+"week_close": 94.85,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 1.516,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 91.9675
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 87.55,
+"n": 3,
+"last": "2024-09-13"
+},
+"resist": {
+"p": 100.125,
+"n": 4,
+"last": "2026-11-06"
+}
+},
+"9911.HK": {
+"as_of": "2026-12-22",
+"price": 7.835,
+"n_weeks": 364,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 3,
+"ma30": 8.5768,
+"dist30": -4.6268,
+"ma30_chg4": -1.0308,
+"week_close": 8.18,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.9764,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 8.2115
+},
+"combo": "日线同向",
+"conflict": false,
+"support": {
+"p": 7.6983,
+"n": 3,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 8.315,
+"n": 1,
+"last": "2026-10-23"
+}
+},
+"6618.HK": {
+"as_of": "2026-12-22",
+"price": 36.08,
+"n_weeks": 315,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 5,
+"ma30": 37.0153,
+"dist30": -3.0132,
+"ma30_chg4": -2.8673,
+"week_close": 35.9,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.5024,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 35.494
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 33.26,
+"n": 3,
+"last": "2026-09-18"
+},
+"resist": {
+"p": 38.3,
+"n": 1,
+"last": "2024-10-04"
+}
+},
+"0241.HK": {
+"as_of": "2026-12-22",
+"price": 2.765,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 39,
+"ma30": 3.1105,
+"dist30": -12.5543,
+"ma30_chg4": -6.1501,
+"week_close": 2.72,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.5656,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 2.7058
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 2.6133,
+"n": 3,
+"last": "2024-09-20"
+},
+"resist": {
+"p": 2.9,
+"n": 1,
+"last": "2024-05-31"
+}
+},
+"1797.HK": {
+"as_of": "2026-12-22",
+"price": 26.92,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 4,
+"ma30": 24.6647,
+"dist30": 8.3331,
+"ma30_chg4": 1.0819,
+"week_close": 26.72,
+"prev": 0,
+"macd_up": false,
+"macd_pos": true,
+"vol_x": 0.4125,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 27.097
+},
+"combo": "日线回调",
+"conflict": true,
+"support": {
+"p": 25.4133,
+"n": 3,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 30.0,
+"n": 1,
+"last": "2024-10-04"
+}
+},
+"2618.HK": {
+"as_of": "2026-12-22",
+"price": 9.37,
+"n_weeks": 291,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 15,
+"ma30": 11.2565,
+"dist30": -18.0029,
+"ma30_chg4": -6.1971,
+"week_close": 9.23,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.6257,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 8.948
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 8.68,
+"n": 1,
+"last": "2024-03-08"
+},
+"resist": {
+"p": 9.505,
+"n": 1,
+"last": "2026-10-09"
+}
+},
+"2400.HK": {
+"as_of": "2026-12-22",
+"price": 47.04,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 39,
+"ma30": 42.263,
+"dist30": -3.0358,
+"ma30_chg4": -6.1351,
+"week_close": 40.98,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 2.1959,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 39.522
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 40.25,
+"n": 2,
+"last": "2026-07-17"
+},
+"resist": {
+"p": 48.99,
+"n": 2,
+"last": "2026-11-13"
+}
+},
+"VIPS": {
+"as_of": "2026-12-21",
+"price": 11.5,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 6,
+"ma30": 13.3383,
+"dist30": -14.1572,
+"ma30_chg4": -1.9721,
+"week_close": 11.45,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.4571,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 12.321
+},
+"combo": "日线同向",
+"conflict": false,
+"support": null,
+"resist": {
+"p": 12.08,
+"n": 2,
+"last": "2026-09-18"
+}
+},
+"TAL": {
+"as_of": "2026-12-21",
+"price": 9.97,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 7,
+"ma30": 10.726,
+"dist30": -7.1415,
+"ma30_chg4": -1.1429,
+"week_close": 9.96,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.8112,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 9.7725
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 9.26,
+"n": 1,
+"last": "2024-11-15"
+},
+"resist": {
+"p": 10.19,
+"n": 3,
+"last": "2026-03-06"
+}
+},
+"9901.HK": {
+"as_of": "2026-12-22",
+"price": 35.56,
+"n_weeks": 319,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 6,
+"ma30": 40.7847,
+"dist30": -12.6633,
+"ma30_chg4": -1.0561,
+"week_close": 35.62,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.0629,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 37.565
+},
+"combo": "日线同向",
+"conflict": false,
+"support": {
+"p": 34.5533,
+"n": 3,
+"last": "2026-06-26"
+},
+"resist": {
+"p": 36.44,
+"n": 1,
+"last": "2026-10-30"
+}
+},
+"9991.HK": {
+"as_of": "2026-12-22",
+"price": 8.04,
+"n_weeks": 325,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 1,
+"ma30": 7.61,
+"dist30": 2.5624,
+"ma30_chg4": 0.7413,
+"week_close": 7.805,
+"prev": 0,
+"macd_up": false,
+"macd_pos": true,
+"vol_x": 1.8339,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 7.5897
+},
+"combo": "日线同向",
+"conflict": false,
+"support": {
+"p": 7.5,
+"n": 3,
+"last": "2026-06-12"
+},
+"resist": {
+"p": 8.46,
+"n": 1,
+"last": "2024-05-24"
+}
+},
+"9898.HK": {
+"as_of": "2026-12-22",
+"price": 39.84,
+"n_weeks": 263,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 43,
+"ma30": 52.6697,
+"dist30": -26.1434,
+"ma30_chg4": -5.9996,
+"week_close": 38.9,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.6848,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 39.343
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": null,
+"resist": {
+"p": 55.0167,
+"n": 3,
+"last": "2026-10-16"
+}
+},
+"2390.HK": {
+"as_of": "2026-12-22",
+"price": 8.9,
+"n_weeks": 244,
+"week_end": "2026-12-18",
+"state": 0,
+"weeks": 2,
+"ma30": 8.0098,
+"dist30": 5.745,
+"ma30_chg4": -0.9869,
+"week_close": 8.47,
+"prev": -1,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.6929,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 7.682
+},
+"combo": "日线偏强",
+"conflict": false,
+"support": {
+"p": 8.3775,
+"n": 4,
+"last": "2026-06-19"
+},
+"resist": {
+"p": 9.12,
+"n": 1,
+"last": "2026-08-14"
+}
+},
+"DOYU": {
+"as_of": "2026-12-21",
+"price": 2.98,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 13,
+"ma30": 4.2395,
+"dist30": -27.114,
+"ma30_chg4": -4.505,
+"week_close": 3.09,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.519,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 3.1585
+},
+"combo": "日线不明",
+"conflict": false,
+"support": null,
+"resist": {
+"p": 3.99,
+"n": 1,
+"last": "2026-11-13"
+}
+},
+"MOMO": {
+"as_of": "2026-12-21",
+"price": 4.1,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 50,
+"ma30": 5.1237,
+"dist30": -23.1019,
+"ma30_chg4": -5.0411,
+"week_close": 3.94,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.2283,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 4.0455
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": null,
+"resist": {
+"p": 4.79,
+"n": 1,
+"last": "2024-05-31"
+}
+},
+"IQ": {
+"as_of": "2026-12-21",
+"price": 0.493,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 18,
+"ma30": 0.9517,
+"dist30": -50.8231,
+"ma30_chg4": -8.5639,
+"week_close": 0.468,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.8152,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 0.483
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": null,
+"resist": {
+"p": 0.86,
+"n": 1,
+"last": "2026-09-04"
+}
+},
+"HUYA": {
+"as_of": "2026-12-21",
+"price": 1.98,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 37,
+"ma30": 2.2333,
+"dist30": -10.4478,
+"ma30_chg4": -5.22,
+"week_close": 2.0,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.8323,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 1.982
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 1.82,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 2.02,
+"n": 1,
+"last": "2026-09-11"
+}
+},
+"2518.HK": {
+"as_of": "2026-12-22",
+"price": 44.0,
+"n_weeks": 301,
+"week_end": "2026-12-18",
+"state": 1,
+"weeks": 13,
+"ma30": 40.4253,
+"dist30": 10.0795,
+"ma30_chg4": 2.6475,
+"week_close": 44.5,
+"prev": 0,
+"macd_up": true,
+"macd_pos": true,
+"vol_x": 1.9039,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 42.604
+},
+"combo": "日线同向",
+"conflict": false,
+"support": {
+"p": 41.95,
+"n": 2,
+"last": "2026-01-09"
+},
+"resist": {
+"p": 46.7575,
+"n": 8,
+"last": "2026-08-07"
+}
+},
+"0136.HK": {
+"as_of": "2026-12-22",
+"price": 1.175,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 5,
+"ma30": 1.389,
+"dist30": -16.4867,
+"ma30_chg4": -2.8332,
+"week_close": 1.16,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.4876,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 1.163
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 0.88,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 1.3,
+"n": 2,
+"last": "2026-05-29"
+}
+},
+"0772.HK": {
+"as_of": "2026-12-22",
+"price": 21.24,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 3,
+"ma30": 20.9777,
+"dist30": -4.4698,
+"ma30_chg4": -3.0099,
+"week_close": 20.04,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.3434,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 20.6375
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 20.55,
+"n": 1,
+"last": "2024-02-09"
+},
+"resist": {
+"p": 22.625,
+"n": 2,
+"last": "2025-04-11"
+}
+},
+"0777.HK": {
+"as_of": "2026-12-22",
+"price": 6.99,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 15,
+"ma30": 7.6202,
+"dist30": -10.0413,
+"ma30_chg4": -2.9731,
+"week_close": 6.855,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.7234,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 7.119
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 6.81,
+"n": 1,
+"last": "2026-06-26"
+},
+"resist": {
+"p": 7.165,
+"n": 1,
+"last": "2026-09-11"
+}
+},
+"1896.HK": {
+"as_of": "2026-12-22",
+"price": 2.94,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 44,
+"ma30": 4.1688,
+"dist30": -27.9175,
+"ma30_chg4": -8.0607,
+"week_close": 3.005,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.9082,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 3.0718
+},
+"combo": "日线不明",
+"conflict": false,
+"support": null,
+"resist": {
+"p": 3.3,
+"n": 1,
+"last": "2026-10-23"
+}
+},
+"0762.HK": {
+"as_of": "2026-12-22",
+"price": 4.88,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 53,
+"ma30": 5.9553,
+"dist30": -14.2785,
+"ma30_chg4": -5.2352,
+"week_close": 5.105,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 2.2761,
+"daily": {
+"k": -1,
+"above20": false,
+"macd_up": false,
+"ma20": 5.174
+},
+"combo": "日线同向",
+"conflict": false,
+"support": null,
+"resist": {
+"p": 5.11,
+"n": 1,
+"last": "2026-10-30"
+}
+},
+"0941.HK": {
+"as_of": "2026-12-22",
+"price": 78.1,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 6,
+"ma30": 79.9433,
+"dist30": -2.4309,
+"ma30_chg4": -1.3086,
+"week_close": 78.0,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.9368,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 77.7625
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 76.785,
+"n": 10,
+"last": "2026-10-30"
+},
+"resist": {
+"p": 82.2,
+"n": 2,
+"last": "2026-11-06"
+}
+},
+"0728.HK": {
+"as_of": "2026-12-22",
+"price": 4.38,
+"n_weeks": 365,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 30,
+"ma30": 4.5787,
+"dist30": -4.0114,
+"ma30_chg4": -2.7884,
+"week_close": 4.395,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 1.1292,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 4.3675
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 4.2663,
+"n": 4,
+"last": "2026-10-23"
+},
+"resist": {
+"p": 4.59,
+"n": 2,
+"last": "2025-01-24"
+}
+},
+"2513.HK": {
+"as_of": "2026-12-22",
+"price": 486.4,
+"n_weeks": 50,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 9,
+"ma30": 949.4867,
+"dist30": -46.2868,
+"ma30_chg4": -7.9961,
+"week_close": 510.0,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 1.4939,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 399.0
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 481.2,
+"n": 1,
+"last": "2026-03-13"
+},
+"resist": {
+"p": 725.0,
+"n": 1,
+"last": "2026-02-20"
+}
+},
+"0100.HK": {
+"as_of": "2026-12-22",
+"price": 226.6,
+"n_weeks": 50,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 17,
+"ma30": 286.4433,
+"dist30": -23.6149,
+"ma30_chg4": -21.158,
+"week_close": 218.8,
+"prev": null,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 1.9042,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 168.7725
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 186.2,
+"n": 1,
+"last": "2026-07-31"
+},
+"resist": {
+"p": 395.0,
+"n": 2,
+"last": "2026-09-04"
+}
+},
+"0020.HK": {
+"as_of": "2026-12-22",
+"price": 0.995,
+"n_weeks": 260,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 37,
+"ma30": 1.2902,
+"dist30": -24.8159,
+"ma30_chg4": -8.5313,
+"week_close": 0.97,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.6513,
+"daily": {
+"k": 0,
+"above20": false,
+"macd_up": true,
+"ma20": 1.0155
+},
+"combo": "日线不明",
+"conflict": false,
+"support": {
+"p": 0.76,
+"n": 2,
+"last": "2024-02-09"
+},
+"resist": {
+"p": 1.05,
+"n": 1,
+"last": "2024-08-09"
+}
+},
+"9698.HK": {
+"as_of": "2026-12-22",
+"price": 13.16,
+"n_weeks": 320,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 25,
+"ma30": 26.86,
+"dist30": -50.1862,
+"ma30_chg4": -11.8998,
+"week_close": 13.38,
+"prev": 0,
+"macd_up": false,
+"macd_pos": false,
+"vol_x": 0.718,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 12.8685
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 12.14,
+"n": 1,
+"last": "2024-07-12"
+},
+"resist": {
+"p": 17.2,
+"n": 2,
+"last": "2025-04-11"
+}
+},
+"9880.HK": {
+"as_of": "2026-12-22",
+"price": 76.55,
+"n_weeks": 156,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 30,
+"ma30": 80.7667,
+"dist30": -2.1874,
+"ma30_chg4": -7.4131,
+"week_close": 79.0,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 1.7959,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 65.7
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 73.95,
+"n": 2,
+"last": "2026-07-31"
+},
+"resist": {
+"p": 79.7833,
+"n": 3,
+"last": "2026-11-13"
+}
+},
+"2590.HK": {
+"as_of": "2026-12-22",
+"price": 6.15,
+"n_weeks": 76,
+"week_end": "2026-12-18",
+"state": -1,
+"weeks": 39,
+"ma30": 8.9232,
+"dist30": -32.5352,
+"ma30_chg4": -15.463,
+"week_close": 6.02,
+"prev": 0,
+"macd_up": true,
+"macd_pos": false,
+"vol_x": 0.8591,
+"daily": {
+"k": 1,
+"above20": true,
+"macd_up": true,
+"ma20": 5.818
+},
+"combo": "日线反弹",
+"conflict": true,
+"support": {
+"p": 5.02,
+"n": 1,
+"last": "2026-11-27"
+},
+"resist": {
+"p": 7.26,
+"n": 1,
+"last": "2026-11-13"
+}
+}
+}
+}
