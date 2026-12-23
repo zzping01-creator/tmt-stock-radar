@@ -9,6 +9,7 @@
   预约  同花顺 iFinD 定期报告预约（预计）披露日期（A 股为交易所预约披露时间表）
   预测  以上都没有时推算：有去年同期业绩日 → 去年同期 + 52 周（同一星期几）；
         否则 → 上次业绩日 + 典型间隔（季报公司 9–16 周，半年报公司 22–29 周）。A 股不晚于法定截止日。
+港股已发布的业绩日用港交所披露易公告日期核对，不一致时以港交所为准（只核对近半年）。
 历史业绩日（已发布）累积保存在 data/earnings_history.json，用来推算明年同期。
 日志只打印数量，不打印接口返回内容。
 """
@@ -167,6 +168,36 @@ def ifind_hk_appoint(codes, periods):
     return out
 
 
+# ---------- 港交所公告核对 ----------
+HKEX_CAT = re.compile(r"(季度|中期|末期)業績")
+
+
+def hkex_dates(anns, semi=False):
+    """披露易业绩公告（events_hk.py 缓存 mkt/hk_ann.json，约近半年）→ {报告期: 发布日}；同一期取最早一份。"""
+    out = {}
+    for a in anns or []:
+        if not HKEX_CAT.search(a.get("cat") or "") or re.search(r"補充|补充|說明會|说明会", a.get("title") or ""):
+            continue
+        try:
+            d = date.fromisoformat((a.get("dt") or "")[:10])
+        except ValueError:
+            continue
+        lb = plabel(*period_of(d, semi), semi)
+        if lb not in out or d < out[lb]:
+            out[lb] = d
+    return out
+
+
+def fix_by_hkex(h, hk):
+    """已记录的业绩日与港交所公告不一致时，以港交所为准；返回改了几条。只改已有记录，不新增。"""
+    n = 0
+    for lb, d in hk.items():
+        if lb in h and h[lb]["date"] != d.isoformat():
+            h[lb] = {"date": d.isoformat(), "src": "港交所公告"}
+            n += 1
+    return n
+
+
 # ---------- 主流程 ----------
 def due(cfg, today):
     """每周只更新一次：每周 run_weekday（默认周一，0=周一）当天的第一次运行；文件缺失或设置 EARNINGS_FORCE=1 时也运行。"""
@@ -193,6 +224,8 @@ def build(cfg, offline=False):
     fye = {k: int(v) for k, v in (ec.get("fiscal_year_end") or {}).items()}
     hist = load("earnings_history.json", {}) or {}
     earn = load("earnings_dates.json", {}) or {}
+    hk_ann = load("mkt/hk_ann.json", {}) or {}
+    n_fix = 0
     intel = load("intel.json", {}) or {}
     meets = {r["code"]: r.get("meetings") or [] for r in intel.get("rows") or []}
 
@@ -205,7 +238,8 @@ def build(cfg, offline=False):
     comps = []
     for s in cfg["stocks"]:
         comps.append({"code": s["code"], "name": s["name"], "group": "自选股", "market": "港股" if s["code"].endswith(".HK") else "美股",
-                      "sector": s.get("sector"), "sub": s.get("sub"), "a_code": s.get("a_code"), "semi": s["code"] in semis})
+                      "sector": s.get("sector"), "sub": s.get("sub"), "a_code": s.get("a_code"), "semi": s["code"] in semis,
+                      "hk_code": str(s.get("hk_code") or "").zfill(5) if s["code"].endswith(".HK") else None})
     for s in ec.get("a_tech") or []:
         comps.append({"code": s["code"], "name": s["name"], "group": "A股科技", "market": "A股", "sector": "A股科技",
                       "sub": s.get("sub"), "a_code": s["code"], "semi": False})
@@ -261,6 +295,8 @@ def build(cfg, offline=False):
                 upcoming.append((d, "预约", "同花顺 iFinD 预计披露日期", plabel(*period_of(d, semi), semi)))
 
         h = hist.get(code) or {}
+        if c.get("hk_code"):
+            n_fix += fix_by_hkex(h, hkex_dates(hk_ann.get(c["hk_code"]), semi))
         hd = sorted(((date.fromisoformat(v["date"]), lb, v["src"]) for lb, v in h.items()), reverse=True)
         last = hd[0] if hd else None
         row = {"code": code, "name": c["name"], "group": c["group"], "market": c["market"], "sector": c["sector"], "sub": c["sub"],
@@ -307,6 +343,7 @@ def build(cfg, offline=False):
     recent = sorted([r for r in rows if r.get("last_date") and (today - date.fromisoformat(r["last_date"])).days <= 45],
                     key=lambda r: r["last_date"], reverse=True)
     save("earnings_history.json", hist)
+    print(f"  按港交所公告更正历史业绩日 {n_fix} 条")
     out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "today": today.isoformat(),
            "rows": rows, "recent": [{k: r[k] for k in ("code", "name", "group", "market", "last_date", "last_period", "last_src")}
                                     for r in recent],

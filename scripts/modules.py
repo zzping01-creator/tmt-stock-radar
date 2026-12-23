@@ -472,6 +472,15 @@ def find_dates(text, not_before):
     return [d for r, d in cands if r == best]
 
 
+def is_board(title):
+    return bool(re.search(r"董事|board", title or "", re.I))
+
+
+def bad_notice(c):
+    """董事会会议通告要提前发，解析出的日期不晚于发布日 = 误取了通告落款日期（2026-11 美团、阿里都出过）。"""
+    return bool(c.get("date") and c.get("published") and c.get("kind") == "董事会会议通告" and c["date"] <= c["published"])
+
+
 def ann_text(ann_id):
     r = ap_post("/alpha/open-api/v1/common/parsing/download",
                 {"documentId": ann_id, "documentType": "announcement", "downloadType": "markdown"}, raw=True)
@@ -484,6 +493,9 @@ def ann_text(ann_id):
 def fetch_earnings_dates(cfg):
     """每只股票查近 45 天公告，找董事会会议通告 / 业绩发布公告，解析出业绩日期，结果缓存在 earnings_dates.json。"""
     cache = load_json("earnings_dates.json", {}) or {}
+    for k, v in cache.items():
+        if bad_notice(v):
+            cache[k] = {}
     if not AP_KEY:
         print("  未配置 ALPHAPAI_API_KEY，跳过业绩日期")
         return cache, False
@@ -532,13 +544,15 @@ def fetch_earnings_dates(cfg):
                     pubd = date.fromisoformat(pub)
                 except ValueError:
                     pubd = today - timedelta(days=45)
-                ds = find_dates(title, pubd)
+                # 会议通告：从发布次日起找，避免把落款日期当成业绩日
+                nb = pubd + timedelta(days=1) if is_board(title) else pubd
+                ds = find_dates(title, nb)
                 if not ds and a.get("announcementId"):
-                    ds = find_dates(ann_text(a["announcementId"]), pubd)
+                    ds = find_dates(ann_text(a["announcementId"]), nb)
                     calls0 += 1
                 if ds:
                     best = {"date": min(ds).isoformat(), "published": pub,
-                            "kind": "董事会会议通告" if re.search(r"董事|board", title, re.I) else "业绩发布公告"}
+                            "kind": "董事会会议通告" if is_board(title) else "业绩发布公告"}
                     break
             if best:
                 cache[code] = {**best, "checked": today.isoformat(), "source": "Alpha派 公告"}
