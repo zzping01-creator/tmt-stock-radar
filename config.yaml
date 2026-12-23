@@ -410,6 +410,316 @@ my_models:
       - [others, "其他", 0]
     sotp_sheet: SOTP
     sotp_names: {"Game": "游戏", "Social subscription": "社交订阅", "Advertising": "广告", "Fintech & Cloud": "金融科技与云"}
+  # ---- 2026-12-23 用户上传 10 家（精简：各业务板块 + 主要财务历史 / 预测；只读损益页，阿里分部在假设页）----
+  # ratios：页面费用率 / 利润率那几行（键、中文名）；eps_unit：每股口径；scale：模型单位换成百万元
+  1024.HK:
+    sheet: IS
+    header_row: 3
+    label_col: B
+    unit: RMB mn
+    rows:
+      rev: "Revenue"
+      live: "1. Live streaming"
+      ads: "2. Online marketing services"
+      other: "3. Other services"
+      ecom: "Ecommerce (RMB,mn)"
+      ai: "AI business"
+      gp: "Gross profit"
+      sm: "Selling and marketing expenses"
+      ga: "Administrative expenses"
+      rd: "Research and development expenses"
+      op: "Operating profit"
+      np: "Profit (loss) for the year/period"
+      ng_np: "Adjusted net profit"
+      eps: "Diluted EPS (RMB)"
+      ng_eps: "Diluted EPS (RMB), non-GAAP"
+    segments:
+      - [rev, "总收入", 0]
+      - [ads, "线上营销", 0]
+      - [live, "直播", 0]
+      - [other, "其他服务", 0]
+      - [ecom, "电商", 1]
+      - [ai, "AI（可灵等）", 1]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [op, "营业利润率"], [ng_np, "经调整净利率"]]
+  3690.HK:
+    sheet: IS
+    header_row: 4
+    label_col: B
+    unit: RMB mn
+    rows:
+      rev: "Total Revenues"
+      core: "Core local commerce"
+      fd: "Food delivery"
+      insta: "Instashopping"
+      ish: "Instore, hotel & travel"
+      ni: "New initiatives"
+      gp: "Gross Profit"
+      sm: "Selling and Marketing@3"   # 报表口径；模型里经调整费用行 2Q25–4Q25 研发与管理疑似互换，不用
+      ga: "General and Administrative@3"
+      rd: "Research and Development@3"
+      op: "Operating Income / (Loss)"
+      ng_op: "Operating Profit"
+      np: "Net Income Attributable to Shareholders"
+      ng_np: "Adjusted Net Income"
+      eps: "GAAP Diluted EPS (RMB)"
+      ng_eps: "Non-GAAP Diluted EPS (RMB)"
+    segments:
+      - [rev, "总收入", 0]
+      - [core, "核心本地商业", 0]
+      - [fd, "外卖", 1]
+      - [insta, "闪购", 1]
+      - [ish, "到店酒旅", 1]
+      - [ni, "新业务", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  9988.HK:
+    sheet: IS
+    header_row: 4
+    label_col: A
+    unit: RMB mn
+    fiscal: FY
+    eps_unit: 元/ADS
+    rows:
+      rev: "Revenue"
+      gp: "Gross profit"
+      rd: "Product development expenses"
+      sm: "Sales and marketing expenses"
+      ga: "General and administrative expenses"
+      op: "Operating Profit"
+      ng_op: "Non-GAAP EBITA"
+      np: "Net (loss)/profit attributable to ordinary shareholders"
+      ng_np: "Non-GAAP net profit (RMB mn) attributable to ordinary shareholders"
+      eps: "Earnings per ADS, diluted (in RMB)"
+      ng_eps: "Non-GAAP Earnings per ADS, diluted (in RMB)"
+    extra:
+      - sheet: "1.Assumptions"
+        header_row: 2
+        label_col: A
+        rows:
+          ecom: "Alibaba E-commerce Group"
+          cn_ecom: "1. China E-commerce"
+          cmr: "1.1 CMR"
+          qc: "2. China Quick Commerce"
+          intl: "3. International E-commerce"
+          whs: "4. Global Wholesale"
+          cloud: "Cloud Intelligence Group"
+          oth: "All others"
+    segments:
+      - [rev, "总收入", 0]
+      - [ecom, "阿里电商集团", 0]
+      - [cn_ecom, "中国电商", 1]
+      - [cmr, "客户管理", 2]
+      - [qc, "即时零售", 1]
+      - [intl, "国际电商", 1]
+      - [whs, "全球批发", 1]
+      - [cloud, "云智能集团", 0]
+      - [oth, "其他业务", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "产品开发费用率"], [ga, "管理费用率"], [ng_op, "经调整 EBITA 利润率"], [ng_np, "经调整净利率"]]
+  9888.HK:
+    sheet: PL Dr
+    header_row: 2
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Total revenues"
+      core: "2) Baidu General Business*"
+      legacy: "1. Legacy Business"
+      aib: "2. AI Empowered Business"
+      aicloud: "a) AI Cloud Infra"
+      aiapp: "b) AI Applications"
+      aimkt: "c) AI-native Marketing Services"
+      iq: "1) iQiyi"
+      gp: "Gross profit"
+      sga: "Selling, general and administrative"
+      rd: "Research and development"
+      op: "Operating profit"
+      ng_op: "Non-GAAP operating profit"
+      np: "Net profit"
+      ng_np: "Non-GAAP net profit"
+      eps: "Diluted EPS"
+      ng_eps: "Non-GAAP diluted EPS"
+    segments:
+      - [rev, "总收入", 0]
+      - [core, "百度核心", 0]
+      - [legacy, "传统业务", 1]
+      - [aib, "AI 业务", 1]
+      - [aicloud, "AI 云", 2]
+      - [aiapp, "AI 应用", 2]
+      - [aimkt, "AI 原生营销", 2]
+      - [iq, "爱奇艺", 0]
+    ratios: [[gp, "毛利率"], [sga, "销售及管理费用率"], [rd, "研发费用率"], [op, "营业利润率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  9626.HK:
+    sheet: Quarterly
+    header_row: 3
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Total revenue"
+      games: "Mobile games"
+      vas: "Live broadcasting and VAS"
+      ads: "Advertising"
+      ip: "IP-derivatives and Others"
+      gp: "Gross Profit"
+      sm: "Sales and marketing expenses"
+      ga: "General and administrative expenses"
+      rd: "Research and development expenses"
+      op: "Operating Profit"
+      ng_op: "Non-GAAP Operating Profit"
+      np: "Net loss attributable to the Bilibili*"
+      ng_np: "Non-GAAP net profit attributable to the Bilibili*"
+      eps: "Earnings per ADS, diluted (in RMB)"
+      ng_eps: "Non-GAAP Earnings per ADS, diluted (in RMB)"
+    segments:
+      - [rev, "总收入", 0]
+      - [vas, "增值服务（直播等）", 0]
+      - [ads, "广告", 0]
+      - [games, "手游", 0]
+      - [ip, "IP 衍生品及其他", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  9618.HK:
+    sheet: IS
+    header_row: 2
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Net revenues"
+      retail: "a) JD Retail"
+      logi: "b) JD Logistics*"
+      newb: "c) New business"
+      gp: "Gross profit"
+      ful: "Fulfillment"
+      sm: "Marketing"
+      rd: "Research & development"
+      ga: "General and administrative"
+      op: "Operating income"
+      ng_op: "Non-GAAP operating profit"
+      np: "Net income to shareholders"
+      ng_np: "Non-GAAP net income"
+      eps: "GAAP EPADS, diluted"
+      ng_eps: "Non-GAAP EPADS, diluted"
+    segments:
+      - [rev, "总收入", 0]
+      - [retail, "京东零售", 0]
+      - [logi, "京东物流", 0]
+      - [newb, "新业务", 0]
+    ratios: [[gp, "毛利率"], [ful, "履约费用率"], [sm, "营销费用率"], [rd, "研发费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  9999.HK:
+    sheet: PL Dr
+    header_row: 2
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Net revenues"
+      games: "Games and related value-added services"
+      yd: "Youdao"
+      music: "Cloud Music"
+      inn: "Innovative businesses & others"
+      gp: "Gross profit"
+      sm: "Selling & marketing"
+      ga: "General & administrative"
+      rd: "Research & development"
+      op: "Operating profit"
+      ng_op: "Non-GAAP operating profit"
+      np: "Net profit (continuing for new)"
+      ng_np: "Non-GAAP net profit"
+      eps: "EPADS- diluted"
+      ng_eps: "EPADS- diluted@2"
+    segments:
+      - [rev, "总收入", 0]
+      - [games, "游戏及相关增值服务", 0]
+      - [yd, "有道", 0]
+      - [music, "云音乐", 0]
+      - [inn, "创新及其他", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  PDD:
+    sheet: IS
+    header_row: 3
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Total revenue"
+      oms: "Online marketing services*"
+      ts: "Transaction services"
+      gp: "Gross Profit"
+      sm: "Sales and marketing expenses"
+      ga: "General and administrative expenses"
+      rd: "Research and development expenses"
+      op: "Operating Profit"
+      ng_op: "Non-GAAP Operating Profit"
+      np: "Net (loss)/profit"
+      ng_np: "Non-GAAP net profit (RMB mn)"
+      eps: "Earnings per ADS, diluted (in RMB)"
+      ng_eps: "Non-GAAP Earnings per ADS, diluted (in RMB)"
+    segments:
+      - [rev, "总收入", 0]
+      - [oms, "在线营销服务", 0]
+      - [ts, "交易服务", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  9961.HK:
+    sheet: PLDr
+    header_row: 2
+    label_col: B
+    unit: RMB mn
+    eps_unit: 元/ADS
+    rows:
+      rev: "Net Revenue"
+      acc: "Accommodation reservation"
+      trans: "Transportation ticketing"
+      tour: "Packaged tour"
+      corp: "Corporate travel"
+      oth: "Others"
+      gp: "Gross profits"
+      sm: "Non-GAAP Sales and marketing"
+      rd: "Non-GAAP Product development"
+      ga: "Non-GAAP General and administration"
+      op: "Operating profits"
+      ng_op: "Non-GAAP Operating profits (EBIT)"
+      np: "Net income, GAAP"
+      ng_np: "Net income, non-GAAP"
+      eps: "Diluted EPADS"
+      ng_eps: "Diluted EPADS, non-GAAP"
+    segments:
+      - [rev, "净收入", 0]
+      - [acc, "住宿预订", 0]
+      - [trans, "交通票务", 0]
+      - [tour, "旅游度假", 0]
+      - [corp, "商旅管理", 0]
+      - [oth, "其他", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率（经调整）"], [rd, "产品开发费用率（经调整）"], [ga, "管理费用率（经调整）"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
+  0780.HK:
+    sheet: PL Dr
+    header_row: 3
+    label_col: B
+    unit: RMB mn   # 模型是千元，scale 换成百万元
+    scale: 0.001
+    rows:
+      rev: "Revenue"
+      core: "Core OTA revenue"
+      trans: "Transportation Service*"
+      acc: "Accomodation Service*"
+      oth: "Other Revenue"
+      tour: "Tourism"
+      gp: "Gross profit"
+      sm: "Selling and marketing expenses"
+      rd: "Service development expenses"
+      ga: "Administrative expenses"
+      op: "Operating profit"
+      ng_op: "Adjusted Operating profit"
+      np: "Net profit/loss to Shareholders"
+      ng_np: "Adjusted net profit to shareholders"
+      ng_eps: "Non-GAAP EPS (RMB)"
+    segments:
+      - [rev, "总收入", 0]
+      - [core, "核心 OTA", 0]
+      - [trans, "交通", 1]
+      - [acc, "住宿", 1]
+      - [oth, "其他", 1]
+      - [tour, "度假", 0]
+    ratios: [[gp, "毛利率"], [sm, "销售费用率"], [rd, "研发费用率"], [ga, "管理费用率"], [ng_op, "经调整营业利润率"], [ng_np, "经调整净利率"]]
 
 # 行业跟踪（2026-12-18 加）：定期收到的公司 / 行业数据库只抽少数指标，算边际信号，加密入库（scripts/industry_db.py）。
 # 页面输入口令才显示（assets/vault.js）。数据库原文件、出处不入库。按行名称匹配；after = 从哪一行之后开始找（区分重名行）。

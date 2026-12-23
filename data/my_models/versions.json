@@ -25,6 +25,56 @@
    "size_kb": 1585
   },
   {
+   "code": "0780.HK",
+   "name": "同程旅行",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-25 16:23",
+   "last_actual": "3Q26",
+   "note": "首次上传",
+   "file": "07803.xlsx",
+   "sha": "5f1c7f7697",
+   "size_kb": 340
+  },
+  {
+   "code": "1024.HK",
+   "name": "快手",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-20 17:14",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "1024_HK.xlsx",
+   "sha": "1fdb6d83bd",
+   "size_kb": 1166
+  },
+  {
+   "code": "3690.HK",
+   "name": "美团",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-30 08:54",
+   "last_actual": "3Q26",
+   "note": "首次上传",
+   "file": "3690.xlsx",
+   "sha": "8fcd1af573",
+   "size_kb": 857
+  },
+  {
+   "code": "9618.HK",
+   "name": "京东集团",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-18 18:21",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "JD.xlsx",
+   "sha": "c95d64084b",
+   "size_kb": 510
+  },
+  {
    "code": "9626.HK",
    "name": "哔哩哔哩",
    "kind": "行业数据",
@@ -36,6 +86,57 @@
    "size_kb": 177
   },
   {
+   "code": "9626.HK",
+   "name": "哔哩哔哩",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-25 14:01",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "BILI.xlsx",
+   "sha": "1c5de59d30",
+   "size_kb": 2291
+  },
+  {
+   "code": "9888.HK",
+   "name": "百度",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-18 10:52",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "BIDU.xlsx",
+   "sha": "9d5abc4000",
+   "size_kb": 1268
+  },
+  {
+   "code": "9961.HK",
+   "name": "携程",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-12-02 16:35",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "TCOM.xlsx",
+   "sha": "bd6c8c5dce",
+   "size_kb": 813
+  },
+  {
+   "code": "9988.HK",
+   "name": "阿里巴巴",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-30 08:54",
+   "last_actual": "FY2Q27",
+   "note": "首次上传",
+   "file": "BABA.xlsx",
+   "sha": "8c54c6098e",
+   "size_kb": 1174
+  },
+  {
    "code": "9999.HK",
    "name": "网易",
    "kind": "行业数据",
@@ -45,6 +146,32 @@
    "file": "腾讯网易哔哩哔哩核心游戏流水跟踪20261203.xlsx",
    "sha": "ad74f0ff42",
    "size_kb": 469
+  },
+  {
+   "code": "9999.HK",
+   "name": "网易",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-20 17:02",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "NTES.xlsx",
+   "sha": "23079064b7",
+   "size_kb": 2053
+  },
+  {
+   "code": "PDD",
+   "name": "拼多多",
+   "kind": "财务模型",
+   "uploaded": "2026-12-23",
+   "file_saved": "2026-11-25 11:34",
+   "last_actual": "3Q26",
+   "tp": null,
+   "note": "首次上传",
+   "file": "PDD.xlsx",
+   "sha": "619819bdf4",
+   "size_kb": 509
   }
  ]
 }

@@ -100,6 +100,7 @@
   .mm td.e{background:#faf5f5}
   .mm td small{display:block;font-size:10.5px;color:var(--g2);line-height:1.1}
   .mm td.i1{padding-left:16px;color:var(--g1)}
+  .mm td.i2{padding-left:28px;color:var(--g1);font-size:11px}
   .mm tr.sep td{border-top:1px solid var(--g3)}
   .mm .hl{font-weight:700}
   .mm ul{margin:2px 0 6px;padding-left:18px;font-size:12.5px}
@@ -384,6 +385,7 @@
   function isN(v){ return typeof v==="number" && isFinite(v); }
   function th1(v){ return isN(v)? Number(v).toLocaleString("en-US",{maximumFractionDigits:0}) : "—"; }
   function sp(v,d){ return isN(v)? (v>0?"+":"")+(v*100).toFixed(d===undefined?1:d)+"%" : "—"; }
+  function spg(v){ return isN(v)&&Math.abs(v)>5? "n.m." : sp(v); }  // 基数太小的同比不显示
   function loadMine(s,box){
     var go=function(M){ if(!M){ box.style.display="none"; return; } try{ renderMine(s,M,box); }catch(e){ box.innerHTML=""; box.appendChild(el("div",{cls:"pend"},"我的模型显示出错："+e.message)); } };
     var need=[];
@@ -407,6 +409,11 @@
     var C=(CDET||{})[s.code]||{}, I=C.ifind||{};
     var fy0=I.fy0||(+lastA.p+1), fy1=I.fy1||(fy0+1);
     var ccy=(C.fin_ccy||"CNY"), epsK=(ccy==="HKD"?"ng_eps_hkd":"ng_eps");
+    var FYP=M.fiscal||"", EU=M.eps_unit||(ccy==="HKD"?"港元":"元");
+    function fl(y){ return FYP+y; }
+    var RT=(M.ratios&&M.ratios.length)?M.ratios:[["gp","毛利率"],["sm","销售费用率"],["rd","研发费用率"],["ga","管理费用率"],["ng_op","经调整营业利润率"],["ng_np","经调整净利率"]];
+    var MGN=RT.filter(function(x){ return (x[0]==="ng_op"||x[0]==="op")&&S[x[0]]; })[0];
+    var DRV=RT.filter(function(x){ return ["gp","op","ng_op","np","ng_np"].indexOf(x[0])<0&&S[x[0]]; });
 
     // 估值
     var SO=M.sotp||{}, T={}; (SO.totals||[]).forEach(function(t){ if(T[t.k]===undefined) T[t.k]=t.v; });
@@ -428,9 +435,16 @@
     if(isN(px)&&isN(epsH1)) kp("现价对应 "+fy1+" PE", f1(px/epsH1)+"x", isN(s.pe_5y_avg)?"5 年均值 "+f1(s.pe_5y_avg)+"x":"");
     var BI=bbgOf(s.code), bE1=null, bE1h=null;
     if(BI&&BI.ccy===ccy){ var bb=(BI.y||{})[String(fy1)]||{}, bh=((BI.h1||{}).y||{})[String(fy1)]||{}; bE1=isN(bb.eps)?bb.eps:null; bE1h=isN(bh.eps)?bh.eps:null; }
+    // 没有港元 EPS 的模型：按一致预期 PE 折算到我的 EPS（同币种、同每股 / 每 ADS 口径，不用换汇）
+    if(!isN(epsH1)) (function(){ var my=v(epsK,String(fy1)); if(!isN(my)||my<=0) return;
+      var PV=PVAL&&PVAL[s.code], pe=null, src="";
+      if(PV&&PV.src==="BBG"&&isN(PV.pe)&&+PV.fy===+fy1&&isN(bE1)&&bE1>0){ pe=PV.pe*bE1/my; src="BBG 一致 "+f1(PV.pe)+"x"; }
+      else if(isN(s.pe_fy1)&&isN(C.eps_fy1)&&C.eps_fy1>0){ pe=s.pe_fy1*C.eps_fy1/my; src="Yahoo 一致 "+f1(s.pe_fy1)+"x"; }
+      if(isN(pe)&&pe>0&&pe<300) kp("现价对应 "+fl(fy1)+" PE（我的 EPS）", f1(pe)+"x", src);
+    })();
     var cE1=isN(bE1)?bE1:C.eps_fy1;
     var dE=isN(cE1)&&isN(v(epsK,String(fy1)))? v(epsK,String(fy1))/cE1-1 : null;
-    if(isN(dE)) kp(fy1+" 经调整 EPS vs 一致", sp(dE), (isN(bE1)?"BBG 一致 "+f1(bE1,2)+(isN(bE1h)?" · 1 个月前 "+f1(bE1h,2):""):"Yahoo 一致 "+f1(C.eps_fy1,2)+(isN(C.eps_fy1_30d)?" · 30 天前 "+f1(C.eps_fy1_30d,2):"")), Math.abs(dE)>=0.05?(dE>0?"up":"dn"):"");
+    if(isN(dE)) kp(fl(fy1)+" 经调整 EPS vs 一致", sp(dE), (isN(bE1)?"BBG 一致 "+f1(bE1,2)+(isN(bE1h)?" · 1 个月前 "+f1(bE1h,2):""):"Yahoo 一致 "+f1(C.eps_fy1,2)+(isN(C.eps_fy1_30d)?" · 30 天前 "+f1(C.eps_fy1_30d,2):"")), Math.abs(dE)>=0.05?(dE>0?"up":"dn"):"");
     box.appendChild(K);
 
     // 模型要点（从数字自动生成）
@@ -439,17 +453,17 @@
     if(isN(g0)&&isN(g1)){
       var segs=(M.segments||[]).filter(function(x){return x[0]!=="rev" && x[2]===0 && S[x[0]];});
       var best=segs.map(function(x){ return [x[1],yoy(x[0],y1)]; }).filter(function(x){return isN(x[1]);}).sort(function(a,b){return b[1]-a[1];})[0];
-      pts.push("收入增速 "+y0+" "+sp(g0)+"、"+y1+" "+sp(g1)+(best?"，"+best[0]+"最快（"+y1+" "+sp(best[1])+"）":"")+"。");
+      pts.push("收入增速 "+fl(y0)+" "+sp(g0)+"、"+fl(y1)+" "+sp(g1)+(best?"，"+best[0]+"最快（"+fl(y1)+" "+sp(best[1])+"）":"")+"。");
     }
-    var m0=ratio("ng_op","rev",y0), m1=ratio("ng_op","rev",y1);
+    var m0=MGN?ratio(MGN[0],"rev",y0):null, m1=MGN?ratio(MGN[0],"rev",y1):null;
     if(isN(m0)&&isN(m1)){
-      var drv=[["rd","研发费用率"],["sm","销售费用率"],["ga","管理费用率"]].map(function(x){ var a=ratio(x[0],"rev",y0), b=ratio(x[0],"rev",y1); return [x[1],a,b,isN(a)&&isN(b)?b-a:null]; }).filter(function(x){return isN(x[3]);}).sort(function(a,b){return Math.abs(b[3])-Math.abs(a[3]);})[0];
+      var drv=DRV.map(function(x){ var a=ratio(x[0],"rev",y0), b=ratio(x[0],"rev",y1); return [x[1],a,b,isN(a)&&isN(b)?b-a:null]; }).filter(function(x){return isN(x[3]);}).sort(function(a,b){return Math.abs(b[3])-Math.abs(a[3]);})[0];
       var gm0=ratio("gp","rev",y0), gm1=ratio("gp","rev",y1);
-      pts.push(y1+" 经调整营业利润率 "+(m0*100).toFixed(1)+"% → "+(m1*100).toFixed(1)+"%（"+((m1-m0)*100>=0?"+":"")+((m1-m0)*100).toFixed(1)+"pp）"
+      pts.push(fl(y1)+" "+MGN[1]+" "+(m0*100).toFixed(1)+"% → "+(m1*100).toFixed(1)+"%（"+((m1-m0)*100>=0?"+":"")+((m1-m0)*100).toFixed(1)+"pp）"
         +(isN(gm0)&&isN(gm1)?"；毛利率 "+((gm1-gm0)*100>=0?"+":"")+((gm1-gm0)*100).toFixed(1)+"pp":"")
         +(drv?"，"+drv[0]+" "+(drv[1]*100).toFixed(1)+"% → "+(drv[2]*100).toFixed(1)+"%":"")+"。");
     }
-    var e1=yoy(epsK,y1); if(isN(e1)) pts.push(y1+" 经调整 EPS 同比 "+sp(e1)+(isN(C.eps_fy1)&&isN(C.eps_fy0)&&C.eps_fy0?"（一致预期 "+sp(C.eps_fy1/C.eps_fy0-1)+"）":"")+"。");
+    var e1=yoy(epsK,y1); if(isN(e1)) pts.push(fl(y1)+" 经调整 EPS 同比 "+sp(e1)+(isN(C.eps_fy1)&&isN(C.eps_fy0)&&C.eps_fy0?"（一致预期 "+sp(C.eps_fy1/C.eps_fy0-1)+"）":"")+"。");
     if(pts.length){ box.appendChild(el("h4",null,"模型要点")); var pp=el("div",{cls:"pts"}); pts.forEach(function(t){ pp.appendChild(el("div",null,"· "+t)); }); box.appendChild(pp); }
 
     var G=el("div",{cls:"mm-g"}), L=el("div"), R=el("div"); G.appendChild(L); G.appendChild(R); box.appendChild(G);
@@ -458,7 +472,7 @@
     L.appendChild(el("h4",null,"我的预测 vs 一致预期")); 
     var t=el("table"), hd=el("thead"), r1=el("tr"), r2=el("tr");
     r1.appendChild(el("th",{cls:"l",rowspan:"2"},"指标")); r1.appendChild(el("th",{cls:"l",rowspan:"2"},"一致来源"));
-    [y0,y1].forEach(function(y){ r1.appendChild(el("th",{colspan:"3",cls:"e",style:"text-align:center"},y+"E")); ["我的","一致","差异"].forEach(function(x){ r2.appendChild(el("th",{cls:"e"},x)); }); });
+    [y0,y1].forEach(function(y){ r1.appendChild(el("th",{colspan:"3",cls:"e",style:"text-align:center"},fl(y)+"E")); ["我的","一致","差异"].forEach(function(x){ r2.appendChild(el("th",{cls:"e"},x)); }); });
     hd.appendChild(r1); hd.appendChild(r2); t.appendChild(hd);
     var tb=el("tbody");
     var BY=BI&&BI.ccy===ccy?(BI.y||{}):null;
@@ -466,10 +480,10 @@
     var CR=[
       ["收入（亿元）","rev",1e-2,"BBG",[by("sales",y0),by("sales",y1)],1e-2,0],
       ["经调整净利润（亿元）","ng_np",1e-2,"BBG",[by("ni",y0),by("ni",y1)],1e-2,0],
-      ["经调整 EPS（"+(ccy==="HKD"?"港元":"元")+"）",epsK,1,"BBG",[by("eps",y0),by("eps",y1)],1,2],
+      ["经调整 EPS（"+EU+"）",epsK,1,"BBG",[by("eps",y0),by("eps",y1)],1,2],
       ["收入（亿元）","rev",1e-2,"iFinD",[I.rev_fy0,I.rev_fy1],1e-8,0],
       ["收入（亿元）","rev",1e-2,"Yahoo",[null,C.rev_fy1],1e-8,0],
-      ["经调整 EPS（"+(ccy==="HKD"?"港元":"元")+"）",epsK,1,"Yahoo",[C.eps_fy0,C.eps_fy1],1,2],
+      ["经调整 EPS（"+EU+"）",epsK,1,"Yahoo",[C.eps_fy0,C.eps_fy1],1,2],
       ["净利润 · 报表（亿元）","np",1e-2,"iFinD",[I.np_fy0,I.np_fy1],1e-8,0],
       ["EPS · 报表（元）","eps",1,"iFinD",[I.eps_fy0,I.eps_fy1],1,2]
     ];
@@ -526,15 +540,15 @@
     function grid(title,cols,note){
       var box2=el("div"); box2.appendChild(el("h4",null,title)); if(note) box2.lastChild.appendChild(el("small",null,note));
       var tt=el("table"), hh=el("thead"), rr=el("tr"); rr.appendChild(el("th",{cls:"l"},""));
-      cols.forEach(function(p){ rr.appendChild(el("th",{cls:est[p]?"e":""},p+(est[p]?"E":(/Q/.test(p)?"":"A")))); });
+      cols.forEach(function(p){ rr.appendChild(el("th",{cls:est[p]?"e":""},fl(p)+(est[p]?"E":(/Q/.test(p)?"":"A")))); });
       hh.appendChild(rr); tt.appendChild(hh); var bb=el("tbody");
       (M.segments||[]).forEach(function(sg){
         if(!S[sg[0]]) return;
-        var tr=el("tr"); tr.appendChild(el("td",{cls:"l"+(sg[2]?" i1":"")},sg[1]));
-        cols.forEach(function(p){ var x=v(sg[0],p), g=yoy(sg[0],p); var td=el("td",{cls:"num"+(est[p]?" e":"")},th1(isN(x)?x/100:null)); td.appendChild(el("small",null,sp(g))); tr.appendChild(td); });
+        var tr=el("tr"); tr.appendChild(el("td",{cls:"l"+(sg[2]?" i"+Math.min(sg[2],2):"")},sg[1]));
+        cols.forEach(function(p){ var x=v(sg[0],p), g=yoy(sg[0],p); var td=el("td",{cls:"num"+(est[p]?" e":"")},th1(isN(x)?x/100:null)); td.appendChild(el("small",null,spg(g))); tr.appendChild(td); });
         bb.appendChild(tr);
       });
-      var MR=[["毛利率","gp"],["销售费用率","sm"],["研发费用率","rd"],["管理费用率","ga"],["经调整营业利润率","ng_op"],["经调整净利率","ng_np"]];
+      var MR=RT.map(function(x){ return [x[1],x[0]]; });
       MR.forEach(function(m,j){
         if(!S[m[1]]) return;
         var tr=el("tr",{cls:j===0?"sep":""}); tr.appendChild(el("td",{cls:"l"},m[0]));
@@ -542,8 +556,8 @@
         bb.appendChild(tr);
       });
       if(S[epsK]){
-        var tr=el("tr",{cls:"sep"}); tr.appendChild(el("td",{cls:"l"},"经调整 EPS（"+(ccy==="HKD"?"港元":"元")+"）"));
-        cols.forEach(function(p){ var x=v(epsK,p); var td=el("td",{cls:"num"+(est[p]?" e":"")},f1(x,2)); td.appendChild(el("small",null,sp(yoy(epsK,p)))); tr.appendChild(td); });
+        var tr=el("tr",{cls:"sep"}); tr.appendChild(el("td",{cls:"l"},"经调整 EPS（"+EU+"）"));
+        cols.forEach(function(p){ var x=v(epsK,p); var td=el("td",{cls:"num"+(est[p]?" e":"")},f1(x,2)); td.appendChild(el("small",null,spg(yoy(epsK,p)))); tr.appendChild(td); });
         bb.appendChild(tr);
       }
       tt.appendChild(bb); var ww=el("div",{cls:"tblwrap"}); ww.appendChild(tt); box2.appendChild(ww); return box2;

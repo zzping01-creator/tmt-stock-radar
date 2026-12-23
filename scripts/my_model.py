@@ -33,52 +33,113 @@ def num(v):
 
 
 def period(h, from_year):
-    """表头 → (键, 是否预测, 是否年度)。1Q26 / 3Q26E / 2026E / 2025 / '1Q 2004'。"""
-    if isinstance(h, (int, float)) and not isinstance(h, bool) and 1990 < h < 2100:
+    """表头 → (键, 是否预测(True/False/None=未标), 是否年度)。
+
+    支持：1Q26 / 3Q26E / 2026E / 2025 / '1Q 2004' / 2022A / FY2026A / FY1Q27 / FY3Q27E / 1QFY-2026 / FY-2027 /
+    日期（年末，如 2026-12-31；个别模型把 2028 写成 2028-01-01）。非 12 月年结的公司按财年结束年份记（阿里 FY2027 = 2027）。
+    CY 开头的日历季度不认（阿里表头同时有 CY / FY 两行，取 FY）。"""
+    if hasattr(h, "year") and hasattr(h, "month"):
+        y = h.year
+        return (str(y), None, True) if 2000 <= y < 2100 and y >= from_year else None
+    if isinstance(h, (int, float)) and not isinstance(h, bool) and 1990 < h < 2100 and float(h).is_integer():
         y = int(h)
-        return (str(y), False, True) if y >= from_year else None
+        return (str(y), None, True) if y >= from_year else None
     if not isinstance(h, str):
         return None
-    s = h.strip().upper().replace(" ", "")
-    m = re.fullmatch(r"(\d{4})(E|F)?", s)
+    s = h.strip().upper().replace(" ", "").replace("-", "")
+    if s.startswith("CY"):
+        return None
+    if s.startswith("FY"):
+        s = s[2:]
+    est = lambda x: True if x in ("E", "F") else (False if x == "A" else None)  # noqa: E731
+    m = re.fullmatch(r"(\d{4})([AEF])?", s)
     if m:
         y = int(m.group(1))
-        return (str(y), bool(m.group(2)), True) if y >= from_year else None
-    m = re.fullmatch(r"([1-4])Q(\d{2}|\d{4})(E|F)?", s)
+        return (str(y), est(m.group(2)), True) if y >= from_year else None
+    m = re.fullmatch(r"([1-4])Q(?:FY)?(\d{2}|\d{4})([AEF])?", s)
     if m:
         y = int(m.group(2)) % 100 + 2000
-        return (f"{m.group(1)}Q{y % 100:02d}", bool(m.group(3)), False) if y >= from_year else None
+        return (f"{m.group(1)}Q{y % 100:02d}", est(m.group(3)), False) if y >= from_year else None
     return None
 
 
-def extract_pl(wb, spec):
+def norm(x):
+    return re.sub(r"\s+", " ", str(x)).strip().lower()
+
+
+def read_block(wb, spec, rows_map):
+    """读一个工作表：表头一行 + 行名称一列。返回 {期间: (是否预测, 是否年度)}、{键: {期间: 值}}、没找到的键。"""
     ws = wb[spec["sheet"]]
     rows = list(ws.iter_rows(values_only=True))
     hdr = rows[int(spec.get("header_row", 1)) - 1]
     lc = column_index_from_string(spec.get("label_col", "A")) - 1
-    cols = []
+    cols, seen = [], set()
     for j, h in enumerate(hdr):
-        p = period(h, int(spec.get("from_year", 2022)))
-        if p:
+        p = period(h, int(spec.get("from_year", 2023)))
+        if p and p[0] not in seen:  # 同一期间出现两次（如拼多多表格右侧的旧版）只取第一次
+            seen.add(p[0])
             cols.append((j, *p))
-    want = {k: str(v).strip() for k, v in spec["rows"].items()}
+    # 行名称匹配：忽略大小写和多余空格；结尾 * = 前缀匹配；@n = 第 n 次出现
+    want = {}
+    for k, v in rows_map.items():
+        v = str(v)
+        nth = 1
+        if "@" in v and v.rsplit("@", 1)[1].isdigit():
+            v, nth = v.rsplit("@", 1)[0], int(v.rsplit("@", 1)[1])
+        want[k] = (norm(v.rstrip("*")), v.endswith("*"), nth)
+    hits = {k: 0 for k in want}
     found = {}
     for r in rows:
         lab = r[lc] if lc < len(r) else None
-        if not isinstance(lab, str):
+        if not isinstance(lab, str) or not lab.strip():
             continue
-        lab = lab.strip()
-        for k, v in want.items():
-            if k not in found and lab == v:
-                found[k] = r
-    series, missing = {}, []
+        lab = norm(lab)
+        for k, (v, pre, nth) in want.items():
+            if k in found:
+                continue
+            if lab == v or (pre and lab.startswith(v)):
+                hits[k] += 1
+                if hits[k] == nth:
+                    found[k] = r
+    scale = float(spec.get("scale", 1))
+    data, missing = {}, []
     for k in want:
         r = found.get(k)
         if r is None:
             missing.append(k)
             continue
-        series[k] = [round(float(r[j]), 4) if j < len(r) and num(r[j]) else None for j, *_ in cols]
-    periods = [{"p": p, "est": est, "fy": fy} for _, p, est, fy in cols]
+        f = 1.0 if re.match(r"(ng_)?eps|shares|fx", k) else scale  # 每股数、股数、汇率不换单位
+        data[k] = {p: round(float(r[j]) * f, 4) for j, p, *_ in cols if j < len(r) and num(r[j])}
+    return {p: (e, fy) for _, p, e, fy in cols}, data, missing
+
+
+def pkey(p):
+    m = re.fullmatch(r"([1-4])Q(\d\d)", p)
+    return (2000 + int(m.group(2)), int(m.group(1))) if m else (int(p), 5)
+
+
+def extract_pl(wb, spec):
+    pmap, data, missing = read_block(wb, spec, spec["rows"])
+    for ex in spec.get("extra", []) or []:  # 分部收入在别的工作表时（如阿里）
+        sub = dict(spec, **ex)
+        _, d2, m2 = read_block(wb, sub, ex["rows"])
+        data.update(d2)
+        missing += m2
+    # 预测期：表头标 E 的；没标的季度算实际；没标的年度：该年有预测季度、或该年没有季度且晚于最后一个实际季度，算预测
+    q_act = [pkey(p)[0] for p, (e, fy) in pmap.items() if not fy and not e]
+    last_act_year = max(q_act) if q_act else 0
+    periods = []
+    for p in sorted(pmap, key=pkey):
+        e, fy = pmap[p]
+        if e is None:
+            if not fy:
+                e = False
+            else:
+                qs = [pmap[q][0] for q in pmap if not pmap[q][1] and pkey(q)[0] == int(p)]
+                e = any(qs) if qs else int(p) > last_act_year
+        periods.append({"p": p, "est": bool(e), "fy": fy})
+    keys = [x["p"] for x in periods]
+    series = {k: [d.get(p) for p in keys] for k, d in data.items()}
     return periods, series, missing
 
 
@@ -173,6 +234,9 @@ def main():
         "periods": periods,
         "series": series,
         "segments": spec.get("segments", []),
+        "ratios": spec.get("ratios"),
+        "fiscal": spec.get("fiscal", ""),
+        "eps_unit": spec.get("eps_unit", ""),
         "sotp": sotp,
         "view": old.get("view") or {"rating": "", "thesis": [], "catalysts": [], "risks": [], "change_mind": [], "bull_tp": None, "bear_tp": None},
     }
@@ -187,14 +251,15 @@ def main():
             tp = t["v"][0]
     ver = {"code": code, "name": out["name"], "kind": "财务模型", "uploaded": uploaded,
            "file_saved": (saved + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M") if saved else None,  # Excel 记的是 UTC，换成香港时间
-           "last_actual": act[-1] if act else None, "tp": round(tp, 1) if tp else None,
+           "last_actual": (spec.get("fiscal", "") + act[-1]) if act else None,  # 非 12 月年结写 FY1Q27 这样 "tp": round(tp, 1) if tp else None,
            "note": opt.get("--note", "")}
     ver.update(file_info(path, opt.get("--name")))
     register(ver)
     out["version"] = {k: ver[k] for k in ("file", "file_saved", "sha", "uploaded", "note")}
     fp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     idx_fp.write_text(json.dumps(dict(sorted(idx.items())), ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{code}: {len(periods)} 个期间，{len(series)} 行" + (f"；没找到：{', '.join(missing)}" if missing else "")
+    fy = [p["p"] + ("E" if p["est"] else "A") for p in periods if p["fy"]]
+    print(f"{code}: {len(periods)} 个期间（年度 {' '.join(fy)}；最新实际季度 {act[-1] if act else '-'}），{len(series)} 行" + (f"；没找到：{', '.join(missing)}" if missing else "")
           + (f"；SOTP {len(sotp['blocks'])} 块" if sotp else ""))
 
 
