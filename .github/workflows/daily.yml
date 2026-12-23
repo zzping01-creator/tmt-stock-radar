@@ -221,6 +221,15 @@ jobs:
           ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
         run: python scripts/us_extra.py
 
+      # 个股分红与股东回报：Yahoo 派息 / 现金流（每 6 天刷新）+ 当天股价市值 → shareholder.json
+      - name: Build shareholder returns
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/shareholder.py
+
       # 预期修正广度：Yahoo 当前（自选股 + 全球股市）+ iFinD 月末一致预期（港股自选 + A 股科技，缓存后只补新月份）
       - name: Build revision breadth
         if: steps.mode.outputs.full == '1'

@@ -94,6 +94,7 @@
     <div class="dt-h"><h2 id="d_name"></h2><span class="cd" id="d_code"></span><span class="ds" id="d_desc"></span></div>
     <div class="kpis" id="d_kpis"></div>
     <div class="reason" id="d_reason"></div>
+    <div id="d_sr" style="display:none"></div>
     <div class="vw" id="d_vw" style="display:none"></div>
     <div class="grid2">
       <div>
@@ -143,6 +144,7 @@
 <script src="assets/views.js"></script>
 <script src="assets/bbg.js"></script>
 <script src="assets/peband_bbg.js"></script>
+<script src="assets/shreturn.js"></script>
 <script>
 (function(){
   "use strict";
@@ -354,6 +356,7 @@
     document.getElementById("d_reason").innerHTML="";
     var rr=document.getElementById("d_reason"); rr.appendChild(el("b",null,"打分要点：")); rr.appendChild(document.createTextNode(s.reason||"—"));
     document.getElementById("d_bm").textContent="对 "+s.benchmark+"，起点 = 100";
+    ZZSR.mount(document.getElementById("d_sr"),code,{it:bsrc&&BB?BB.items[code]:null,fy1:s.bbg_fy1,pe:s.pe1});
     if(window.ZZVIEW) ZZVIEW.mount(document.getElementById("d_vw"),code,{hideEmpty:true});
     if(scroll) box.scrollIntoView({behavior:"smooth",block:"start"});
     function fill(d){

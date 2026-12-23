@@ -123,6 +123,7 @@
 <script src="assets/bbg.js"></script>
 <script src="assets/peband_bbg.js"></script>
 <script src="assets/weekly.js"></script>
+<script src="assets/shreturn.js"></script>
 <script>ZZ.header("score");</script>
 <div class="wrap">
   <header>
@@ -601,6 +602,7 @@
     if(s.events&&s.events.length) stat("事件", s.events.map(function(e){return e.title;}).join("；"));
     stat("基准", s.benchmark);
     c.appendChild(st);
+    var srb=el("div"); c.appendChild(srb); ZZSR.mount(srb,s.code,{it:bit,fy1:B&&B.fy1,pe:bpe});
     if(window.ZZVIEW){ var vwb=el("div",{cls:"vw",id:"vw-"+i}); vwb.style.display="none"; c.appendChild(vwb); ZZVIEW.mount(vwb,s.code); }
     if(MMIDX&&MMIDX[s.code]){ var mmb=el("div",{cls:"mm",id:"mm-"+i}); mmb.appendChild(el("div",{cls:"pend"},"我的模型加载中…")); c.appendChild(mmb); loadMine(s,mmb); }
     if(window.ZZV){ var itb=el("div",{cls:"it",id:"it-"+i}); itb.style.display="none"; c.appendChild(itb); ZZV.mount(itb,s.code); }
