@@ -4,7 +4,8 @@
 口径（用户 2026-12-23 要求加"分红率"和"股东回报率"）：
   股息率     = 近 12 个月每股派息（按除净日，含特别股息，税前）÷ 现价
   派息比率   = 近 12 个月派息总额 ÷ 近 12 个月归母净利润（报表口径）；亏损不算
-  回购收益率 = 最近 12 个月回购金额（现金流量表；没有滚动数就用最近一个财年）÷ 总市值
+  回购收益率 = 最近 12 个月回购金额 ÷ 总市值。金额取现金流量表滚动数；Yahoo 没有的用 config `shareholder.buybacks`
+               （从公司公告拼的近 12 个月数）；都没有才用上一财年，页面标红提示偏旧
   股东回报率 = 股息率 + 回购收益率（回购是毛额，没有扣股权激励带来的增发）
   另给 ROE（Yahoo，归母净利润 ÷ 平均股东权益）和近 4 个财年的现金分红 / 回购 / 净利润。
 来源：Yahoo（派息记录、现金流量表、利润表），缓存 data/mkt/shareholder_raw.json，每 6 天刷新；股价、市值每次用最新的重算。
@@ -123,7 +124,7 @@ def div_notes(div, w, today):
     return out[:2]
 
 
-def build(r, price, mcap, usd, today):
+def build(r, price, mcap, usd, today, man=None):
     """mcap = 总市值，单位是股价货币的元。"""
     fx = None
     if r["ccy"] == r["fin_ccy"]:
@@ -146,9 +147,17 @@ def build(r, price, mcap, usd, today):
     else:
         bb, o["bb_end"] = r["a_rep"].get(fy, 0.0), fy
     bb = abs(min(bb, 0.0))
+    bfx = fx
+    o["bb_ccy"] = r["fin_ccy"]
+    # 公司公告核对过的近 12 个月回购（config shareholder.buybacks）：Yahoo 没有同样新的滚动数时才用
+    if man and not (o["bb_ttm"] and o["bb_end"] >= str(man["end"])) and (today - date.fromisoformat(str(man["end"]))).days <= 200:
+        bb, o["bb_end"], o["bb_ttm"], o["bb_src"] = float(man["amount"]) * 1e8, str(man["end"]), True, "公告"
+        o["bb_ccy"], o["bb_from"], o["bb_note"] = man["ccy"], str(man["from"]), man.get("text")
+        o["bb_min"] = bool(man.get("min"))
+        bfx = usd[man["ccy"]] / usd[r["ccy"]] if usd.get(man["ccy"]) and usd.get(r["ccy"]) else None
     o["bb"] = round(bb / 1e8, 2)
-    if mcap and fx:
-        o["by"] = round(bb * fx / mcap * 100, 2)
+    if mcap and bfx is not None:
+        o["by"] = round(bb * bfx / mcap * 100, 2)
         if o["dy"] is not None:
             o["sy"] = round(o["dy"] + o["by"], 2)
     ni = r["ni_ttm"] if r["ni_ttm"] is not None else r["a_ni"].get(fy)
@@ -179,6 +188,7 @@ def main():
         px.setdefault(s["code"], (num(s.get("price")), m * 1e9 if m else None))
     hke = {s["code"]: s for s in load_json(DATA / "hk_events.json", {}).get("stocks", [])}
     today, out = datetime.now(HKT).date(), {}
+    bbm = {b["code"]: b for b in (cfg.get("shareholder") or {}).get("buybacks") or []}
     manual = {}
     for n in (cfg.get("shareholder") or {}).get("notes") or []:
         if 0 <= (today - date.fromisoformat(str(n["date"]))).days < 365:
@@ -188,7 +198,7 @@ def main():
             continue
         r, (price, mu) = raw[c], px[c]
         mcap = mu / usd[r["ccy"]] if mu and usd.get(r["ccy"]) else None
-        out[c] = build(r, price, mcap, usd, today)
+        out[c] = build(r, price, mcap, usd, today, bbm.get(c))
         if manual.get(c):
             out[c]["notes"] = manual[c]
         h = hke.get(c)
