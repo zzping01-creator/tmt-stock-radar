@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script src="assets/gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>做空 · ZZ工作台</title>
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.dc{display:inline-block;min-width:34px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px;line-height:20px;padding:0 4px}
+.dc.na{color:#aaa}
+.tags .tag{margin:0 3px 2px 0}
+.dt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 22px}
+.dt-grid h3{font-size:13px;margin:0 0 6px;font-weight:700}
+.dims{display:grid;grid-template-columns:86px 44px 1fr;gap:4px 10px;font-size:13px;align-items:center}
+.dims .w{color:#777;font-size:11px}
+.mini{width:100%;border-collapse:collapse;font-size:12px}
+.mini td{padding:3px 6px 3px 0;border-bottom:1px solid #eee;vertical-align:top}
+.mini td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .risk{display:inline-block;min-width:20px;padding:1px 6px;border-radius:2px;font-size:12px;font-weight:700;text-align:center}
+  .risk.h{background:#800000;color:#fff}.risk.m{background:#e8d2d2;color:#800000}.risk.l{color:#888}
+  .trig{font-size:12px;color:#444}
+  .sub2{font-size:11px;color:#888;font-weight:400}
+</style>
+</head>
+<body>
+<main class="zz-main">
+  <div id="banners"></div>
+  <section class="sec">
+    <div class="sec-h"><h1>做空</h1><span class="sub">先看哪些股票在变差，再看空头挤不挤，最后看全市场空头压力。选中一只股票，切换标签会一直跟着它</span></div>
+    <ul class="sumlist" id="top"><li>读取中…</li></ul>
+  </section>
+  <div id="tabs"></div>
+  <div class="tabp" id="tab-candidates">
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">从已有数据里找基本面和股本供给在变差的自选股：预期下修、估值偏高、空头加仓、内部人减持、解禁与配售。研究线索，不是做空建议，未做回测</span><span class="right" id="sc-dt"></span></div>
+    <div class="lead" id="sc-lead"></div>
+  </section>
+  <section class="row">
+    <div class="sec" style="flex:999 1 640px">
+      <div class="sec-h"><h2>空头候选象限</h2><span class="sub">横轴空头候选分，纵轴逼空风险（越往上越不拥挤）；分界线为中位数；悬停看理由，点一个点看下面的明细</span></div>
+      <div id="sc-quad"></div><div id="sc-quadx" class="note" style="margin-top:6px"></div>
+    </div>
+    <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
+      <div class="sec">
+        <div class="sec-h"><h2>各维度最突出</h2></div>
+        <div id="sc-tops"></div>
+      </div>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>排名</h2><span class="sub">每个维度 0–100，越高越值得研究做空（红深 = 高）；悬停看原始数据；点一行看明细。多头分 = 自选股综合分</span></div>
+    <div id="sc-tbl"></div>
+  </section>
+  <section class="sec" id="sc-detail">
+    <div class="sec-h"><h2 id="sc-dh">个股明细</h2><span class="right" id="sc-dl"></span></div>
+    <div id="sc-dbody" class="note">点上面表格的一行查看。</div>
+  </section>
+  <details class="method"><summary>口径说明</summary><div class="note" id="sc-method"></div></details>
+  </div>
+  <div class="tabp" id="tab-squeeze">
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">自选股的港股淡仓、卖空比例与美股空头头寸放在一起，标出空头拥挤、容易被逼空的股票</span><span class="right" id="sq-dt"></span></div>
+    <div class="kpis" id="sq-kpis"></div>
+    <div class="lead" id="sq-lead" style="margin-top:8px"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>逼空地图</h2><span class="right">横轴空头拥挤分，纵轴 20 日涨跌；点色 = 逼空风险</span></div>
+      <div id="sq-quad"></div>
+      <div id="sq-qlg"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>逼空风险较高</h2><span class="right">拥挤分 ≥ 70 且出现触发条件</span></div>
+      <div id="sq-hot"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>自选股空头拥挤</h2><span class="sub">拥挤分：港股、美股各自在自选池内排百分位（0–100），取较高的一边。点击一行看走势</span></div>
+    <div id="sq-tbl"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2 id="sq-ct">个股走势</h2><span class="sub" id="sq-cu"></span><span class="right" id="sq-lk"></span></div>
+    <div class="grid2">
+      <div><div class="sub2" id="sq-c1t">港股淡仓占实际流通股，%（证监会，每周）</div><div class="chart" id="sq-c1"></div></div>
+      <div><div class="sub2" id="sq-c2t">美股空头占流通股，%（FINRA，每月两次）</div><div class="chart" id="sq-c2"></div></div>
+    </div>
+    <div class="sub2" style="margin-top:8px">股价（周收盘）</div><div class="chart" id="sq-c3"></div>
+  </section>
+  <details class="method"><summary>口径说明</summary><div class="note">
+      <b>港股</b>：淡仓占流通股 = 证监会每周淡仓申报汇总的淡仓股数 ÷ 实际流通股，约晚一周公布。<b>实际流通股</b>取两个估算中较小的一个：① 存入中央结算系统（CCASS）的股份，扣除中国结算「H 股全流通」户口（内资股东转成的 H 股，基本由原股东持有）——未上市的内资股、不在 CCASS 的控股股东股份自然不算；② Yahoo 自由流通股（剔除大股东、董事等战略持股），A+H 公司的 Yahoo 数含 A 股，不用。同时在美国上市的公司港美股份可互换，只用 ②。基石、Pre-IPO 禁售股如已存入 CCASS 且 Yahoo 未剔除，仍会算作流通；大股东借出股票时，淡仓占比可能偏高。「流通比例」= 流通股 ÷ 总股本，悬停淡仓占比可看来源。历史走势用当前流通股折算；分位 = 当前值在近一年周度数据中的位置；回补天数 = 淡仓股数 ÷ 20 日日均成交股数；卖空比例 = 每日卖空金额 ÷ 成交额（港交所）。<br><br>
+      <b>美股</b>：FINRA 汇总空头头寸（每月两次，结算日后约两周公布），回补天数用 FINRA 公布的值（空头股数 ÷ 日均成交股数）；占流通股按 Yahoo 的流通股计算。ADR 一股可能对应多股港股，所以港美两边只比较各自的百分位，不直接比较股数。<br><br>
+      <b>空头拥挤分</b>：港股 = 淡仓占流通股 45% + 回补天数 30% + 20 日卖空比例 15% + 淡仓 4 周变化 10%；美股 = 空头占流通股 45% + 回补天数 30% + 近一个月空头变化 10%。都是自选池内的百分位，只说明相对拥挤。<br><br>
+      <b>触发条件</b>：股价站上 20 日线且 5 日涨超 3%（或较 60 日低点反弹 15% 以上）、淡仓周减 5% 以上、美股空头半月减 10% 以上、港股通 5 日增持占流通股 0.3 个百分点以上、两周内发业绩。<b>逼空风险</b>：高 = 拥挤分 ≥ 70 且有 2 个以上触发；中 = 拥挤分 ≥ 70 且有 1 个触发，或拥挤分 ≥ 85；其余为低。规则是经验设定，没有回测，只作研究提示，不进打分。<br><br>
+      <b>借券利用率与费率</b>：港股和美股都没有能自动获取的免费来源（盈透公开借券文件、iborrowdesk 从 GitHub 都连不上；港交所、证监会不公布借券数据）。有券商或数据商的借券数据（如 S&amp;P / Markit）可以再接入。
+    </div></details>
+  </div>
+  <div class="tabp" id="tab-market">
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">每日卖空成交占比（港交所）与每周淡仓头寸（证监会），看空头压力的变化</span><span class="right" id="hs-dt"></span></div>
+    <div class="kpis" id="hs-kpis"></div>
+    <div class="lead" id="hs-lead" style="margin-top:8px"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>全市场卖空比例</h2><span class="right">卖空金额 ÷ 主板总成交额，%；虚线 = 20 日均值</span></div>
+      <div class="chart" id="hs-mchart"></div>
+      <div id="hs-mlg"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>全市场淡仓总额</h2><span class="right">证监会每周汇总，亿港元</span></div>
+      <div class="chart" id="hs-schart"></div>
+    </section>
+  </div>
+  <section class="sec">
+    <div class="sec-h"><h2>自选股卖空</h2><span class="sub">卖空比例 = 当日卖空金额 ÷ 当日成交额；分位 = 近 5 日均值在本股历史中的位置；回补天数 = 淡仓股数 ÷ 20 日日均成交股数。点击一行看走势</span></div>
+    <div id="hs-tbl"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2 id="hs-ct">个股走势</h2><span class="sub" id="hs-cu">卖空比例 %（柱）· 20 日均（线）</span><span class="right" id="hs-lk"></span></div>
+    <div class="chart" id="hs-chart"></div>
+    <div class="chart" id="hs-chart2" style="margin-top:8px"></div>
+  </section>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>行业卖空比例</h2><span class="right">近 20 日，%（港股通成分按行业汇总）</span></div>
+      <div id="hs-ind"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>卖空比例最高</h2><span class="right" id="hs-topd">当日成交额 ≥ 1 亿港元</span></div>
+      <div id="hs-top"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="sec">
+      <div class="sec-h"><h2>淡仓增加最多</h2><span class="right" id="hs-upd">周变化，亿港元</span></div>
+      <div id="hs-sup"></div>
+    </section>
+    <section class="sec">
+      <div class="sec-h"><h2>淡仓减少最多</h2><span class="right">周变化，亿港元</span></div>
+      <div id="hs-sdn"></div>
+    </section>
+  </div>
+  <details class="method"><summary>口径说明</summary><div class="note"><b>每日卖空</b>：取自港交所每日《市场报价》中的"卖空成交日报"，含每只股票的卖空金额和当日总成交额。全市场比例 = 指定证券（不含 ETP）卖空金额 ÷ 主板总成交额，与港交所公布的口径一致；行业与个股比例都不含 ETF 等交易所买卖产品，人民币柜台不计入。港交所只保留最近几个月的日报文件，更早的历史从开始运行起逐日积累。<br><br><b>淡仓</b>：证监会每周公布的《淡仓申报汇总》，为周五收盘时达到申报门槛（股本 0.02% 或 3000 万港元，取较低者）的淡仓合计，约晚一周公布。它反映持有中的空头头寸，比每日卖空成交更能说明空头压力；卖空成交里有不少是做市、对冲等当日了结的交易。<br><br><b>怎么看</b>：卖空比例或淡仓持续上升、回补天数变长，说明空头在加仓；股价上涨而淡仓快速下降，往往有空头回补推动。单日比例波动大，以 5 日、20 日均值为准。</div></details>
+  </div>
+</main>
+<script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/peband_bbg.js"></script>
+<script src="assets/shorts_val.js"></script>
+<script>
+/* 三个标签共用：选中的股票、标签之间的跳转链接。各标签的代码写法不同（0700.HK / 00700 / 美股代码），统一换成自选股代码 */
+(function(){
+  "use strict";
+  var Z=ZZ, NAMES={candidates:"空头候选",squeeze:"空头拥挤",market:"港股卖空"}, KEY={}, HK={}, TABS, S;
+  S=window.ZZSHORT={
+    key:function(c){ return KEY[c]||c; },
+    pick:function(c){ TABS.setArg(S.key(c)); },
+    refresh:function(id){ TABS.refresh(id); top(); },
+    links:function(box,from,c){ var k=S.key(c); box.innerHTML="";
+      Object.keys(NAMES).forEach(function(id){ if(id===from||(id==="market"&&!HK[k])) return;
+        box.appendChild(Z.el("a",{href:"#"+id+"/"+encodeURIComponent(k)},NAMES[id]+" →")); box.appendChild(document.createTextNode("　")); });
+      box.appendChild(Z.el("a",{href:"score.html#"+encodeURIComponent(k)},"个股拆解 →")); }
+  };
+  Z.header("short");
+  function fail(e){ document.getElementById("banners").appendChild(Z.el("div",{cls:"warn"},"数据加载失败："+e.message)); }
+  function top(){ var U=document.getElementById("top"), done={};
+    Object.keys(NAMES).forEach(function(id){ S[id].data.then(function(){ done[id]=S[id].line(); },function(){}).then(function(){
+      U.innerHTML=""; Object.keys(NAMES).forEach(function(k){ if(done[k]) U.appendChild(Z.el("li",null,done[k])); }); }); }); }
+  window.addEventListener("DOMContentLoaded",function(){
+    // 先读一次代码对照，再让标签按地址栏里的代码定位
+    S.squeeze.data.then(function(d){
+      (d.stocks||[]).forEach(function(r){ [r.code,r.hk_code,r.us].forEach(function(c){ if(c) KEY[c]=r.code; }); if(r.hk_code) HK[r.code]=r.hk_code; });
+    }).catch(function(){}).then(function(){
+      function tab(id,conv){ return {id:id,name:NAMES[id],show:function(c,jump){ return S[id].data.then(function(){ var k=c?S.key(c):null; S[id].show(k&&conv?conv(k):k,jump); }).catch(fail); }}; }
+      TABS=Z.tabs(document.getElementById("tabs"),[tab("candidates"),tab("squeeze"),tab("market",function(k){ return HK[k]||k; })]);
+      top();
+    });
+    Z.foot("数据来源：港交所每日市场报价与权益披露、披露易公告、证监会淡仓申报汇总、FINRA 汇总空头头寸、Yahoo Finance、Bloomberg 一致预期（下一年 PE，加密）。仅供个人研究参考，不构成投资建议。");
+  });
+})();
+</script>
+<script src="assets/short_candidates.js"></script>
+<script src="assets/short_squeeze.js"></script>
+<script src="assets/short_market.js"></script>
+</body>
+</html>

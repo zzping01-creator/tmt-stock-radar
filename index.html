@@ -61,7 +61,7 @@
         <div class="li" id="vwalert"></div>
       </div>
       <div class="sec">
-        <div class="sec-h"><h2>空头候选</h2><a class="right" href="shorts.html">明细 →</a></div>
+        <div class="sec-h"><h2>空头候选</h2><a class="right" href="short.html">明细 →</a></div>
         <div class="li" id="shortc"></div>
       </div>
       <div class="sec">
@@ -133,7 +133,7 @@
     var B=document.getElementById("shortc"); B.innerHTML="";
     (d.rows||[]).filter(function(r){ return (r.tags||[]).indexOf("流动性不足")<0; }).slice(0,5).forEach(function(r){
       var dims=(d.dims||[]).filter(function(x){ return Z.isNum(r.dims[x.key])&&r.dims[x.key]>=70; }).map(function(x){ return x.name; });
-      var row=el("div"); var a=el("a",{href:"shorts.html#"+encodeURIComponent(r.code)},r.name); a.style.fontWeight="700"; row.appendChild(a);
+      var row=el("div"); var a=el("a",{href:"short.html#candidates/"+encodeURIComponent(r.code)},r.name); a.style.fontWeight="700"; row.appendChild(a);
       row.appendChild(el("span",{cls:"num",style:"margin-left:6px;color:"+C.RED},Z.f(r.score,0)));
       var nt=dims.join("、")+((r.tags||[]).indexOf("逼空风险")>=0?" · 逼空风险":"");
       if(nt) row.appendChild(el("small",{cls:"note",style:"margin-left:6px"},nt));
@@ -218,7 +218,7 @@
         for(var k=0;k<5;k++){ [so.top.buy[k],so.top.sell[k]].forEach(function(x){ var r=el("div",{cls:"r"+(x&&x.w?" w":"")}); if(x){ r.appendChild(el("span",{title:x.w?"自选股":""},x.name)); r.appendChild(el("span",{cls:"num "+Z.cls(x.net)},Z.sgn(x.net,1))); } tw.appendChild(r); }); }
         c1.c.appendChild(tw); c1.c.appendChild(el("div",{cls:"note"},"全部港股通标的；加粗 = 自选股")); }
     }
-    if(fl.short){ var sh=fl.short, c2=card(F,"港股卖空","hkshort.html","港股卖空 →");
+    if(fl.short){ var sh=fl.short, c2=card(F,"港股卖空","short.html#market","港股卖空 →");
       var bg2=el("div",{cls:"big"}); big(bg2,"全市场卖空比例 · "+(sh.date||"").slice(5),Z.f(sh.ratio,1),"%"); big(bg2,"5 日均",Z.f(sh.ma5,1),"%"); big(bg2,"20 日均",Z.f(sh.ma20,1),"%");
       if(isNum(sh.pct)) big(bg2,"近 "+sh.days+" 日分位",Z.f(sh.pct,0),"");
       c2.c.appendChild(bg2);

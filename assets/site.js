@@ -10,7 +10,7 @@
     {id:"score_top", name:"自选股", sub:[
       {id:"score", name:"打分", href:"score.html"},
       {id:"pairs", name:"配对与相对价值", href:"pairs.html"},
-      {id:"shorts", name:"空头候选", href:"shorts.html"},
+      {id:"short", name:"做空", href:"short.html"},
       {id:"views", name:"观点跟踪", href:"views.html"}]},
     {id:"us", name:"全球股市", href:"us.html"},
     {id:"macro_top", name:"宏观", sub:[
@@ -25,8 +25,8 @@
     {id:"flows", name:"资金面", sub:[
       {id:"southbound", name:"港股通", href:"southbound.html"},
       {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
-      {id:"hkshort", name:"港股卖空", href:"hkshort.html"},
-      {id:"squeeze", name:"空头拥挤", href:"squeeze.html"},
+      {id:"short-m", name:"港股卖空", href:"short.html#market"},
+      {id:"short-s", name:"空头拥挤", href:"short.html#squeeze"},
       {id:"margin", name:"融资融券", href:"margin.html"},
       {id:"etf", name:"ETF 资金", href:"etf.html"},
       {id:"crowding", name:"拥挤度", href:"crowding.html"},
@@ -460,6 +460,32 @@
       return {label:it[0], values:v, color:it[2]||PAL[i%PAL.length], dash:it[3]?"4,3":"", type:it[4]==="bar"?"bar":undefined}; });
     chart(box, a.dates, series, opt);
   }
+  /* 合并页的页内标签：tabs=[{id,name,show(arg, jump)}]，每个标签的内容放在 <div class="tabp" id="tab-<id>">。
+     地址 #标签/参数（参数一般是股票代码），可收藏、可后退；开头不是标签名的当作默认（第一个）标签的参数。
+     图表按容器宽度画，所以切到哪个标签才画哪个。
+     jump = 从链接带着参数进来（不是点标签切换），页面应滚到该股票的明细。返回 {setArg, refresh} */
+  function tabs(bar, list, opt){
+    opt=opt||{}; var ids=list.map(function(t){return t.id;}), cur=null, arg=null, byBar=false, W=window.innerWidth;
+    bar.className="tabs"; bar.setAttribute("role","tablist"); bar.innerHTML="";
+    var links=list.map(function(t){ var a=el("a",{href:"#"+t.id,role:"tab","aria-controls":"tab-"+t.id},t.name);
+      a.addEventListener("click",function(e){ if(e.metaKey||e.ctrlKey||e.shiftKey) return; e.preventDefault(); if(t.id!==cur){ byBar=true; location.hash=url(t.id,arg); } });
+      bar.appendChild(a); return a; });
+    function url(id,a){ return id+(a?"/"+encodeURIComponent(a):""); }
+    function parse(){ var h=location.hash.slice(1), i=h.indexOf("/"), id=i<0?h:h.slice(0,i), a=i<0?"":h.slice(i+1);
+      if(ids.indexOf(id)<0){ a=h; id=ids[0]; }
+      try{ a=decodeURIComponent(a); }catch(e){}
+      return [id,a||null]; }
+    function show(id,jump){ list.filter(function(t){return t.id===id;})[0].show(arg,!!jump); }
+    function go(){ var p=parse(), changed=p[0]!==cur; cur=p[0]; if(p[1]||!changed) arg=p[1];
+      list.forEach(function(t,i){ var on=t.id===cur; links[i].className=on?"on":""; links[i].setAttribute("aria-selected",on?"true":"false");
+        document.getElementById("tab-"+t.id).style.display=on?"":"none"; });
+      show(cur,!!p[1]&&!byBar); byBar=false; }
+    window.addEventListener("hashchange",go);
+    var tm; window.addEventListener("resize",function(){ if(window.innerWidth===W) return; clearTimeout(tm); tm=setTimeout(function(){ W=window.innerWidth; show(cur); },200); });
+    go();
+    return { setArg:function(a){ arg=a; if(history.replaceState) history.replaceState(null,"","#"+url(cur,a)); },
+      refresh:function(id){ if(id===cur) show(cur); } };
+  }
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    chart:chart,showTip:showTip,hideTip:hideTip,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    tabs:tabs,chart:chart,showTip:showTip,hideTip:hideTip,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();
