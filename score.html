@@ -131,6 +131,7 @@
     <h1>TMT 自选股量化打分</h1>
     <div class="meta" id="meta">加载中…</div>
   </header>
+  <ul class="sumlist" id="topl"></ul>
   <div id="banners"></div>
 
   <h2>综合排名</h2>
@@ -267,7 +268,18 @@
   }
 
   // ---------- 渲染 ----------
+  /* 页首结论：综合分前 5、信号家数、当日涨跌最大 */
+  function topLines(d){
+    var S=(d.stocks||[]).filter(function(s){ return ZZ.isNum(s.score); }).sort(function(a,b){ return b.score-a.score; });
+    function n(k){ return S.filter(function(s){ return s.signal===k; }).length; }
+    var c=S.filter(function(s){ return ZZ.isNum(s.chg_1d); }).sort(function(a,b){ return b.chg_1d-a.chg_1d; });
+    function m(a){ return a.map(function(s){ return s.name+"（"+ZZ.sgn(s.chg_1d,1,"%")+"）"; }).join("、"); }
+    ZZ.topline("topl",[S.length?"综合分最高："+S.slice(0,5).map(function(s){ return s.name+"（"+ZZ.f(s.score,0)+"）"; }).join("、")+"；最低："+S.slice(-3).reverse().map(function(s){ return s.name+"（"+ZZ.f(s.score,0)+"）"; }).join("、")+"。":"",
+      "信号：积极 "+n("积极")+" 只、谨慎 "+n("谨慎")+" 只，共 "+S.length+" 只。",
+      c.length?"最近一个交易日涨幅最大："+m(c.slice(0,3))+"；跌幅最大："+m(c.slice(-3).reverse())+"。":""]);
+  }
   function render(d){
+    topLines(d);
     DATA=d;
     var w=d.weights||{};
     var meta=document.getElementById("meta"); meta.innerHTML="";

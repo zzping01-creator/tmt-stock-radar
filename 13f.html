@@ -5,79 +5,45 @@
 <meta name="robots" content="noindex,nofollow">
 <script src="assets/gate.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>13F 机构持仓 · ZZ工作台</title>
+<title>机构持仓 · ZZ工作台</title>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <main class="zz-main">
-  <div id="banners"></div>
   <section class="sec">
-    <div class="sec-h"><h1>13F 机构持仓</h1><span class="sub">海外对冲基金与长线机构的美股持仓变化（SEC 13F 季度申报），重点看中概股</span><span class="right" id="dt"></span></div>
-    <div class="kpis" id="kpis"></div>
-    <div class="lead" id="lead" style="margin-top:8px"></div>
+    <div class="sec-h"><h1>机构持仓</h1><span class="sub">海外机构（13F）和境内公募基金的季度持仓变化</span></div>
+    <ul class="sumlist" id="top"><li>读取中…</li></ul>
   </section>
-  <div id="body"></div>
+  <div id="tabs"></div>
+  <div class="tabp" id="tab-f13">
+  <div id="tf-banners"></div>
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">海外对冲基金与长线机构的美股持仓变化（SEC 13F 季度申报），重点看中概股</span><span class="right" id="tf-dt"></span></div>
+    <div class="kpis" id="tf-kpis"></div>
+  </section>
+  <div id="tf-body"></div>
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note">数据来自各机构向美国 SEC 提交的 13F-HR 季度持仓申报（季末后 45 天内申报，所以最新一季要到季后第 45 天前后才齐全；未申报齐的季度不参与比较）。只统计普通股和 ADR 的多头仓位，期权（put/call）和债券不计入。<b>交易效应</b> = 持股数变化 × 本季末价格；<b>价格效应</b> = 上季持股数 × 季内价格变化；只比较两季都有申报的机构。季末价格由申报市值 ÷ 股数推算（各机构取中位数）。<b>行业</b>：按公司名称匹配标普 500 成分股的 GICS 一级行业，中概股按名单归类，匹配不到的记为"其他"。<b>调仓最准</b>：持仓收益 = 本季末持仓在下一季的价值加权收益；调仓收益 = 本季加减仓（按金额加权）在下一季的收益；两项在所有机构中排百分位后各占一半，按 4 个季度半衰期加权。机构名单可在 config.yaml 的 holdings_13f 中增删。</div>
   </section>
+  </div>
+  <div class="tabp" id="tab-funds">
+  <div id="fd-banners"></div>
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">公募基金季报重仓：A股规模前 300 的主动权益基金 + 港股重仓基金</span><span class="right" id="fd-dt"></span></div>
+    <div class="kpis" id="fd-kpis"></div>
+  </section>
+  <div id="fd-body"></div>
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note"><b>基金池</b>：境内主动权益基金（股票型、混合型，剔除指数 / ETF / 联接 / 增强等被动产品）按规模取前 300，加上最新一季前十大重仓中港股占净值 ≥ 20% 的基金（港股重仓），同一基金的 A / C 份额合并。<b>持仓</b>：只用每季度前十大重仓（季报只披露前十大；半年报和年报的全部持仓也只取前十大，口径一致），所以个股掉出前十大会显示为"清仓"，实际可能只是排名下降。<b>交易效应</b> = 持股数变化 × 本季末价格，<b>价格效应</b> = 上季持股数 × 季内价格变化，只比较两季都有披露的基金；季末价格由持仓市值 ÷ 持股数推算。<b>港股配置比例</b> = 前十大中港股市值 ÷ 前十大合计市值。<b>行业</b>：A股按申万一级、港股按东方财富港股行业，统一归到 GICS 一级（腾讯、阿里、美团等按 GICS 口径归到通信服务 / 可选消费）。<b>调仓最准</b>方法同 13F 页面。</div>
+  </section>
+  </div>
 </main>
 <script src="assets/site.js"></script>
 <script src="assets/holdings.js"></script>
-<script>
-(function(){
-  "use strict";
-  var Z=ZZ, el=Z.el, C=Z.C, H=HOLD, kpi=H.kpi, yi=H.yi;
-
-  Z.header("f13");
-  Z.foot("数据来源：美国 SEC EDGAR 13F-HR 申报（信息表）；行业按 GICS 一级（标普 500 成分名称匹配）。13F 只含美国上市证券的多头仓位，不含期权、空头和非美市场持仓。");
-  Z.load("data/13f.json").then(function(d){
-    Z.setMeta({updated:d.generated_at}); document.getElementById("dt").textContent="最新季度 "+d.latest;
-    var K=document.getElementById("kpis"), n=d.total.length, cn=d.china_total;
-    kpi(K,"追踪机构", String(d.managers.length), "家 · 最新季度 "+d.holders[n-1]+" 家已申报");
-    kpi(K,"合计持仓市值", Z.f(d.total[n-1],0), "亿美元 · "+d.latest);
-    kpi(K,"净买入（交易效应）", Z.sgn(d.trade_total,0), "亿美元 · 对比 "+d.prev, d.trade_total>0?C.RED:null);
-    kpi(K,"中概股持仓", Z.f(cn[n-1],1), "亿美元 · 上季 "+Z.f(cn[n-2],1), cn[n-1]>cn[n-2]?C.RED:null);
-    var top=(d.sector_change||[]).filter(function(x){return x.sector!=="其他"&&x.sector!=="ETF";});
-    var lead=[];
-    if(top.length){ lead.push(d.latest+" 机构净买入最多的行业是"+top[0].sector+"（"+Z.sgn(top[0].trade,1)+" 亿美元），净卖出最多的是"+top[top.length-1].sector+"（"+Z.sgn(top[top.length-1].trade,1)+" 亿美元）"); }
-    if(d.adds&&d.adds.length) lead.push("个股加仓第一 "+d.adds[0].name+"，减仓第一 "+(d.reduces[0]||{}).name);
-    var ch=(d.china||[]).filter(function(x){return x.sector!=="ETF";}).sort(function(a,b){return (b.trade||0)-(a.trade||0);});
-    if(ch.length) lead.push("中概股加仓最多 "+ch[0].name+"（"+Z.sgn(ch[0].trade,2)+" 亿美元），减仓最多 "+ch[ch.length-1].name+"（"+Z.sgn(ch[ch.length-1].trade,2)+" 亿美元）");
-    document.getElementById("lead").textContent=lead.join("；")+"。";
-    var B=document.getElementById("body");
-    H.lookup(B,{id:"f13",stocksUrl:"data/13f_stocks.json",unit:"亿美元",holderWord:"机构",placeholder:"输入股票名称或 CUSIP，如 NVIDIA、Alibaba",lookupHint:"最新一季各机构的持仓与变化，以及 12 个季度的合计持仓",
-      quick:(d.china||[]).filter(function(x){return x.sector!=="ETF";}).slice(0,6).map(function(x){return [x.key,x.name];})});
-    // 中概股追踪
-    var S=H.sec("中概股追踪","13F 机构持有的中概 ADR 与中概 ETF；同一公司多个 CUSIP 合并","亿美元"); B.appendChild(S);
-    var g=el("div",{cls:"grid2"}); S.appendChild(g); var c1=el("div",{cls:"chart"}); var w=el("div"); w.appendChild(el("div",{cls:"note"},"中概股（不含 ETF）合计持仓市值")); w.appendChild(c1); g.appendChild(w);
-    var bx=el("div"); var w2=el("div"); w2.appendChild(el("div",{cls:"note"},"最新一季净买入（亿美元）")); w2.appendChild(bx); g.appendChild(w2);
-    setTimeout(function(){ Z.chart(c1, d.periods, [{label:"中概股持仓",type:"bar",values:cn,color:C.RED}], {h:150}); },0);
-    var pos=ch.filter(function(x){return (x.trade||0)>0;}).slice(0,5), neg=ch.filter(function(x){return (x.trade||0)<0;}).slice(-5);
-    Z.bars(bx, pos.concat(neg).map(function(x){return {name:x.name,value:x.trade};}), function(v){return Z.sgn(v,2);});
-    var tb=el("div",{style:"margin-top:10px"}); S.appendChild(tb);
-    Z.table(tb,[
-      {key:"name",label:"股票",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.ticker)); return s; }},
-      {key:"value",label:"持仓市值",cls:"num",sort:function(r){return r.value;},fmt:function(r){return Z.f(r.value,2);}},
-      {key:"holders",label:"持有机构",cls:"num",sort:function(r){return r.holders;},fmt:function(r){return r.holders+"（上季 "+r.holders_prev+"）";}},
-      {key:"shchg",label:"持股数环比",sort:function(r){return r.shchg;},fmt:function(r){return Z.span(Z.sgn(r.shchg,1,"%"),"num "+Z.cls(r.shchg));}},
-      {key:"trade",label:"净买入",sort:function(r){return r.trade;},fmt:function(r){return yi(r.trade,2);}}
-    ], d.china||[], {sortKey:"value"});
-    H.sectors(B,d,{unit:"亿美元",holderWord:"机构"});
-    H.moves(B,d,{unit:"亿美元",holderWord:"机构"});
-    H.skill(B,d,{holderWord:"机构"});
-    var M=H.sec("机构列表","最新一季 13F 持仓概况", null); B.appendChild(M); var mt=el("div"); M.appendChild(mt);
-    Z.table(mt,[
-      {key:"name",label:"机构",left:true,fmt:function(r){return el("b",null,r.name);}},
-      {key:"period",label:"最新季度",fmt:function(r){return r.period||"—";}},
-      {key:"value",label:"持仓市值(亿美元)",cls:"num",sort:function(r){return r.value;},fmt:function(r){return Z.f(r.value,0);}},
-      {key:"n",label:"持仓数",cls:"num",sort:function(r){return r.n;},fmt:function(r){return String(r.n);}},
-      {key:"china_pct",label:"中概股占比",cls:"num",sort:function(r){return r.china_pct;},fmt:function(r){return Z.f(r.china_pct,1)+"%";}},
-      {key:"top",label:"前五大持仓",left:true,cls:"wrap",fmt:function(r){return r.top.join("、");}}
-    ], d.managers, {sortKey:"value"});
-  }).catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
-
-})();
-</script>
+<script src="assets/tab_f13.js"></script>
+<script src="assets/tab_funds.js"></script>
+<script>ZZ.merge("13f",[["f13","13F 机构持仓"],["funds","基金持仓"]]);</script>
 </body>
 </html>

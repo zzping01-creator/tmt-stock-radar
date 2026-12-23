@@ -39,7 +39,7 @@
   <div id="banners"></div>
   <section class="sec">
     <div class="sec-h"><h1>全球股市</h1><span class="sub">美股科技（不含中概）+ 台 / 韩 / 日产业链，单独排名，不和 A/H 股自选股混排</span><span class="right" id="dt"></span></div>
-    <div class="lead">名单来自 Coverage Tracker 的 Dashboard US，分三大类：AI 硬件、AI 软件、非 AI 科技；细分组先按行业拆（config.yaml <code>us.stocks</code> 的 sector，可改）。打分口径与自选股相同（预期 35% + 市场确认 45% + 资金面 20%，截面百分位），但只在美股池内比较；相对强弱基准：半导体 SOXX、软件 IGV、平台与消费互联网 QQQ，台 / 韩 / 日股用当地指数。</div>
+    <ul class="sumlist" id="topl"></ul>
     <div class="chips" id="laychips"></div>
   </section>
 
@@ -129,6 +129,7 @@
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note" style="line-height:1.8">
+      <b>名单与打分</b>：名单来自 Coverage Tracker 的 Dashboard US，分三大类：AI 硬件、AI 软件、非 AI 科技；细分组先按行业拆（config.yaml <code>us.stocks</code> 的 sector，可改）。打分口径与自选股相同（预期 35% + 市场确认 45% + 资金面 20%，截面百分位），但只在美股池内比较；相对强弱基准：半导体 SOXX、软件 IGV、平台与消费互联网 QQQ，台 / 韩 / 日股用当地指数。<br><br>
       行情与一致预期来自 Yahoo Finance：一致预期一天抓一次（下一财年 = Yahoo "+1y"，EPS 为经调整口径，打分用；ADR 的一致预期多为每 ADR 美元口径，自动识别）。
       覆盖券商少于 5 家的，一致预期类因子不计分。资金面只有 Yahoo 的沽空占流通股和空头股数月变化，台 / 韩 / 日股没有，按 50 分。<br>
       业绩日期只放已公布的：① Alpha派 公告（美国上市代码近 45 天的业绩日期公告）；② Yahoo 标记为公司已确认的日期。估计日期不放，所以没公布的显示"—"。业绩前 7 天内不给"积极"。<br>
@@ -204,6 +205,11 @@
     kpi(BB?"EPS 1 个月上修 / 下修（BBG）":"EPS 30 天上修 / 下修",ru+" / "+rd,"变化超过 ±0.5%；中位 "+Z.sgn(med(rv.map(function(s){return s.rv;})),2,"%"));
     var pos=P.filter(function(s){return s.signal==="积极";}).length, cau=P.filter(function(s){return s.signal==="谨慎";}).length;
     kpi("积极 / 谨慎",pos+" / "+cau,"综合分 ≥ "+D.signal.positive+" / ≤ "+D.signal.cautious);
+    var T=P.filter(function(s){return isNum(s.score);}).sort(function(a,b){return b.score-a.score;}), RV=rv.slice().sort(function(a,b){return b.rv-a.rv;}), lab=BB?"1 个月":"30 天";
+    function rl(a){ return a.map(function(s){return s.name+"（"+Z.sgn(s.rv,1,"%")+"）";}).join("、"); }
+    Z.topline("topl",[(LAY==="全部"?"":LAY+"：")+"1 日涨跌中位 "+Z.sgn(m1,1,"%")+"，上涨 "+up+" 只、下跌 "+(P.length-up)+" 只；20 日中位 "+Z.sgn(m20,1,"%")+"。",
+      T.length?"综合分最高："+T.slice(0,5).map(function(s){return s.name+"（"+Z.f(s.score,0)+"）";}).join("、")+"。":"",
+      RV.length>5?"EPS "+lab+"上修最多："+rl(RV.slice(0,3))+"；下修最多："+rl(RV.slice(-3).reverse())+"。":""]);
     var nh=P.filter(function(s){return isNum(s.dist_high)&&s.dist_high>-3;}).length;
     kpi("距 52 周高点 3% 内",String(nh),"占 "+Z.f(nh/Math.max(1,P.length)*100,0)+"%");
   }

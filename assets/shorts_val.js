@@ -34,5 +34,14 @@
     rows.forEach(function(r,i){ r.rank=i+1; });
     return D;
   }
-  window.ZZSV={apply:apply};
+  /* 逼空风险全站只用 squeeze.json 一套（拥挤分 0–100 + 高 / 中 / 低）：盖掉 short_candidates.json 里原来的百分位和提示标签。空头分不受影响 */
+  function squeeze(D,S){
+    var M={}; ((S||{}).stocks||[]).forEach(function(x){ M[x.code]=x; });
+    (D.rows||[]).forEach(function(r){ var x=M[r.code]||{};
+      r.squeeze=isN(x.crowd)?x.crowd:null; r.risk=x.risk||null;
+      r.squeeze_txt=[isN(x.crowd)?"空头拥挤分 "+x.crowd.toFixed(0)+(x.crowd_side?"（"+x.crowd_side+"）":""):"", r.squeeze_txt||"", (x.triggers||[]).length?"触发："+x.triggers.join("、"):""].filter(Boolean).join("；");
+      r.tags=(r.risk==="高"?["逼空风险"]:[]).concat((r.tags||[]).filter(function(t){ return t!=="逼空风险"; })); });
+    return D;
+  }
+  window.ZZSV={apply:apply, squeeze:squeeze};
 })();

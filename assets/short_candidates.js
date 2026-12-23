@@ -16,6 +16,7 @@
   }
   function nm(r){ var s=el("span"); s.appendChild(el("b",null,r.name)); s.appendChild(el("span",{cls:"code"},r.code)); return s; }
   function tagsOf(r){ var s=el("span",{cls:"tags"}); (r.tags||[]).forEach(function(t){ var c=t==="逼空风险"?"tag red":(t==="流动性不足"?"tag blk":"tag"); s.appendChild(el("span",{cls:c},t)); }); return s; }
+  function rk(r){ var c=r.risk||"低", s=el("span",{cls:"risk "+(c==="高"?"h":c==="中"?"m":"l"),title:r.squeeze_txt||""},r.risk||"—"); return s; }
   function dimName(k){ return (D.dims.filter(function(d){return d.key===k;})[0]||{}).name||k; }
 
   function draw(){
@@ -29,19 +30,19 @@
     var inQ=ok.filter(function(r){ return Z.isNum(r.score)&&Z.isNum(r.squeeze); });
     var outQ=rows.filter(function(r){ return inQ.indexOf(r)<0; });
     function med(a){ a=a.slice().sort(function(x,y){return x-y;}); var n=a.length; return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):50; }
-    var xm=med(inQ.map(function(r){return r.score;})), ym=med(inQ.map(function(r){return r.squeeze;}));
+    var xm=med(inQ.map(function(r){return r.score;}));
     var pts=inQ.map(function(r){
-      return {x:r.score, y:r.squeeze, label:r.name, id:r.code, stroke:r.squeeze>=80?"#111":null,
+      return {x:r.score, y:r.squeeze, label:r.name, id:r.code, stroke:r.risk==="高"?"#111":null,
         note:D.dims.map(function(x){ return x.name+" "+(Z.isNum(r.dims[x.key])?Z.f(r.dims[x.key],0):"—"); }).join(" · ")+(r.squeeze_txt?"\n"+r.squeeze_txt:"")};
     });
-    Z.quadrant($("quad"), pts, {xLabel:"空头候选分", yLabel:"逼空风险低", xName:"空头候选分", yName:"逼空风险", yInvert:true,
-      xMid:xm, yMid:ym, xMin:0, xMax:100, yMin:0, yMax:100, xClamp:true, yClamp:true, h:440,
+    Z.quadrant($("quad"), pts, {xLabel:"空头候选分", yLabel:"空头不拥挤", xName:"空头候选分", yName:"空头拥挤分", yInvert:true,
+      xMid:xm, yMid:70, xMin:0, xMax:100, yMin:0, yMax:100, xClamp:true, yClamp:true, h:440,
       quads:["值得研究 · 空头不拥挤","弱候选 · 不拥挤","弱候选 · 空头拥挤","候选但拥挤 · 小心逼空"], onClick:function(p){ pick(p.id,true); }});
     var qx=$("quadx"); qx.innerHTML="";
     if(outQ.length){
       qx.appendChild(document.createTextNode("未纳入象限（日均成交额不足 "+Z.f(d.adv_min,0)+" 百万港元，难借券；或缺逼空数据）："));
       qx.appendChild(document.createTextNode(outQ.map(function(r){ return r.name; }).join("、")));
-      qx.appendChild(document.createTextNode("。黑圈 = 逼空风险 ≥80。"));
+      qx.appendChild(document.createTextNode("。黑圈 = 逼空风险高。"));
     }
 
     // 各维度最突出
@@ -68,7 +69,7 @@
       cols.push({key:x.key,label:x.name,title:"权重 "+D.weights[x.key]+"%",fmt:function(r){ return cell(r.dims[x.key], "<b>"+esc(r.name)+" · "+esc(x.name)+"</b><br>"+esc(r.why[x.key]), x.key==="insider"||x.key==="supply"); },sort:function(r){return r.dims[x.key];}});
     });
     cols=cols.concat([
-      {key:"squeeze",label:"逼空风险",title:"港股：淡仓占实际流通股、回补天数；美股：沽空占流通股。截面百分位，越高越拥挤",fmt:function(r){ return cell(r.squeeze, esc(r.squeeze_txt||"无数据")); },sort:function(r){return r.squeeze;}},
+      {key:"squeeze",label:"逼空风险",title:"和「空头拥挤」标签同一套：拥挤分 ≥70 加触发条件；悬停看拥挤分和触发条件",fmt:rk,sort:function(r){ return (r.risk==="高"?2000:r.risk==="中"?1000:0)+(r.squeeze||0); }},
       {key:"long",label:"多头分",fmt:function(r){ return Z.f(r.long_score,0); },sort:function(r){return r.long_score;}},
       {key:"chg",label:"20日",fmt:function(r){ return el("span",{cls:"num "+Z.cls(r.chg_20d)},Z.sgn(r.chg_20d,1,"%")); },sort:function(r){return r.chg_20d;}},
       {key:"tags",label:"提示",left:true,fmt:tagsOf}
@@ -83,7 +84,7 @@
       "<b>空头加仓</b>：港股 = 证监会淡仓 4 周变化（60%）+ 每日卖空比例 5 日均值较 60 日均值（40%）；美股 = 空头股数较上月变化。百分位。",
       "<b>内部人减持</b>：港交所权益披露里董事 / 高管和大股东（不含投行、资管等机构申报）近 90 天的买卖。按“只卖不买的日子 − 只买不卖的日子”每天 15 分（最多 60），持股比例 90 天内下降 ≥0.2pp 加 30、≥0.5pp 加 60。同一天同股数一买一卖视为关联主体间转移，不计。美股（只在美国上市的）暂无数据，这一项不计，权重分给其他项。",
       "<b>股本供给</b>：30 天内解禁 100 分、90 天内 70 分（日历里的解禁多为按上市规则推算）；披露易近 180 天的配售、可转债、供股、权证发行（同一只股票 14 天内的公告算一次）1 次 60 分、2 次及以上 100 分，取较高者。公告缓存从 "+esc(d.ann_from)+" 起。",
-      "<b>逼空风险</b>：港股 = 淡仓占实际流通股（扣除未上市内资股、H 股全流通、大股东战略持股，口径见「空头拥挤」标签）、回补天数（淡仓股数 ÷ 20 日日均成交股数）各半；美股 = 沽空占流通股。只作提示，不进空头分。借券利用率、费率等更完整的逼空指标见<a href=\"#squeeze\">空头拥挤</a>标签。",
+      "<b>逼空风险</b>：和<a href=\"#squeeze\">空头拥挤</a>标签同一套：拥挤分 = 淡仓 / 空头占流通股、回补天数等在自选池内的百分位；高 = 拥挤分 ≥70 且有 2 个以上触发条件，中 = 拥挤分 ≥70 且有 1 个，或拥挤分 ≥85。只作提示，不进空头分。",
       "<b>提示</b>：流动性不足 = 近 20 日日均成交额（港股 + ADR）低于 "+Z.f(d.adv_min,0)+" 百万港元；走势仍强 = 自选股市场确认层 ≥70；业绩 = 14 天内有业绩（推算的会标注）。",
       "这一页只是把工作台已有的数据换成空头视角排列，权重是经验设定，<b>没有做过回测</b>，不影响自选股综合分。"
     ].join("<br><br>");
@@ -104,7 +105,7 @@
       dm.appendChild(el("span",null,x.name)); dm.appendChild(cell(r.dims[x.key],null,x.key==="insider"||x.key==="supply"));
       var t=el("span",null,r.why[x.key]); t.appendChild(el("span",{cls:"w"},"　权重 "+D.weights[x.key]+"%")); dm.appendChild(t);
     });
-    dm.appendChild(el("span",null,"逼空风险")); dm.appendChild(cell(r.squeeze)); dm.appendChild(el("span",null,r.squeeze_txt||"无数据"));
+    dm.appendChild(el("span",null,"逼空风险")); dm.appendChild(rk(r)); dm.appendChild(el("span",null,r.squeeze_txt||"无数据"));
     c1.appendChild(dm);
     var ex=[];
     if(Z.isNum(r.long_score)) ex.push("多头综合分 "+Z.f(r.long_score,0)+"（"+(r.signal||"")+"）");
@@ -136,8 +137,8 @@
     if(user) $("detail").scrollIntoView({behavior:"smooth",block:"start"});
   }
 
-  var ready=Z.load("data/short_candidates.json").then(function(d){
-    D=d; (d.rows||[]).forEach(function(r){ BY[r.code]=r; });
+  var ready=Promise.all([Z.load("data/short_candidates.json"), ZZSHORT.squeezeData]).then(function(a){
+    var d=D=ZZSV.squeeze(a[0],a[1]); (d.rows||[]).forEach(function(r){ BY[r.code]=r; });
     // 估值这一项换成全站统一的下一年 PE 后再画；读取失败就用文件里的退回值
     return ZZPB.watch().then(function(M){ ZZSV.apply(D,M); }, function(){}).then(function(){ return D; });
   });

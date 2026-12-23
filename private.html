@@ -26,6 +26,7 @@
 
   <section class="sec">
     <div class="sec-h"><h1>Alpha派</h1><span class="sub">卖方研报、点评、会议纪要、评级与目标价变动、AI 观点简报（Alpha派）</span><span class="right" id="dt"></span></div>
+    <ul class="sumlist" id="topl"></ul>
     <div class="kpis" id="kpis"></div>
   </section>
 
@@ -124,6 +125,8 @@
     var m30=rows.reduce(function(a,r){return a+(r.m30||0);},0), mv=d.moves||[];
     var ups=mv.filter(function(e){return e.action==="上调评级"||e.tp_dir==="上调";}).length, dns=mv.filter(function(e){return e.action==="下调评级"||e.tp_dir==="下调";}).length;
     var chs=rows.filter(function(r){return r.changed;});
+    Z.topline("topl",["近 7 日研报 "+s7+" 篇、点评 "+c7+" 条；关注度升温："+(hot.slice(0,4).map(function(r){return r.name;}).join("、")||"无")+"。",
+      "近 30 日评级 / 目标价上调 "+ups+" 次、下调 "+dns+" 次"+(chs.length?"；观点有变化："+chs.slice(0,4).map(function(r){return r.name;}).join("、"):"")+"。"]);
     kpi(K,"近 30 日纪要", String(m30), "场 · 业绩会 / 公司 / 专家交流");
     kpi(K,"评级 / 目标价调整", ups+" / "+dns, "上调 / 下调（近 30 日）", dns>ups?C.INK:C.RED);
     kpi(K,"观点变化", String(chs.length), chs.slice(0,3).map(function(r){return r.name;}).join("、")||"暂无", chs.length?C.RED:null);

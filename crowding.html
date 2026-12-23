@@ -14,6 +14,7 @@
 
   <section class="sec">
     <div class="sec-h"><h1>拥挤度</h1><span class="sub">A股、港股、美股全市场与各行业的成交拥挤度，以及自选股池的个股拥挤度</span><span class="right" id="dt"></span></div>
+    <ul class="sumlist" id="topl"></ul>
     <div class="chips" id="mtabs"></div>
   </section>
   <div id="pane-mkt"></div>
@@ -188,7 +189,15 @@
     if(!rows.some(function(r){return Z.isNum(r.n);})) cols.splice(1,1);
     Z.table(tb, cols, rows, {sortKey:"pct", selected:function(r){return r.name===sel;}, onClick:function(r){ SEL[TAB]=r.name; drawMkt(); setTimeout(function(){document.getElementById("inddetail").scrollIntoView({behavior:"smooth"});},50); }});
   }
-  Z.load("data/market_crowding.json").then(function(d){ M=d; drawMkt(); }).catch(function(){ M=null; drawMkt(); });
+  /* 页首结论：三地市场热度和 20 日成交占比分位最高的行业 */
+  function topLines(){
+    var K=(M||{}).markets||{}, ks=["A","HK","US"].filter(function(k){ return K[k]; });
+    Z.topline("topl",[ks.length?"市场热度（0–100）："+ks.map(function(k){ return K[k].label+" "+pctTxt((K[k].heat||{}).score); }).join("、")+"。":""].concat(ks.length?["最拥挤的行业："+ks.map(function(k){
+      var r=(K[k].industries||[]).filter(function(x){ return Z.isNum(x.pct20); }).sort(function(a,b){ return b.pct20-a.pct20; }).slice(0,2);
+      return K[k].label+" "+r.map(function(x){ return x.name+"（分位 "+x.pct20+"）"; }).join("、"); }).join("；")+"。"]:[]).concat(D&&D.stocks?[(function(){
+      var h=D.stocks.filter(function(x){ return Z.isNum(x.score); }).sort(function(a,b){ return b.score-a.score; }); return h.length?"自选股最拥挤："+h.slice(0,4).map(function(x){ return x.name+"（"+Z.f(x.score,0)+"）"; }).join("、")+"。":""; })()]:[]));
+  }
+  Z.load("data/market_crowding.json").then(function(d){ M=d; drawMkt(); topLines(); }).catch(function(){ M=null; drawMkt(); });
   drawMkt();
   var D, SUB=null, F="全部";
   function lab(s){ return s.label==="拥挤"?el("span",{cls:"tag fill"},"拥挤"):(s.label==="冷清"?el("span",{cls:"tag blk"},"冷清"):el("span",{cls:"tag"},s.label||"—")); }
@@ -235,7 +244,7 @@
       {key:"p_southbound",label:"港股通分位",cls:"num",sort:function(r){return r.p_southbound;},fmt:function(r){return p(r.p_southbound);}}
     ], rows, {sortKey:"score"});
   }
-  Z.load("data/crowding.json").then(function(d){ D=d; Z.setMeta({as_of:d.as_of, updated:d.generated_at}); if(TAB==="POOL") draw(); window.addEventListener("resize",function(){ if(TAB==="POOL"&&D) draw(); }); }).catch(fail);
+  Z.load("data/crowding.json").then(function(d){ D=d; topLines(); Z.setMeta({as_of:d.as_of, updated:d.generated_at}); if(TAB==="POOL") draw(); window.addEventListener("resize",function(){ if(TAB==="POOL"&&D) draw(); }); }).catch(fail);
 
 })();
 </script>

@@ -39,7 +39,7 @@
   </section>
   <section class="row">
     <div class="sec" style="flex:999 1 640px">
-      <div class="sec-h"><h2>空头候选象限</h2><span class="sub">横轴空头候选分，纵轴逼空风险（越往上越不拥挤）；分界线为中位数；悬停看理由，点一个点看下面的明细</span></div>
+      <div class="sec-h"><h2>空头候选象限</h2><span class="sub">横轴空头候选分，纵轴空头拥挤分（越往上越不拥挤），分界线 = 候选分中位数、拥挤分 70；悬停看理由，点一个点看下面的明细</span></div>
       <div id="sc-quad"></div><div id="sc-quadx" class="note" style="margin-top:6px"></div>
     </div>
     <div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:18px">
@@ -155,6 +155,7 @@
   "use strict";
   var Z=ZZ, NAMES={candidates:"空头候选",squeeze:"空头拥挤",market:"港股卖空"}, KEY={}, HK={}, TABS, S;
   S=window.ZZSHORT={
+    squeezeData:Z.load("data/squeeze.json"),
     key:function(c){ return KEY[c]||c; },
     pick:function(c){ TABS.setArg(S.key(c)); },
     refresh:function(id){ TABS.refresh(id); top(); },

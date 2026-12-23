@@ -70,7 +70,7 @@
     }
   }
   function choose(code){ SEL=code; ZZSHORT.pick(code); draw(); $("ct").scrollIntoView({behavior:"smooth"}); }
-  ZZSHORT.squeeze={data:Z.load("data/squeeze.json").then(function(d){ return D=d; }),
+  ZZSHORT.squeeze={data:ZZSHORT.squeezeData.then(function(d){ return D=d; }),
     show:function(code,jump){ if(code&&(D.stocks||[]).some(function(r){return r.code===code;})) SEL=code; Z.setMeta({as_of:(D.summary||{}).hk_ratio_date||D.sfc_date, updated:D.generated_at}); draw(); if(jump&&SEL===code) $("ct").scrollIntoView(); },
     line:function(){ var rows=D.stocks||[], h=rows.filter(function(r){return r.risk==="高";}).map(function(r){return r.name+"（"+r.triggers.join("、")+"）";});
       var top=rows.filter(function(r){return Z.isNum(r.crowd);}).sort(function(a,b){return b.crowd-a.crowd;}).slice(0,3).map(function(r){return r.name+"（"+Z.f(r.crowd,0)+"）";});

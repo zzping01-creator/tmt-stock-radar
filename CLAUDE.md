@@ -66,7 +66,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 3. 页面与数据
 
-导航顺序（用户指定）：首页、自选股（打分 / 配对与相对价值 / 做空 / 观点跟踪）、全球股市（2026-12-20 加，导航名原为「美股」，用户当天改名）、宏观（恐慌与风险 / 中美宏观）、行业（AI 行业 / 互联网）、Consensus（预期修正 / 修正广度）、资金面（港股通 / CCASS 大户 / 港股卖空 / 空头拥挤 / 融资融券 / ETF 资金 / 拥挤度 / 13F 机构持仓 / 基金持仓，鼠标悬停展开二级菜单）、技术面（信号验证）、重要事件日历（催化剂与解禁 / 业绩日历 / 催化剂与预期差 / 业绩事件研究 / 公司事件）、Alpha派。
+导航（2026-12-23 用户同意合并精简：28 页 → 18 页，菜单 10 项 → 6 项）：首页；个股（score 自选股打分 / us 全球股市 / views 观点跟踪 / pairs 配对与相对价值 / short 做空）；预期与业绩（revisions 预期修正 / catalyst 业绩分析 / calendar 日历与事件）；资金（southbound 港股资金 / margin 两融与 ETF / 13f 机构持仓 / crowding 拥挤度）；宏观行业（risk 宏观与风险 / ai AI 行业 / internet 互联网）；其他（private Alpha派 / verify 信号验证）。下表仍按原来的页面写口径，已并进别页的见第 4 节「合并页」对照。
 
 | 页面 | 数据文件 | 主要来源 |
 |---|---|---|
@@ -150,8 +150,10 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
   - `ZZ.spark` 迷你柱图。
 - **class 名 `.it` 已被别处占用（带粗左边框）**，新组件别用它（个股搜索曾因此出现框线，已改 `.zsi`）。
 - **合并页 = 页内标签（2026-12-23 起，用户同意「合并、不删内容」）**：公共组件 `ZZ.tabs`（site.js），地址写法 `页面.html#标签/股票代码`。每个标签的 HTML 放在 `<div class="tabp" id="tab-<id>">`，id 加前缀防重名（如 `sc-`、`sq-`、`hs-`），JS 单独一个文件放 `assets/`（不要建子目录，cf_deploy 只扫 assets/*.js）。页首放 3 句以内结论（各标签的 `line()`），口径说明用 `<details class="method">` 默认折叠。**旧网址保留成只有跳转的小页面**（带着 # 后面的代码跳，不含内容所以不加 gate.js），不要删。
-  - 已完成：**做空 short.html** = 空头候选（assets/short_candidates.js，原 shorts.html）+ 空头拥挤（short_squeeze.js，原 squeeze.html）+ 港股卖空（short_market.js，原 hkshort.html）；三个标签共用选中的股票。上表里 shorts / squeeze / hkshort 三行的口径不变，只是位置换了。
-  - 待用户看过「做空」页后再做：个股（打分、全球股市、观点、配对、做空）；预期与业绩 =（修正 + 广度）、（催化剂与预期差 + 事件研究）、（业绩日历 + 解禁 + 公司事件）；资金 =（港股通 + CCASS）、（两融 + ETF）、（13F + 基金）、拥挤度；宏观行业 =（恐慌与风险 + 中美宏观）、AI、互联网；其他 = Alpha派、信号验证。菜单 10 项 → 6 项。用户所有页面都看，**内容一个都不能少，数据和计算不动**。
+  - **旧页 → 新位置**：shorts / squeeze / hkshort → short.html#candidates / #squeeze / #market；breadth → revisions.html#breadth；pead → catalyst.html#pead；earnings、events → calendar.html#earnings / #events；ccass → southbound.html#ccass；etf → margin.html#etf；funds → 13f.html#funds；macro → risk.html#macro（美国 / 中国 / 跨资产 = #macro/us、/cn、/x）。各模块口径没变，只是换了位置。
+  - **写法**：做空页以外的合并页，每个标签一个 `assets/tab_<id>.js`，用 `ZZ.page(标签id, id前缀, function(Z,$,P){…})` 登记，页面最后 `ZZ.merge(导航id, [[标签id, 名字], …])`。`P.line()` 写页首结论，`P.pick(代码)` / `P.onArg` 让选中的股票跨标签跟随。没选中的标签用 `.tabp.off`（高 0 但保留宽度），不要用 display:none，否则后台画的图宽度不对。
+  - 单页（打分、全球股市、配对、拥挤度、Alpha派）的页首结论用 `ZZ.topline("topl", [句子…])`，规则生成。「口径说明」「怎么读」小节由 site.js `foldNotes` 自动折叠。**给 ZZ 加公共函数前先查重名**（`ZZ.lines` 是画图函数，曾被同名函数覆盖，图全部不出）。
+  - **逼空风险只有一套口径（2026-12-23 用户定）**：空头拥挤的高 / 中 / 低（squeeze.json）。空头候选和首页前 5 在浏览器里用 `ZZSV.squeeze`（assets/shorts_val.js）覆盖 short_candidates.json 里旧的百分位；象限纵轴 = 空头拥挤分，分界 70。空头分不变。
 - **悬停提示**统一用 `showTip` / `hideTip`。不要再起名叫 `tip`，曾经和折线图的变量重名，导致所有悬停失效。
 
 ## 5. 打分（自选股）
@@ -183,7 +185,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 
 ## 7. 待办
 
-- [ ] 合并精简页面（2026-12-23 开始，见第 4 节「合并页」）：做空页已上线，等用户看完再改其余页面和整个菜单
+- [x] 合并精简页面（2026-12-23 全部完成，见第 4 节「合并页」）；等用户看后按反馈调整
 - [ ] 迁移到私有仓库 + Cloudflare（见第 8 节）：新旧网站并行中；关旧网站和改私有等用户确认
 - [ ] 技术面以周线为主（2026-12-22 上线展示）：等用户看页面、确认均线习惯和是否把周线放进信号；之后可做全球股市的周 K
 - [x] 打分重新设计（2026-12-16 上线 v2，见第 5 节）

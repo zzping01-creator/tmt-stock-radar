@@ -5,57 +5,66 @@
 <meta name="robots" content="noindex,nofollow">
 <script src="assets/gate.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>恐慌与风险 · ZZ工作台</title>
+<title>宏观与风险 · ZZ工作台</title>
 <link rel="stylesheet" href="assets/site.css">
 <style>
-.gate{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.gate.red{background:#800000}.gate.yellow{background:#c9a227}.gate.green{background:#2f7d55}
-.pbar{display:inline-block;width:70px;height:7px;background:#eee;vertical-align:middle;margin-left:6px;position:relative}
-.pbar i{position:absolute;left:0;top:0;bottom:0}
-.mini{border:1px solid #e4e4e4;padding:8px 10px 4px}
-.mini h4{margin:0;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
-.mini h4 small{font-weight:400;color:#777}
-.mini .cap{font-size:11px;color:#777;margin:2px 0 4px;line-height:1.4;min-height:30px}
-.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+:where(#tab-risk) .gate{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+:where(#tab-risk) .gate.red{background:#800000}:where(#tab-risk) .gate.yellow{background:#c9a227}:where(#tab-risk) .gate.green{background:#2f7d55}
+:where(#tab-risk) .pbar{display:inline-block;width:70px;height:7px;background:#eee;vertical-align:middle;margin-left:6px;position:relative}
+:where(#tab-risk) .pbar i{position:absolute;left:0;top:0;bottom:0}
+:where(#tab-risk) .mini{border:1px solid #e4e4e4;padding:8px 10px 4px}
+:where(#tab-risk) .mini h4{margin:0;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+:where(#tab-risk) .mini h4 small{font-weight:400;color:#777}
+:where(#tab-risk) .mini .cap{font-size:11px;color:#777;margin:2px 0 4px;line-height:1.4;min-height:30px}
+:where(#tab-risk) .minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+:where(#tab-macro) .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px 22px}
+:where(#tab-macro) .cbox h4{margin:0 0 2px;font-size:13px;color:#444}
+:where(#tab-macro) .cbox .lg{margin-bottom:2px}
+@media (max-width:640px){:where(#tab-macro) .cgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main class="zz-main">
   <section class="sec">
-    <div class="sec-h"><h1>恐慌与风险</h1><span class="sub">中美市场的恐慌指标、风险闸门；每个交易日自动更新</span><span class="right" id="dt"></span></div>
-    <p class="lead" id="summary">加载中…</p>
-    <div class="kpis" id="kpis"></div>
+    <div class="sec-h"><h1>宏观与风险</h1><span class="sub">市场恐慌到什么程度，中美宏观数据和跨资产表现</span></div>
+    <ul class="sumlist" id="top"><li>读取中…</li></ul>
+  </section>
+  <div id="tabs"></div>
+  <div class="tabp" id="tab-risk">
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">中美市场的恐慌指标、风险闸门；每个交易日自动更新</span><span class="right" id="rk-dt"></span></div>
+    <div class="kpis" id="rk-kpis"></div>
   </section>
 
   <div class="grid2">
     <section class="sec">
       <div class="sec-h"><h2>恐慌温度</h2><span class="sub">各指标三年分位的平均，0–100（图为 5 日平均）；70 以上偏恐慌，30 以下偏乐观</span></div>
-      <div id="tlg"></div>
-      <div class="chart" id="tchart"></div>
+      <div id="rk-tlg"></div>
+      <div class="chart" id="rk-tchart"></div>
     </section>
     <section class="sec">
       <div class="sec-h"><h2>风险闸门</h2><span class="sub">规则固定、可手动核对；红灯不建议加仓，黄灯减速</span></div>
-      <div id="gates"></div>
+      <div id="rk-gates"></div>
     </section>
   </div>
 
-  <section class="sec" id="pres-sec" style="display:none">
+  <section class="sec" id="rk-pres-sec" style="display:none">
     <div class="sec-h"><h2>中国下跌压力</h2><span class="sub">和恐慌温度并列看，不替代它；0–100，图为 5 日平均</span></div>
     <div class="note" style="margin-bottom:10px">恐慌温度偏<b>逆向参考</b>：历史上读数 70 以上之后 60 天，港股和 A 股反弹更多。下跌压力看的是<b>当下是不是在跌、跌得多急</b>：它包含距 52 周高点的回撤和下行波动，和近期跌幅本身有重叠，读数高只说明正在跌，不代表跌完了。</div>
     <div class="grid2">
-      <div><div id="plg"></div><div class="chart" id="pchart"></div></div>
-      <div><div id="ptbl"></div><div class="note" id="pshort" style="margin-top:8px"></div></div>
+      <div><div id="rk-plg"></div><div class="chart" id="rk-pchart"></div></div>
+      <div><div id="rk-ptbl"></div><div class="note" id="rk-pshort" style="margin-top:8px"></div></div>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-h"><h2>恐慌指标明细</h2><span class="sub">分位越高越恐慌（人民币为汇价越高越弱）；点表头排序</span></div>
-    <div id="ftbl"></div>
+    <div id="rk-ftbl"></div>
   </section>
 
   <section class="sec">
     <div class="sec-h"><h2>近两年走势</h2><span class="sub">虚线为近两年 30% / 70% 分位</span></div>
-    <div class="minis" id="minis"></div>
+    <div class="minis" id="rk-minis"></div>
   </section>
 
   <section class="sec">
@@ -67,97 +76,50 @@
       数据来源：FRED（圣路易斯联储）、Yahoo Finance、东方财富 / 期权论坛（akshare）。个别指标取不到时自动略过，温度用剩下的指标计算。
     </div>
   </section>
+  </div>
+  <div class="tabp" id="tab-macro">
+  <section class="sec">
+    <div class="sec-h"><span class="sub" style="font-size:13px">增长、通胀、货币信用、利率与流动性；跨资产表现与相关性</span><span class="right" id="mc-dt"></span></div>
+    <div class="chips" id="mc-tabs"></div>
+  </section>
+
+  <div id="mc-pane-us">
+    <section class="sec">
+      <div class="sec-h"><h2>美国 · 最新读数</h2><span class="sub">月度数据看最新一期与前值；日度 / 周度数据看 20 日（周度为 4 周）变化</span></div>
+      <div id="mc-ustbl"></div>
+    </section>
+    <section class="sec" style="margin-top:18px">
+      <div class="sec-h"><h2>美国 · 图表</h2></div>
+      <div class="cgrid" id="mc-uscharts"></div>
+    </section>
+  </div>
+
+  <div id="mc-pane-cn" style="display:none">
+    <section class="sec">
+      <div class="sec-h"><h2>中国 · 最新读数</h2><span class="sub">利率类看 20 个交易日变化（bp）</span></div>
+      <div id="mc-cntbl"></div>
+    </section>
+    <section class="sec" style="margin-top:18px">
+      <div class="sec-h"><h2>中国 · 图表</h2></div>
+      <div class="cgrid" id="mc-cncharts"></div>
+    </section>
+  </div>
+
+  <div id="mc-pane-x" style="display:none">
+    <section class="sec">
+      <div class="sec-h"><h2>跨资产表现</h2><span class="sub">涨跌幅 %；迷你图为近 60 个交易日</span></div>
+      <div id="mc-atbl"></div>
+    </section>
+    <section class="sec" style="margin-top:18px">
+      <div class="sec-h"><h2>大类资产相关性</h2><span class="sub">近一年周收益率的相关系数；美债用 10Y 收益率变化（正相关 = 利率上行时同涨）</span></div>
+      <div id="mc-corr"></div>
+    </section>
+  </div>
+  </div>
 </main>
-
 <script src="assets/site.js"></script>
-<script>
-(function(){
-  "use strict";
-  var Z=ZZ, el=Z.el, RED=Z.C.RED, GREEN=Z.C.GREEN;
-  Z.header("risk"); Z.foot("数据来源：FRED、Yahoo Finance、东方财富、期权论坛（akshare）。规则与分位为机械计算，仅供个人跟踪参考，不构成投资建议。");
-  var ST={red:"红灯",yellow:"黄灯",green:"绿灯"};
-  function pcol(p){ return p>=70?RED:(p<=30?GREEN:"#999"); }
-  function pcell(p){ if(!Z.isNum(p)) return Z.span("—","na"); var s=el("span"); s.appendChild(el("span",{cls:"num",style:"color:"+pcol(p)+";font-weight:600"},p+"%")); var b=el("span",{cls:"pbar"}), i=el("i"); i.style.width=p+"%"; i.style.background=pcol(p); b.appendChild(i); s.appendChild(b); return s; }
-  function fmtv(x,unit,dg){ return Z.isNum(x)?Number(x).toFixed(dg)+(unit||""):"—"; }
-  function dgOf(x){ var s=String(x); return s.indexOf(".")<0?0:Math.min(4,s.split(".")[1].length); }
-
-  Z.load("data/macro.json").then(function(M){
-    Z.setMeta({updated:M.generated_at});
-    document.getElementById("dt").textContent="更新 "+M.generated_at;
-    document.getElementById("summary").textContent=M.summary||"";
-    var k=document.getElementById("kpis");
-    ["美国","中国"].forEach(function(r){ var t=(M.temps||{})[r]; var d=el("div",{cls:"kpi"});
-      d.appendChild(el("div",{cls:"k"},r+"恐慌温度"));
-      var v=el("div",{cls:"v num"}); v.textContent=t?t.v:"—"; if(t) v.style.color=pcol(t.v); if(t){ v.appendChild(el("small",null," "+t.level)); } d.appendChild(v);
-      d.appendChild(el("div",{cls:"s"},t?("较 5 日前 "+Z.sgn(t.chg5,0)+" · 较 20 日前 "+Z.sgn(t.chg20,0)+" · "+t.n+" 个指标"):"暂无"));
-      k.appendChild(d);
-      var pr=(M.pressure||{})[r]; if(pr){ var e=el("div",{cls:"kpi"}); e.appendChild(el("div",{cls:"k"},r+"下跌压力"));
-        var pv=el("div",{cls:"v num"}); pv.textContent=pr.v; pv.style.color=pcol(pr.v); pv.appendChild(el("small",null," "+pr.level)); e.appendChild(pv);
-        e.appendChild(el("div",{cls:"s"},"较 5 日前 "+Z.sgn(pr.chg5,0)+" · 较 20 日前 "+Z.sgn(pr.chg20,0)+" · 看当下是否在跌")); k.appendChild(e); } });
-    var G=M.gates||[]; ["red","yellow","green"].forEach(function(s){ var d=el("div",{cls:"kpi"}); d.appendChild(el("div",{cls:"k"},"风险闸门 · "+ST[s]));
-      var n=G.filter(function(g){return g.state===s;}); var v=el("div",{cls:"v num"},String(n.length)); v.style.color=s==="red"?RED:(s==="green"?GREEN:"#9a7209"); d.appendChild(v);
-      d.appendChild(el("div",{cls:"s"},n.map(function(g){return g.name;}).join("、")||"—")); k.appendChild(d); });
-
-    // 温度走势
-    var T=M.temps||{}, items=[];
-    if(T["美国"]) items.push(["美国",T["美国"].hist,RED]); if(T["中国"]) items.push(["中国",T["中国"].hist,"#3e5c76"]);
-    document.getElementById("tlg").appendChild(Z.legend(items.map(function(it){return [it[0],it[2]];})));
-    Z.lines(document.getElementById("tchart"), items, {h:220, unit:"score", min:0, max:100, refs:[30,70]});
-
-    // 中国下跌压力
-    var PR=(M.pressure||{})["中国"];
-    if(PR){ document.getElementById("pres-sec").style.display="";
-      var pit=[["下跌压力",PR.hist,RED]]; if(T["中国"]) pit.push(["恐慌温度",T["中国"].hist,"#3e5c76",1]);
-      document.getElementById("plg").appendChild(Z.legend(pit.map(function(it){return [it[0],it[2],it[3]];})));
-      Z.lines(document.getElementById("pchart"), pit, {h:220, unit:"score", min:0, max:100, refs:[45,70]});
-      Z.table(document.getElementById("ptbl"), [
-        {key:"name",label:"构成",left:true,fmt:function(r){return r.name+(r.stale?"（停更，不计入）":"");}},
-        {key:"v",label:"最新",cls:"num",fmt:function(r){return fmtv(r.v,r.unit,dgOf(r.v));}},
-        {key:"p3y",label:"分位",fmt:function(r){return pcell(r.p3y);},sort:function(r){return r.p3y;}},
-        {key:"years",label:"历史",cls:"num",fmt:function(r){return Z.isNum(r.years)?Math.min(3,r.years)+" 年":"—";}}
-      ], PR.items||[], {limit:0});
-      var sh=PR.short, pn=document.getElementById("pshort");
-      pn.textContent="各项按过去三年分位（两融数据约两年，按已有历史算）；人民币 20 日涨幅固定占 10%，其余等权。"+
-        (sh?" 港股卖空占成交额 "+sh.v+"%（"+sh.date+"，近 "+sh.days+" 个交易日均值 "+sh.avg+"%）：历史不足一年，先只展示，攒满一年后再考虑计入。":"");
-    }
-
-    // 闸门
-    Z.table(document.getElementById("gates"), [
-      {key:"name",label:"维度",left:true,fmt:function(r){ var s=el("span"); s.appendChild(el("i",{cls:"gate "+r.state})); s.appendChild(document.createTextNode(r.name)); return s; }},
-      {key:"region",label:"地区",left:true,fmt:function(r){return r.region;}},
-      {key:"v",label:"最新",cls:"num",fmt:function(r){ return fmtv(r.v,r.unit,dgOf(r.v)); }},
-      {key:"c20",label:"20 日变化",cls:"num",fmt:function(r){ return Z.span(Z.sgn(r.c20,dgOf(r.c20)),Z.cls(r.c20)); }},
-      {key:"state",label:"状态",fmt:function(r){ return el("span",{cls:"tag"+(r.state==="red"?" fill":(r.state==="yellow"?" red":""))},ST[r.state]); }},
-      {key:"why",label:"规则",left:true,cls:"wrap",fmt:function(r){return r.why;}}
-    ], G, {limit:0});
-
-    // 明细表
-    var F=M.fear||[];
-    Z.table(document.getElementById("ftbl"), [
-      {key:"name",label:"指标",left:true,fmt:function(r){return r.name;}},
-      {key:"region",label:"地区",left:true,fmt:function(r){return r.region;},sort:function(r){return r.region==="美国"?1:0;}},
-      {key:"v",label:"最新",cls:"num",fmt:function(r){return fmtv(r.v,r.unit,dgOf(r.v));}},
-      {key:"chg5",label:"5 日变化",cls:"num",fmt:function(r){return Z.span(Z.sgn(r.chg5,dgOf(r.chg5)),Z.cls(r.chg5));},sort:function(r){return r.chg5;}},
-      {key:"chg20",label:"20 日变化",cls:"num",fmt:function(r){return Z.span(Z.sgn(r.chg20,dgOf(r.chg20)),Z.cls(r.chg20));},sort:function(r){return r.chg20;}},
-      {key:"p1y",label:"一年分位",fmt:function(r){return pcell(r.p1y);},sort:function(r){return r.p1y;}},
-      {key:"p3y",label:"三年分位",fmt:function(r){return pcell(r.p3y);},sort:function(r){return r.p3y;}},
-      {key:"date",label:"日期",cls:"num",fmt:function(r){return r.date;}},
-      {key:"note",label:"说明",left:true,cls:"wrap",fmt:function(r){return r.note;}}
-    ], F, {limit:0, sortKey:"p3y", sortDir:-1});
-
-    // 小图
-    var box=document.getElementById("minis");
-    F.forEach(function(r){
-      if(!r.hist) return;
-      var w=el("div",{cls:"mini"}), h=el("h4"); h.appendChild(document.createTextNode(r.name+" · "+r.region));
-      h.appendChild(el("small",null,fmtv(r.v,r.unit,dgOf(r.v))+"　三年分位 "+(Z.isNum(r.p3y)?r.p3y+"%":"—"))); w.appendChild(h);
-      w.appendChild(el("div",{cls:"cap"},r.note));
-      var c=el("div",{cls:"chart"}); w.appendChild(c); box.appendChild(w);
-      var v=r.hist.v.filter(Z.isNum).slice().sort(function(a,b){return a-b;}), q=function(p){ return v[Math.min(v.length-1,Math.floor(p*v.length))]; };
-      Z.chart(c, r.hist.d, [{label:r.name, values:r.hist.v, color:RED}], {h:120, refs:v.length?[q(0.3),q(0.7)]:[]});
-    });
-  }).catch(function(e){ document.getElementById("summary").textContent="数据还没生成："+e.message; });
-})();
-</script>
+<script src="assets/tab_risk.js"></script>
+<script src="assets/tab_macro.js"></script>
+<script>ZZ.merge("risk",[["risk","恐慌与风险"],["macro","中美宏观"]]);</script>
 </body>
 </html>

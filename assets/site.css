@@ -207,8 +207,11 @@ table.t{border-collapse:separate;border-spacing:0;width:100%}
 .tabs a:hover{color:var(--red)}
 .tabs a.on{color:var(--red);font-weight:700;border-bottom-color:var(--red)}
 .tabp{display:flex;flex-direction:column;gap:22px;min-width:0}
+.zz-main{position:relative}
+.tabp.off{position:absolute;left:24px;right:24px;height:0;overflow:hidden;visibility:hidden}
+.tabp>div:empty{display:none}
 .tabp .sec{scroll-margin-top:50px}
 .method{border-top:1px solid var(--g4);padding-top:8px}
 .method summary{cursor:pointer;color:var(--red);font-size:13px}
 .method .note{margin-top:8px}
-@media (max-width:820px){.tabs a{padding:9px 14px;font-size:14px}}
+@media (max-width:820px){.tabp.off{left:10px;right:10px}.tabs a{padding:9px 14px;font-size:14px}}

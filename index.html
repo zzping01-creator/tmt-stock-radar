@@ -30,7 +30,7 @@
   </section>
 
   <section class="sec">
-    <div class="sec-h"><h2>跨资产与情绪</h2><span class="sub">恐慌温度 = 各自波动、信用、汇率等指标三年分位的平均，越高越恐慌</span><a class="right" href="macro.html">中美宏观 →</a></div>
+    <div class="sec-h"><h2>跨资产与情绪</h2><span class="sub">恐慌温度 = 各自波动、信用、汇率等指标三年分位的平均，越高越恐慌</span><a class="right" href="risk.html#macro">中美宏观 →</a></div>
     <div class="row">
       <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px" id="temps"></div>
       <div style="flex:2 1 560px;min-width:0" id="assets"></div>
@@ -141,7 +141,8 @@
     });
     if(!B.children.length) B.appendChild(el("div",{cls:"note"},"暂无数据"));
   }
-  Z.load("data/short_candidates.json").then(function(d){
+  Promise.all([Z.load("data/short_candidates.json"), Z.load("data/squeeze.json").catch(function(){ return null; })]).then(function(a){
+    var d=ZZSV.squeeze(a[0],a[1]);
     // 估值用全站统一的下一年 PE（和空头候选页同一算法）
     ZZPB.onReady(ZZPB.watch,function(M){ drawShorts(ZZSV.apply(d,M)); });
     ZZPB.watch().catch(function(){ drawShorts(d); });
@@ -236,7 +237,7 @@
         requestAnimationFrame(function(){ Z.chart(ch3, mg.dates, [{label:"两融余额日变化",values:mg.net,color:C.RED,type:"bar"}], {h:90,unit:"yi"}); }); }
       c3.c.appendChild(el("div",{cls:"note"},"宽基 ETF 指沪深 300、上证 50、中证 500/1000、科创 50、创业板等（国家队主要通道）；柱图为两融余额每日变化（亿元）。"+(fl.xborder?" A 股上市的港股 ETF（恒生科技、互联网等）近 5 日净申购 "+Z.sgn(fl.xborder.sum5,1)+" 亿元、20 日 "+Z.sgn(fl.xborder.sum20,1)+" 亿元。":"")));
     }
-    if(fl.etf_hk||fl.etf_us){ var c4=card(F,"中概 / 港股 ETF 申赎","etf.html","ETF 资金 →");
+    if(fl.etf_hk||fl.etf_us){ var c4=card(F,"中概 / 港股 ETF 申赎","margin.html#etf","ETF 资金 →");
       var items=[]; if(fl.etf_hk){ fl.etf_hk.rows.forEach(function(x){ items.push({name:x.name,value:x.v}); }); }
       if(fl.etf_us){ if(items.length) items.push({sep:true}); fl.etf_us.rows.forEach(function(x){ items.push({name:x.name,value:x.v}); }); }
       var bx=el("div"); c4.c.appendChild(bx); Z.bars(bx, items, function(v){ return Z.sgn(v,2); });

@@ -7,42 +7,29 @@
   // 一级菜单；有 sub 的在光标移上去（手机上点一下）时展开二级菜单，点一级菜单本身进第一个子页面
   var PAGES=[
     {id:"home", name:"首页", href:"index.html"},
-    {id:"score_top", name:"自选股", sub:[
-      {id:"score", name:"打分", href:"score.html"},
+    {id:"stock_top", name:"个股", sub:[
+      {id:"score", name:"自选股打分", href:"score.html"},
+      {id:"us", name:"全球股市", href:"us.html"},
+      {id:"views", name:"观点跟踪", href:"views.html"},
       {id:"pairs", name:"配对与相对价值", href:"pairs.html"},
-      {id:"short", name:"做空", href:"short.html"},
-      {id:"views", name:"观点跟踪", href:"views.html"}]},
-    {id:"us", name:"全球股市", href:"us.html"},
-    {id:"macro_top", name:"宏观", sub:[
-      {id:"risk", name:"恐慌与风险", href:"risk.html"},
-      {id:"macro", name:"中美宏观", href:"macro.html"}]},
-    {id:"industry_top", name:"行业", sub:[
+      {id:"short", name:"做空", href:"short.html"}]},
+    {id:"earn_top", name:"预期与业绩", sub:[
+      {id:"revisions", name:"预期修正", href:"revisions.html"},
+      {id:"catalyst", name:"业绩分析", href:"catalyst.html"},
+      {id:"calendar", name:"日历与事件", href:"calendar.html"}]},
+    {id:"flow_top", name:"资金", sub:[
+      {id:"southbound", name:"港股资金", href:"southbound.html"},
+      {id:"margin", name:"两融与 ETF", href:"margin.html"},
+      {id:"13f", name:"机构持仓", href:"13f.html"},
+      {id:"crowding", name:"拥挤度", href:"crowding.html"}]},
+    {id:"macro_top", name:"宏观行业", sub:[
+      {id:"risk", name:"宏观与风险", href:"risk.html"},
       {id:"ai", name:"AI 行业", href:"ai.html"},
       {id:"internet", name:"互联网", href:"internet.html"}]},
-    {id:"consensus", name:"Consensus", sub:[
-      {id:"revisions", name:"预期修正", href:"revisions.html"},
-      {id:"breadth", name:"修正广度", href:"breadth.html"}]},
-    {id:"flows", name:"资金面", sub:[
-      {id:"southbound", name:"港股通", href:"southbound.html"},
-      {id:"ccass", name:"CCASS 大户", href:"ccass.html"},
-      {id:"short-m", name:"港股卖空", href:"short.html#market"},
-      {id:"short-s", name:"空头拥挤", href:"short.html#squeeze"},
-      {id:"margin", name:"融资融券", href:"margin.html"},
-      {id:"etf", name:"ETF 资金", href:"etf.html"},
-      {id:"crowding", name:"拥挤度", href:"crowding.html"},
-      {id:"f13", name:"13F 机构持仓", href:"13f.html"},
-      {id:"funds", name:"基金持仓", href:"funds.html"}]},
-    {id:"tech", name:"技术面", sub:[
-      {id:"verify", name:"信号验证", href:"verify.html"}]},
-    {id:"calendar_top", name:"重要事件日历", sub:[
-      {id:"calendar", name:"催化剂与解禁", href:"calendar.html"},
-      {id:"earnings", name:"业绩日历", href:"earnings.html"},
-      {id:"catalyst", name:"催化剂与预期差", href:"catalyst.html"},
-      {id:"pead", name:"业绩事件研究", href:"pead.html"},
-      {id:"events", name:"公司事件", href:"events.html"}]},
-    {id:"private", name:"Alpha派", href:"private.html"}
+    {id:"more_top", name:"其他", sub:[
+      {id:"private", name:"Alpha派", href:"private.html"},
+      {id:"verify", name:"信号验证", href:"verify.html"}]}
   ];
-
   function el(tag, attrs, text){
     var e=document.createElement(tag);
     if(attrs) for(var k in attrs){ if(k==="cls") e.className=attrs[k]; else if(k==="style") e.style.cssText=attrs[k]; else e.setAttribute(k,attrs[k]); }
@@ -462,7 +449,7 @@
   }
   /* 合并页的页内标签：tabs=[{id,name,show(arg, jump)}]，每个标签的内容放在 <div class="tabp" id="tab-<id>">。
      地址 #标签/参数（参数一般是股票代码），可收藏、可后退；开头不是标签名的当作默认（第一个）标签的参数。
-     图表按容器宽度画，所以切到哪个标签才画哪个。
+     没选中的标签用 .tabp.off 藏起来（仍保留宽度，图表在后台也能按正常宽度画）。
      jump = 从链接带着参数进来（不是点标签切换），页面应滚到该股票的明细。返回 {setArg, refresh} */
   function tabs(bar, list, opt){
     opt=opt||{}; var ids=list.map(function(t){return t.id;}), cur=null, arg=null, byBar=false, W=window.innerWidth;
@@ -478,7 +465,7 @@
     function show(id,jump){ list.filter(function(t){return t.id===id;})[0].show(arg,!!jump); }
     function go(){ var p=parse(), changed=p[0]!==cur; cur=p[0]; if(p[1]||!changed) arg=p[1];
       list.forEach(function(t,i){ var on=t.id===cur; links[i].className=on?"on":""; links[i].setAttribute("aria-selected",on?"true":"false");
-        document.getElementById("tab-"+t.id).style.display=on?"":"none"; });
+        document.getElementById("tab-"+t.id).classList.toggle("off",!on); });
       show(cur,!!p[1]&&!byBar); byBar=false; }
     window.addEventListener("hashchange",go);
     var tm; window.addEventListener("resize",function(){ if(window.innerWidth===W) return; clearTimeout(tm); tm=setTimeout(function(){ W=window.innerWidth; show(cur); },200); });
@@ -486,6 +473,37 @@
     return { setArg:function(a){ arg=a; if(history.replaceState) history.replaceState(null,"","#"+url(cur,a)); },
       refresh:function(id){ if(id===cur) show(cur); } };
   }
+  /* 合并页：每个标签的代码写在 assets/tab_*.js，用 ZZ.page(标签 id, id 前缀, 函数(Z,$,P)) 登记，页面最后调用 ZZ.merge(导航 id, [[标签 id, 名字], …])。
+     Z 同 ZZ，但 setMeta / foot 只管本标签；P.line(文字) 写到页首结论；P.pick(代码) 记住选中的股票，换标签时带过去；
+     P.arg = 地址里带的代码，P.onArg(代码, jump) 在代码变化时调用（数据读完后再赋值） */
+  var PG={};
+  function page(id, prefix, fn){ PG[id]={prefix:prefix, fn:fn}; }
+  function merge(active, list){
+    header(active);
+    var cur=null, T=null, ps={}, U=document.getElementById("top");
+    function lines(){ var got=list.filter(function(t){ return ps[t[0]].text; }); if(!got.length) return; U.innerHTML="";
+      got.forEach(function(t){ var li=el("li"); li.appendChild(el("a",{href:"#"+t[0],style:"font-weight:600"},t[1])); li.appendChild(document.createTextNode("："+ps[t[0]].text)); U.appendChild(li); }); }
+    list.forEach(function(t){ var id=t[0], P=ps[id]={root:document.getElementById("tab-"+id), arg:null, onArg:null, meta:null,
+      line:function(x){ P.text=x; lines(); }, pick:function(c){ P.arg=c; if(T) T.setArg(c); }}; });
+    T=tabs(document.getElementById("tabs"), list.map(function(t){ return {id:t[0], name:t[1], show:function(a,jump){ var P=ps[t[0]]; cur=t[0];
+      if(P.meta) setMeta(P.meta);
+      if(a&&(a!==P.arg||jump)){ P.arg=a; if(P.onArg) P.onArg(a,jump); } }}; }));
+    list.forEach(function(t){ var P=ps[t[0]], z=Object.create(window.ZZ);
+      z.setMeta=function(m){ P.meta=m; if(cur===t[0]) setMeta(m); };
+      z.foot=function(x){ P.root.appendChild(el("footer",{cls:"zz-foot"},x)); };
+      PG[t[0]].fn(z, function(k){ return document.getElementById(PG[t[0]].prefix+k); }, P); });
+  }
+  /* 单页的页首结论：往 <ul class="sumlist" id=…> 里写几句话，空的跳过 */
+  function topline(id, arr){ var U=document.getElementById(id); if(!U) return; U.innerHTML=""; arr.filter(Boolean).forEach(function(x){ U.appendChild(el("li",null,x)); }); }
+  /* 口径说明放在页尾、默认折叠：标题是「口径说明」「怎么读」的整段自动收起，各页不用单独写 */
+  function foldNotes(){
+    Array.prototype.forEach.call(document.querySelectorAll(".zz-main .sec"),function(s){
+      var h=s.querySelector(".sec-h h2"); if(!h||["口径说明","怎么读"].indexOf(h.textContent.trim())<0) return;
+      var d=el("details",{cls:"method"}); d.appendChild(el("summary",null,h.textContent)); h.parentNode.remove();
+      while(s.firstChild) d.appendChild(s.firstChild);
+      s.parentNode.replaceChild(d,s); });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",foldNotes); else foldNotes();
   window.ZZ={el:el,f:f,sgn:sgn,cls:cls,sigCls:sigCls,isNum:isNum,header:header,setMeta:setMeta,load:load,foot:foot,
-    tabs:tabs,chart:chart,showTip:showTip,hideTip:hideTip,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
+    topline:topline,tabs:tabs,page:page,merge:merge,chart:chart,showTip:showTip,hideTip:hideTip,lines:lines,align:align,legend:legend,bars:bars,table:table,span:span,moreBtn:moreBtn,heatmap:heatmap,quadrant:quadrant,treemap:treemap,spark:spark,bucket:bucket,tiles:tiles,heatColor:heatColor,PAL:PAL,C:{RED:RED,INK:INK,G2:G2,G3:G3,G4:G4,GREEN:GREEN}};
 })();
