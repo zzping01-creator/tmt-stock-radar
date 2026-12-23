@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip}
       - run: pip install -q -r requirements.txt
-      - run: python scripts/probe_sr.py
+      - run: python scripts/shareholder.py
       - run: |
           git config user.name bot; git config user.email bot@users.noreply.github.com
-          git add probe_*.json && git commit -qm probe && git push
+          git add data/shareholder.json data/mkt/shareholder_raw.json && git commit -qm probe && git push
