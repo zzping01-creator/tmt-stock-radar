@@ -79,6 +79,8 @@
 
 <script src="assets/site.js"></script>
 <script src="assets/vault.js"></script>
+<script src="assets/peband_bbg.js"></script>
+<script src="assets/shorts_val.js"></script>
 <script src="assets/views.js"></script>
 <script src="assets/search.js"></script>
 <script>
@@ -127,7 +129,7 @@
   });
 
   // ===== 空头候选前 5（2026-12-17 加，和象限并列；不含流动性不足的）
-  Z.load("data/short_candidates.json").then(function(d){
+  function drawShorts(d){
     var B=document.getElementById("shortc"); B.innerHTML="";
     (d.rows||[]).filter(function(r){ return (r.tags||[]).indexOf("流动性不足")<0; }).slice(0,5).forEach(function(r){
       var dims=(d.dims||[]).filter(function(x){ return Z.isNum(r.dims[x.key])&&r.dims[x.key]>=70; }).map(function(x){ return x.name; });
@@ -138,6 +140,11 @@
       B.appendChild(row);
     });
     if(!B.children.length) B.appendChild(el("div",{cls:"note"},"暂无数据"));
+  }
+  Z.load("data/short_candidates.json").then(function(d){
+    // 估值用全站统一的下一年 PE（和空头候选页同一算法）
+    ZZPB.onReady(ZZPB.watch,function(M){ drawShorts(ZZSV.apply(d,M)); });
+    ZZPB.watch().catch(function(){ drawShorts(d); });
   }).catch(function(){ var B=document.getElementById("shortc"); if(B) B.appendChild(el("div",{cls:"note"},"暂无数据（下次运行后生成）")); });
 
   // ===== 市场总览

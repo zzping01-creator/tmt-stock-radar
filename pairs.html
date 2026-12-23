@@ -76,7 +76,7 @@
   <section class="sec">
     <div class="sec-h"><h2>口径说明</h2></div>
     <div class="note"><b>价格比</b>：A 收盘价 ÷ B 收盘价，周线，换算成起点 = 100。港股和美股中概混配时不换汇（港元盯住美元，只差一个常数，不影响分位）。近 5 年周线取自个股 PE band 的股价，没有 PE band 的（亏损股）只有近 2 年。<br><br>
-    <b>PE 溢价</b>：A 的下一年 PE ÷ B 的下一年 PE − 1，口径同自选股页的 PE band（港股是 iFinD 一致预期月末快照，无前视；美股中概往年用事后实际 EPS，有前视）。亏损、PE 异常的周不计，所以亏损股没有这一项。<br><br>
+    <b>PE 溢价</b>：A 的下一年 PE ÷ B 的下一年 PE − 1，和个股页的下一年 PE、PE band 是同一套数（Bloomberg 当时的一致预期，无前视；个别没有 BBG 的整只退回 iFinD / Yahoo，会在下面标出来）。亏损、PE 异常的周不计，所以亏损股没有这一项。<br><br>
     <b>EPS 修正差</b>：两只各自"同一财年 EPS 预期，本月末 ÷ 3 个月前 − 1"相减。解锁后用 Bloomberg 月末一致预期（2021-11 起；两地上市用港股代码、每港股 EPS；财年 = 各自 FY1，EPS 按惯用口径，前后值 ≤ 0 或修正超过 ±100% 的月份不算），自选股全部有历史；没解锁时退回 iFinD 月末快照（只有港股一手，财年取两期都有的较晚一年）。<br><br>
     <b>回归半衰期</b>：近 3 年周度对数价格比做 AR(1)，价比偏离均值后平均要多少周回到一半；"不回归"表示这段时间价比更像趋势。<b>beta / 对冲比例</b>：近 120 个共同交易日，A 日收益对 B 日收益回归的斜率，即做多 1 元 A 需要做空多少元 B 才能中性。<br><br>
     分位和 z 值只是描述历史位置，不代表一定回归；公司基本面变化（业务拆分、回购、并表）会让价比长期偏离。</div>
@@ -85,6 +85,7 @@
 <script src="assets/site.js"></script>
 <script src="assets/vault.js"></script>
 <script src="assets/bbg.js"></script>
+<script src="assets/peband_bbg.js"></script>
 <script>
 (function(){
   "use strict";
@@ -181,7 +182,7 @@
     var K=document.getElementById("kpis"); K.innerHTML="";
     kpi(K,"价比分位", c.rs?c.rs.pct+"":"—", c.rs?"z "+Z.sgn(c.rs.z,2)+" · "+c.rs.n+" 周":"数据不足");
     kpi(K,"A 相对 B", Z.sgn(c.rel3m,1,"%"), "3 个月；1 个月 "+Z.sgn(c.rel1m,1,"%"), isNum(c.rel3m)?(c.rel3m>0?C.RED:C.GREEN):null);
-    kpi(K,"PE A / B", (isNum(sa.pe_band)?Z.f(sa.pe_band,1):"—")+" / "+(isNum(sb.pe_band)?Z.f(sb.pe_band,1):"—"), "下一年 PE，倍");
+    kpi(K,"PE A / B", (isNum(sa.pe_band)?Z.f(sa.pe_band,1):"—")+" / "+(isNum(sb.pe_band)?Z.f(sb.pe_band,1):"—"), (sa.pe_src&&sb.pe_src?(sa.pe_src===sb.pe_src?sa.pe_src+" 一致预期":sa.pe_src+" / "+sb.pe_src+"，两边来源不同"):"下一年 PE，倍"));
     kpi(K,"PE 溢价", c.ps?Z.sgn(c.ps.cur,0,"%"):"—", c.ps?"分位 "+c.ps.pct+" · 5 年均值 "+Z.sgn(c.ps.mean,0,"%"):"有一方亏损或无 PE");
     var bA=sa.bbg, bB=sb.bbg, bd=bA&&bB&&isNum(bA.e1m)&&isNum(bB.e1m)?bA.e1m-bB.e1m:null;
     if(isNum(bd)) kpi(K,"EPS 修正差（BBG）", Z.sgn(bd,1), "1 个月，百分点；3 个月 "+(isNum(bA.e3m)&&isNum(bB.e3m)?Z.sgn(bA.e3m-bB.e3m,1):"—")+(c.rds?" · "+REVSRC+" 3 个月历史分位 "+c.rds.pct:""));
@@ -231,7 +232,8 @@
       row("BBG 下一财年 EPS 增速","bbg_eg",pct1,true),
       row("BBG 下一财年收入增速","bbg_rg",pct1,true),
       row("BBG 覆盖券商","bbg_n",function(v){return isNum(v)?Z.f(v,0):"—";},false),
-      row("Yahoo PE FY1（倍）","pe_fy1",plain1,true),
+      row("PE 5 年均值（倍）","pe_mean",plain1,true),
+      row("PE 偏离 5 年均值（σ）","pe_z",function(v){return Z.sgn(v,1);},true),
       row("EPS 30 天修正","eps_rev_30d",pct1,true),
       row("EPS 90 天修正","eps_rev_90d",pct1,true),
       row("上调 − 下调家数占比","rev_breadth",pct1,true),
@@ -283,8 +285,17 @@
       if(A&&B) drawDetail();
     }).catch(function(){});
   }
+  /* 下一年 PE 换成全站统一口径（assets/peband_bbg.js），再重算溢价和分位 */
+  function addPE(M){
+    if(!S) return;
+    Object.keys(S).forEach(function(c){ var v=M[c]; if(!v) return; var s=S[c];
+      s.pe_band=v.pe; s.pe_mean=v.mean; s.pe_z=v.z; s.pe_src=v.src;
+      var b=v.band, ix={}; if(b) b.dates.forEach(function(d,i){ ix[d]=b.pe[i]; });
+      s.w_pe=D.weeks.map(function(d){ var x=ix[d]; return isNum(x)?x:null; }); });
+    drawTable(); if(A&&B) drawDetail();
+  }
   Z.load("data/pairs.json").then(function(d){
-    D=d; S=d.stocks; addBBG();
+    D=d; S=d.stocks; addBBG(); ZZPB.onReady(ZZPB.watch,addPE);
     document.getElementById("dt").textContent="更新 "+d.generated_at;
     Z.setMeta({as_of:d.as_of});
     var codes=Object.keys(S).sort(function(x,y){ return (S[x].sector+S[x].sub).localeCompare(S[y].sector+S[y].sub,"zh")||S[x].name.localeCompare(S[y].name,"zh"); });

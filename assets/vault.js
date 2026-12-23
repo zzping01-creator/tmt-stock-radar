@@ -22,10 +22,13 @@
         .then(function(k){ KEY=k; return k; });
     });
   }
+  var UNL=null;  // 同时解多个文件时只推导一次钥匙（PBKDF2 60 万次很慢，首页曾因此要等 6–7 秒）
   function ensureKey(){
     if(KEY) return Promise.resolve(KEY);
+    if(UNL) return UNL;
     var pw=getPw(); if(!pw) return Promise.reject(new Error("need"));
-    return unlock(pw).catch(function(){ clearPw(); throw new Error("need"); });
+    UNL=unlock(pw).then(function(k){ UNL=null; return k; }, function(){ UNL=null; clearPw(); throw new Error("need"); });
+    return UNL;
   }
   function get(code){ return getPath(BASE+encodeURIComponent(code)+".enc.json", code); }
   /* 任意密文文件（同一把钥匙），如观点跟踪 data/views.enc.json */

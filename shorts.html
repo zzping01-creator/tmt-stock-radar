@@ -53,12 +53,15 @@
   </section>
 </main>
 <script src="assets/site.js"></script>
+<script src="assets/vault.js"></script>
+<script src="assets/peband_bbg.js"></script>
+<script src="assets/shorts_val.js"></script>
 <script>
 (function(){
   "use strict";
   var Z=ZZ, el=Z.el, C=Z.C;
   Z.header("shorts");
-  Z.foot("数据来源：Yahoo 一致预期、iFinD 历史一致预期（PE band）、港交所卖空日报、证监会淡仓、港交所权益披露与披露易公告、催化剂日历。仅供个人研究参考，不构成投资建议。");
+  Z.foot("数据来源：Yahoo 一致预期、Bloomberg 一致预期（下一年 PE，加密）、港交所卖空日报、证监会淡仓、港交所权益披露与披露易公告、催化剂日历。仅供个人研究参考，不构成投资建议。");
   var D, BY={}, SEL=null, TBL=null;
   function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function col(v){ var c=Z.heatColor(v,0,50,100); return c?"rgb("+c.join(",")+")":null; }
@@ -135,7 +138,7 @@
 
     document.getElementById("method").innerHTML=[
       "<b>预期下修</b>：Yahoo 一致预期的 EPS 30 天修正（40%）、上调 − 下调家数占比（30%）、EPS 90 天修正（30%），越往下修分越高；股票池内排名百分位。覆盖券商少于 "+d.min_analysts+" 家不计（按 50 分）。",
-      "<b>估值偏高</b>：下一年 PE 在自身近 5 年历史里的 z 值（个股拆解的 PE band；没有时用 PE 相对 5 年均值）50% + PE 相对同板块中位数 50%。亏损股不计（按 50 分）。",
+      "<b>估值偏高</b>：下一年 PE（和个股页同一套数，Bloomberg 一致预期；个别没有的用 iFinD / Yahoo）在自身近 5 年历史里的 z 值（没有时用 PE 相对 5 年均值）50% + PE 相对同板块中位数 50%。亏损股不计（按 50 分）。",
       "<b>空头加仓</b>：港股 = 证监会淡仓 4 周变化（60%）+ 每日卖空比例 5 日均值较 60 日均值（40%）；美股 = 空头股数较上月变化。百分位。",
       "<b>内部人减持</b>：港交所权益披露里董事 / 高管和大股东（不含投行、资管等机构申报）近 90 天的买卖。按“只卖不买的日子 − 只买不卖的日子”每天 15 分（最多 60），持股比例 90 天内下降 ≥0.2pp 加 30、≥0.5pp 加 60。同一天同股数一买一卖视为关联主体间转移，不计。美股（只在美国上市的）暂无数据，这一项不计，权重分给其他项。",
       "<b>股本供给</b>：30 天内解禁 100 分、90 天内 70 分（日历里的解禁多为按上市规则推算）；披露易近 180 天的配售、可转债、供股、权证发行（同一只股票 14 天内的公告算一次）1 次 60 分、2 次及以上 100 分，取较高者。公告缓存从 "+esc(d.ann_from)+" 起。",
@@ -197,9 +200,11 @@
 
   Z.load("data/short_candidates.json").then(function(d){
     D=d; (d.rows||[]).forEach(function(r){ BY[r.code]=r; });
-    draw();
-    var h=decodeURIComponent((location.hash||"").slice(1));
-    if(h&&BY[h]) pick(h,true); else if(d.rows&&d.rows.length) pick(d.rows[0].code,false);
+    var h=decodeURIComponent((location.hash||"").slice(1)), first=true;
+    function go(){ draw(); if(first&&h&&BY[h]) pick(h,true); else pick(!first&&SEL?SEL:(d.rows[0]||{}).code,false); first=false; }
+    // 估值这一项换成全站统一的下一年 PE 后再画；读取失败就用文件里的退回值
+    ZZPB.onReady(ZZPB.watch,function(M){ ZZSV.apply(D,M); go(); });
+    ZZPB.watch().catch(function(){ go(); });
     var t; window.addEventListener("resize",function(){ clearTimeout(t); t=setTimeout(function(){ var s=SEL; draw(); if(s) pick(s,false); },200); });
   }).catch(function(e){ document.getElementById("banners").appendChild(el("div",{cls:"warn"},"数据加载失败："+e.message+"（第一次运行后才会有数据）")); });
 })();

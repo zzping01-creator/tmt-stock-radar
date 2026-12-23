@@ -1,6 +1,6 @@
 /* 观点跟踪（加密数据）：投资逻辑、改观条件、牛熊目标价 + 触发检查。依赖 assets/site.js（ZZ）和 assets/vault.js（ZZV）。
    数据：data/views.enc.json（scripts/views.py 生成，和行业跟踪同一把钥匙）。条件在浏览器里用公开数据检查：
-   latest.json（价格、预期修正、综合分、拥挤度）、pe_band.json（下一年 PE）、squeeze.json（淡仓）、earnings_calendar.json、
+   latest.json（价格、预期修正、综合分、拥挤度）、assets/peband_bbg.js（全站统一的下一年 PE，要先加载）、squeeze.json（淡仓）、earnings_calendar.json、
    data/prices/<基准>.csv（相对收益）、我的模型 SOTP、行业跟踪 kpi（同样解密）。 */
 (function(){
   "use strict";
@@ -31,13 +31,13 @@
   function ctx(){
     if(P) return P;
     var soft=function(p){ return p.catch(function(){ return null; }); };
-    P=Promise.all([j("data/latest.json"), soft(j("data/pe_band.json")), soft(j("data/squeeze.json")), soft(j("data/earnings_calendar.json")), soft(j("data/my_models/index.json")), soft(j("data/us.json"))]).then(function(a){
-      var C={latest:a[0], S:{}, PB:(a[1]||{}).stocks||{}, SQ:{}, EC:{}, MM:a[4]||{}, bench:{}, model:{}, ind:{}};
+    P=Promise.all([j("data/latest.json"), null, soft(j("data/squeeze.json")), soft(j("data/earnings_calendar.json")), soft(j("data/my_models/index.json")), soft(j("data/us.json"))]).then(function(a){
+      var C={latest:a[0], S:{}, PB:{}, SQ:{}, EC:{}, MM:a[4]||{}, bench:{}, model:{}, ind:{}};
       (a[0].stocks||[]).forEach(function(s){ C.S[s.code]=s; });
       ((a[2]||{}).stocks||[]).forEach(function(s){ C.SQ[s.code]=s; });
       ((a[3]||{}).rows||[]).forEach(function(r){ if(!C.EC[r.code]) C.EC[r.code]=r; });
       /* 全球股市：字段名不同，补成和自选股一样 */
-      C.US={}; C.urel={}; C.pbp={};
+      C.US={}; C.urel={};
       ((a[5]||{}).stocks||[]).forEach(function(s){ if(C.S[s.code]) return; C.US[s.code]=1;
         C.S[s.code]={code:s.code, name:s.cn||s.name, price:s.price, benchmark:s.benchmark, signal:s.signal, score:s.score, crowd:s.crowd, currency:s.ccy, pe_fy1:s.pe_fy1, _us:true,
           eps_rev_30d:s.eps_rev_30d, eps_rev_90d:s.eps_rev_90d, rev_breadth:s.rev_breadth};
@@ -67,15 +67,15 @@
     var s=C.S[code]||{}, b=s._us?null:(V.set_bench||s.benchmark), jobs=[];  /* 全球股市没有基准价格文件，相对收益用个股明细里的相对走势 */
     if(b && C.bench[b]===undefined){ C.bench[b]=txt("data/prices/"+encodeURIComponent(b)+".csv").then(function(t){ var L=t.trim().split("\n"), x=L[L.length-1].split(","); return {d:x[0], v:+x[1]}; }).catch(function(){ return null; }); }
     if(b) jobs.push(C.bench[b]);
+    if(window.ZZPB) jobs.push((C.US[code]?ZZPB.us():ZZPB.watch()).then(function(m){ C.PB[code]=m[code]||{}; }).catch(function(){}));
     if(C.MM[code] && C.model[code]===undefined){ C.model[code]=j("data/my_models/"+encodeURIComponent(code)+".json").then(function(m){ var t=((m.sotp||{}).totals||[]).filter(function(x){ return /^TP/.test(x.k); }).pop(); return t?t.v[0]:null; }).catch(function(){ return null; }); }
     if(C.model[code]) jobs.push(C.model[code]);
     var needK=(V.change_mind||[]).some(function(c){ return c&&c.when&&/^kpi/.test(c.when.trim()); });
     if(needK && C.ind[code]===undefined){ C.ind[code]=window.ZZV.get(code).catch(function(){ return null; }); }
     if(C.ind[code]) jobs.push(C.ind[code]);
     if(C.US[code]){
-      if(!C.pbp[code]) C.pbp[code]=j("data/us/peband/"+encodeURIComponent(code)+".json").then(function(B){ C.PB[code]=B; }).catch(function(){});
       if(V.set_rel&&C.urel[code]===undefined) C.urel[code]=j("data/us/detail/"+encodeURIComponent(code)+".json").then(function(d){ var r=((d.chart||{}).rel||[]).filter(isN); C.urel[code]=r.length?r[r.length-1]:null; }).catch(function(){ C.urel[code]=null; });
-      jobs.push(C.pbp[code]); if(C.urel[code]&&C.urel[code].then) jobs.push(C.urel[code]);
+      if(C.urel[code]&&C.urel[code].then) jobs.push(C.urel[code]);
     }
     return Promise.all(jobs).then(function(){
       return Promise.all([b?C.bench[b]:null, C.model[code]||null, C.ind[code]||null]);
@@ -95,8 +95,8 @@
       case "eps30": return factor(s,"eps_rev_30d");
       case "eps90": return factor(s,"eps_rev_90d");
       case "breadth": return factor(s,"rev_breadth");
-      case "pe": return isN(+pb.cur)? +pb.cur : (isN(s.pe_fy1)?s.pe_fy1:null);
-      case "pe_z": return isN(+pb.z)? +pb.z : null;
+      case "pe": return isN(pb.pe)?pb.pe:null;
+      case "pe_z": return isN(pb.z)?pb.z:null;
       case "score": return s.score;
       case "crowd": return s.crowd;
       case "short": return sq.sfc_pct;
