@@ -16,6 +16,8 @@
   data/bbg/hist_derived.enc.json             密文入库：浏览器直接用的派生结果（Actions 解不了密，所以在这里算好）
       pairs:   {months, rev:{代码:[3 个月 EPS 修正 %]}}          配对页「3 个月 EPS 修正差」（替换 iFinD）
       breadth: {自选股（BBG）:{…}, 全球股市（BBG）:{…}}           修正广度页月度历史，结构同 rev_breadth.json monthly
+  data/bbg/pe_eps.enc.json                   密文入库：全站「下一年 PE」用的 EPS（assets/peband_bbg.js），每个快照只留下一财年那一个值：
+      {as_of, dates:[...], items:{代码:{c:货币, k:eps|eps_g, fe:财年结束月, pe:BBG 自己给的 PE, e:[EPS；null = 没快照，0 = 下一财年没数], fy:[财年]}}}
   财年 = 各月末的 FY1（fy0 = 第一个「期末 + 75 天」还没过的财年，FY1 = fy0 + 1；财年结束月取模板「公司」页），
   EPS 按惯用利润口径（GAAP 的用 eps_g，没有再用 eps）；前值或现值 ≤ 0 不算修正。
 日志只打印数量。没刷完（#N/A Requesting…）的格子超过 1% 时停下，--force 照读。
@@ -36,6 +38,8 @@ import vault  # noqa: E402
 OUT_CSV = Path("/mnt/project-files/bbg/hist/eps_hist.csv")
 OUT_ENC = ROOT / "data/bbg/eps_hist.enc.json"
 OUT_DER = ROOT / "data/bbg/hist_derived.enc.json"
+OUT_PE = ROOT / "data/bbg/pe_eps.enc.json"
+ADS = {"9898.HK": 1, "9698.HK": 8}  # 公司公告的 1 ADS = 几股港股；近月修正大、按比值对不上整数时用
 TH = 0.5      # 广度门槛 ±0.5%，同 rev_breadth.py
 MIN_N = 3
 BAD = re.compile(r"^#(N/A Requesting|N/A Connection|NAME\?|N/A Login|N/A Limit|N/A Daily)", re.I)
@@ -278,6 +282,9 @@ def extend(recs, raw_dir=Path("/mnt/project-files/bbg/raw"), hist_tk=None):
         rs.sort()
         med = rs[len(rs) // 2]
         k = max(1, round(med))
+        if same_ccy and code in ADS:
+            k_of[code] = ADS[code]
+            continue
         # 「1个月前」与历史月末差约一周，期间有修正，所以只要求中位数贴近整数比例
         if same_ccy and med > 0.9 and abs(med / k - 1) < 0.08 and sum(abs(x / k - 1) < 0.15 for x in rs) * 2 > len(rs):
             k_of[code] = k
@@ -294,6 +301,44 @@ def extend(recs, raw_dir=Path("/mnt/project-files/bbg/raw"), hist_tk=None):
                     if v is not None and str(fy).isdigit():
                         out.append((d, code, int(fy), fk, v / k, ccy[code]))
     return out, len(k_of), sorted(bad)
+
+
+def pe_target(d, fe):
+    """快照 → 下一财年：月末快照用于下个月，按下个月所在财年算；其余按当天（和 pe_band.py 同规则）。"""
+    dd = date.fromisoformat(d)
+    n = dd + timedelta(days=1)
+    x = n if n.day == 1 else dd
+    return (x.year if x.month <= fe else x.year + 1) + 1
+
+
+def pe_eps(items, meta):
+    """每只股票每个快照的下一财年 EPS：全站 PE 的唯一分母。财年结束月优先用 PE band 文件（Yahoo），没有用模板「公司」页。"""
+    import bbg
+    fe = {c: v.get("fy_end") for c, v in (json.loads((ROOT / "data/pe_band_px.json").read_text()).get("stocks") or {}).items()}
+    for f in (ROOT / "data/us/peband").glob("*.json"):
+        fe.setdefault(f.stem, json.loads(f.read_text()).get("fy_end"))
+    snaps = []
+    for f in sorted(Path("/mnt/project-files/bbg/raw").glob("BBG_*.xlsx")):
+        snaps.append(bbg.read_file(f, strict=False))
+    cur = max(snaps, key=lambda s: s["date"])["cur"] if snaps else {}
+    basis = {s["code"]: s.get("basis") for s in json.loads((ROOT / "data/bbg/universe.json").read_text())["stocks"]}
+    out, dates = {}, set()
+    for code, it in items.items():
+        k = "eps_g" if basis.get(code) == "GAAP" and it.get("eps_g") else "eps"
+        by = {}
+        for fy, pts in (it.get(k) or {}).items():
+            for d, v in pts:
+                by.setdefault(d, {})[int(fy)] = v
+        end = fe.get(code) or (meta.get(code) or (None, None))[0] or 12
+        ser = {d: (v.get(pe_target(d, end)) or 0, pe_target(d, end)) for d, v in by.items()}
+        dates |= set(ser)
+        out[code] = {"c": it["ccy"], "k": k, "fe": end, "pe": ((cur.get(code) or {}).get("s") or {}).get("pe"), "ser": ser}
+    dates = sorted(dates)
+    for v in out.values():
+        ser = v.pop("ser")
+        v["e"] = [ser[d][0] if d in ser else None for d in dates]
+        v["fy"] = [ser[d][1] if d in ser else None for d in dates]
+    return {"as_of": dates[-1] if dates else None, "dates": dates, "items": out}
 
 
 def main():
@@ -323,7 +368,11 @@ def main():
         it.setdefault(fld, {}).setdefault(str(fy), []).append([d, round(x, 6)])
     vault.encrypt_to({"as_of": max((r[0] for r in recs), default=None), "n": len(items), "items": items}, OUT_ENC)
     print(f"{len(items)} 家 → {OUT_ENC.relative_to(ROOT)}（密文）；明文在项目文件夹 {OUT_CSV}")
-    der = derive(recs, read_meta(args[0]))
+    meta = read_meta(args[0])
+    pe = pe_eps(items, meta)
+    vault.encrypt_to(pe, OUT_PE)
+    print(f"下一年 PE 用的 EPS：{len(pe['items'])} 家、{len(pe['dates'])} 个快照日 → {OUT_PE.relative_to(ROOT)}（密文）")
+    der = derive(recs, meta)
     vault.encrypt_to(der, OUT_DER)
     nb = {k: sum(1 for x in v["rows"][0]["n"] if x >= MIN_N) for k, v in der["breadth"].items()}
     print(f"派生：配对修正 {len(der['pairs']['rev'])} 家、{len(der['pairs']['months'])} 个月；广度有数月份 {nb} → {OUT_DER.relative_to(ROOT)}（密文）")

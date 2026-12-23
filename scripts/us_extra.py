@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-全球股市板块的补充数据（在 us.py 之后跑）→ data/us/extra.json、data/us/peband/<代码>.json、data/us/earnings.json
+全球股市板块的补充数据（在 us.py 之后跑）→ data/us/extra.json、data/us/peband/<代码>.json、data/us/peband_px.json、data/us/earnings.json
 
 1. 业绩日期：只放已公布的（用户 2026-12-20：和 A/H 一样只放真实公告）
    ① Alpha派 公告（美国上市代码查近 45 天公告，标题里找 "to report … results" 等，解析日期；只用列表接口、不下载正文，不耗研值）
@@ -148,8 +148,28 @@ def peband(stocks):
         else:
             meta.update({"failed": sorted(set(meta.get("failed") or []) | set(failed)), "summary": summ})
         save(meta_p, meta)
-    print(f"  PE band：{len(summ)} 只有图（本次重算 {len(todo)} 只）")
+    n = peband_px(pd_dir, summ)
+    print(f"  PE band：{len(summ)} 只有图（本次重算 {len(todo)} 只），合并股价 {n} 只")
     return summ
+
+
+def peband_px(pd_dir, summ):
+    """把各只的周线股价合成一个文件 → data/us/peband_px.json，浏览器一次读完，用 BBG EPS 算全部股票的下一年 PE（assets/peband_bbg.js）。
+    {weeks, stocks:{代码:{c:货币, i:起始周序号, p:[股价], o:原口径 Yahoo 摘要}}}"""
+    raw = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(pd_dir.glob("*.json"))}
+    weeks = sorted({d for r in raw.values() for d in r["dates"]})
+    ix = {d: i for i, d in enumerate(weeks)}
+    out = {}
+    for code, r in raw.items():
+        if not r["dates"]:
+            continue
+        px = dict(zip(r["dates"], r["price"]))
+        i0, i1 = ix[r["dates"][0]], ix[r["dates"][-1]]
+        old = summ.get(code) or r
+        out[code] = {"c": r["ccy"], "i": i0, "p": [px.get(d) for d in weeks[i0:i1 + 1]],
+                     "o": {k: old.get(k) for k in ("cur", "mean", "sd", "z", "pctile")}}
+    save(UD / "peband_px.json", {"weeks": weeks, "stocks": out})
+    return len(out)
 
 
 # ---------------- 3. 期权 ----------------
