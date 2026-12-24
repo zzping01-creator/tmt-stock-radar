@@ -217,8 +217,14 @@
     var rl=ruler(px,V.bear_tp,E.tp,V.bull_tp); if(rl) box.appendChild(rl);
 
     var G=el("div",{cls:"vw-g"});
-    [["投资逻辑","thesis"],["催化剂","catalysts"],["主要风险","risks"]].forEach(function(p){ var a=V[p[1]]; if(!a||!a.length) return; var d=el("div"); d.appendChild(el("h4",null,p[0])); var ul=el("ul"); a.forEach(function(z){ if(z) ul.appendChild(el("li",null,String(z))); }); d.appendChild(ul); G.appendChild(d); });
+    [[(V.bear_case||[]).length?"看多理由":"投资逻辑","thesis"],["看空理由","bear_case"],["催化剂","catalysts"],["主要风险","risks"]].forEach(function(p){ var a=V[p[1]]; if(!a||!a.length) return; var d=el("div"); d.appendChild(el("h4",null,p[0])); var ul=el("ul"); a.forEach(function(z){ if(z) ul.appendChild(el("li",null,String(z))); }); d.appendChild(ul); G.appendChild(d); });
     if(G.children.length) box.appendChild(G);
+    function grid(title, heads, rows, cls){ if(!rows.length) return; box.appendChild(el("h4",null,title));
+      var t=el("table",{cls:"vw-t vw-dp "+cls}), th=el("tr"); heads.forEach(function(z){ th.appendChild(el("th",{cls:"l"},z)); }); t.appendChild(el("thead")).appendChild(th); var tb=el("tbody"); t.appendChild(tb);
+      rows.forEach(function(r){ var tr=el("tr"); r.forEach(function(z,i){ var td=el("td",{cls:"l wrap","data-h":heads[i]}); if(i===0) td.appendChild(el("b",null,z||"")); else td.textContent=z||"—"; tr.appendChild(td); }); tb.appendChild(tr); }); box.appendChild(t); }
+    grid("关键分歧",["分歧","多方怎么看","空方怎么看","看什么能分出对错"],(V.debates||[]).map(function(z){ return [z.q,z.bull,z.bear,z.watch]; }),"");
+    var ST={"牛":V.bull_tp,"基准":E.tp,"熊":V.bear_tp};
+    grid("牛 / 基准 / 熊情景",["情景","假设","目标价怎么算"],(V.scenarios||[]).map(function(z){ var v=ST[z.name]; return [z.name+(isN(v)?" "+tpf(v)+(isN(px)?"（"+Z.sgn(up(v),0)+"%）":""):""),z.assume,z.calc]; }),"");
 
     if(E.rules.length){
       box.appendChild(el("h4",null,"什么情况下改观点"));
@@ -305,6 +311,7 @@
     ".vw-ed{font-size:12px;border:1px solid #800000;padding:0 6px;line-height:18px}.vw-sum{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#222;white-space:normal}.vw-pend{color:#999;font-style:italic}"+
     ".vw-c{padding:8px 12px}.vw-e{border-color:#ddd;border-left-color:#ccc;background:#fcfcfc}.vw-e .vw-h{margin:0}.vw-e b{font-size:13px;color:#777}"+
     ".vw-row{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:2px}.vw-row>div{min-width:70px}.vw-row i{display:block;font-style:normal;font-size:11px;color:#777}.vw-row b{font-size:15px;font-variant-numeric:tabular-nums;margin-right:6px}.vw-row span{font-size:12px}"+
+    ".vw-dp td{vertical-align:top;line-height:1.55}.vw-dp td:first-child{width:19%;min-width:0}.vw-dp td.wrap{min-width:0}@media(max-width:600px){.vw .vw-dp{min-width:0}.vw-dp thead{display:none}.vw-dp tr{display:block;border-bottom:1px solid #ccc;padding:4px 0}.vw-dp td{display:block;border:0;padding:2px 0}.vw-dp td:first-child{width:auto}.vw-dp td+td:before{content:attr(data-h)\"：\";color:#777;font-size:11.5px}}"+
     ".vw-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}@media(max-width:600px){.vw-t{min-width:520px}}ul.vw-au{list-style:none;padding:0;margin:8px 0 0}ul.vw-au li{font-size:12.5px;padding:2px 0}.vw-n{font-size:11.5px;color:#777;margin-top:6px;line-height:1.5;white-space:normal}.vw-d{font-size:11.5px;color:#777}";
   var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
 

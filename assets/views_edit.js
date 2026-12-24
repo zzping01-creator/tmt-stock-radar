@@ -103,7 +103,12 @@
       var tp=field(g,"基准目标价",num(V.tp),"","空着 = 用我的模型 SOTP"); var bull=field(g,"牛市目标价",num(V.bull_tp)); var bear=field(g,"熊市目标价",num(V.bear_tp));
       var rev=field(g,"复核日期",el("input",{type:"date",value:V.review||""}));
       var sum=el("textarea"); sum.value=V.summary||""; field(g,"简短 thesis（个股页卡片显示，一两句）",sum,"full");
-      var th=el("textarea"); th.value=lines(V.thesis); field(g,"投资逻辑（一行一条）",th,"full");
+      var th=el("textarea"); th.value=lines(V.thesis); field(g,"投资逻辑 / 看多理由（一行一条）",th,"full");
+      var bc=el("textarea"); bc.value=lines(V.bear_case); field(g,"看空理由（一行一条，可空）",bc,"full");
+      var db=el("textarea"); db.style.minHeight="96px"; db.value=(V.debates||[]).map(function(d){ return [d.q,d.bull,d.bear,d.watch].map(function(z){ return z||""; }).join(" | "); }).join("\n");
+      field(g,"关键分歧（一行一条，可空）",db,"full","写法：分歧 | 多方怎么看 | 空方怎么看 | 看什么能分出对错");
+      var sc=el("textarea"); sc.value=(V.scenarios||[]).map(function(d){ return [d.name,d.assume,d.calc].map(function(z){ return z||""; }).join(" | "); }).join("\n");
+      field(g,"牛 / 基准 / 熊情景（一行一条，可空）",sc,"full","写法：牛（或 基准、熊）| 假设 | 目标价怎么算。价格在上面的三个目标价里改");
       var ca=el("textarea"); ca.value=lines(V.catalysts); field(g,"催化剂（一行一条）",ca,"full");
       var ri=el("textarea"); ri.value=lines(V.risks); field(g,"主要风险（一行一条）",ri,"full");
       var cm=el("textarea"); cm.style.minHeight="96px";
@@ -128,8 +133,12 @@
         unlines(cm.value).forEach(function(l){ var i=l.lastIndexOf("|");
           if(i>=0){ var t=l.slice(0,i).trim(), r=l.slice(i+1).trim(); if(r&&!ZZVIEW.metricOK(r)) errs.push("规则写法不对："+r); cmL.push(r?{text:t||r, when:r}:{text:t}); }
           else cmL.push({text:l}); });
+        function cells(l){ return l.split(/[|｜]/).map(function(z){ return z.trim(); }); }
+        var dbL=unlines(db.value).map(function(l){ var a=cells(l); return {q:a[0], bull:a[1]||"", bear:a[2]||"", watch:a.slice(3).join(" | ")}; }).filter(function(d){ return d.q; });
+        var scL=unlines(sc.value).map(function(l){ var a=cells(l); if(["牛","基准","熊"].indexOf(a[0])<0) errs.push("情景要以 牛 / 基准 / 熊 开头："+l.slice(0,20)); return {name:a[0], assume:a[1]||"", calc:a.slice(2).join(" | ")}; });
         var nv={stance:stance.value, rating:rating.value.trim(), conviction:conv.value, tp:fnum(tp), bull_tp:fnum(bull), bear_tp:fnum(bear), horizon:hor.value.trim(), review:rev.value||null,
           summary:sum.value.trim(), thesis:unlines(th.value), catalysts:unlines(ca.value), risks:unlines(ri.value), change_mind:cmL, note:note.value.trim()};
+        var bcL=unlines(bc.value); if(bcL.length) nv.bear_case=bcL; if(dbL.length) nv.debates=dbL; if(scL.length) nv.scenarios=scL;
         ["tp","bull_tp","bear_tp"].forEach(function(k){ if(nv[k]!==null&&!(isFinite(nv[k])&&nv[k]>0)) errs.push(k+" 要填正数"); });
         if(isN(nv.bull_tp)&&isN(nv.bear_tp)&&nv.bull_tp<=nv.bear_tp) errs.push("牛市目标价应高于熊市目标价");
         if(errs.length){ m.textContent=errs.join("\n"); return; }

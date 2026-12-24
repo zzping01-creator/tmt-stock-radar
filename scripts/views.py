@@ -19,6 +19,8 @@ data/views.enc.json（v2）按股票分别加密：{"v": 2, "items": {代码: {k
   breadth 上调广度 % · pe 下一年 PE · pe_z PE 相对 5 年均值的标准差 · score 综合分 · crowd 拥挤度 ·
   short 淡仓占流通股 % · short_chg4 淡仓 4 周变化 % · kpi:<行业跟踪指标 id> 近 3 月同比 % · kpi1:<id> 单月同比 %
 没有 when 的条件只展示，靠自己判断。
+深度底稿的可选字段：bear_case（看空理由，列表）、debates（关键分歧：q / bull / bear / watch）、
+scenarios（情景：name 牛 / 基准 / 熊，assume 假设，calc 目标价算法；目标价本身仍写在 bull_tp / tp / bear_tp）。
 自动检查（不用写）：到牛 / 熊 / 基准目标价、到复核日期、两周内有业绩、观点超过 90 天没更新、打分信号与观点方向相反。
 """
 import argparse
@@ -41,6 +43,8 @@ METRICS = {"price", "ret", "rel", "eps30", "eps90", "breadth", "pe", "pe_z", "sc
 RULE = re.compile(r"^\s*([a-z_][a-z0-9_]*(?::[A-Za-z0-9_]+)?)\s*(<=|>=|<|>)\s*(-?\d+(?:\.\d+)?)\s*%?\s*$")
 STANCES = {"多", "空", "中性", "观察"}
 CONTENT = ["summary", "stance", "rating", "conviction", "tp", "bull_tp", "bear_tp", "horizon", "review", "thesis", "catalysts", "risks", "change_mind", "note"]
+# 深度底稿的可选字段：有内容才计入摘要，避免没有这些字段的股票被当成改过
+DEEP = ["bear_case", "debates", "scenarios"]
 HIST = ["stance", "rating", "tp", "bull_tp", "bear_tp"]
 
 TEMPLATE = """{code}:
@@ -116,6 +120,12 @@ def check(views, latest):
                 errs.append(f"{code}: {k} 要填数字")
         if v.get("bull_tp") and v.get("bear_tp") and v["bull_tp"] <= v["bear_tp"]:
             errs.append(f"{code}: 牛市目标价应高于熊市目标价")
+        for x in v.get("debates") or []:
+            if not isinstance(x, dict) or not x.get("q"):
+                errs.append(f"{code}: debates 每条要有 q（分歧），另可写 bull / bear / watch")
+        for x in v.get("scenarios") or []:
+            if not isinstance(x, dict) or x.get("name") not in ("牛", "基准", "熊"):
+                errs.append(f"{code}: scenarios 每条的 name 只能是 牛 / 基准 / 熊，另写 assume / calc")
         for i, c in enumerate(v.get("change_mind") or []):
             if isinstance(c, str):
                 continue
@@ -137,7 +147,9 @@ def check(views, latest):
 
 
 def digest(v):
-    return hashlib.sha256(json.dumps({k: v.get(k) for k in CONTENT}, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:10]
+    d = {k: v.get(k) for k in CONTENT}
+    d.update({k: v[k] for k in DEEP if v.get(k)})
+    return hashlib.sha256(json.dumps(d, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 
 def us_rel(code):
