@@ -27,7 +27,7 @@
     k("股息率（近 12 个月）", p(r.dy), r.dps?"每股 "+(+r.dps.toFixed(r.dps<1?3:2))+" "+r.ccy+" · "+r.n_div+" 次 · 最近除净 "+r.last_ex:"近 12 个月没有派息");
     k("分红率（派息 ÷ 净利润）", p(r.payout,0), r.loss?"近 12 个月亏损，不算":(r.dps?"近 12 个月派息 ÷ 归母净利润":"没有派息"));
     var old=!r.bb_ttm&&r.bb>0;
-    k("回购收益率"+(old?"（上一财年数，偏旧）":""), (r.bb_min?"≥ ":"")+p(r.by), r.bb_src?"公司公告：回购"+(r.bb_min?"至少 ":" ")+yi(r.bb)+" 亿 "+r.bb_ccy+"（"+r.bb_from.slice(0,7)+" 至 "+r.bb_end.slice(0,7)+"）"
+    k("回购收益率"+(old?"（上一财年数，偏旧）":""), (r.bb_min?"≥ ":"")+p(r.by), r.bb_src?r.bb_src+"：回购"+(r.bb_min?"至少 ":" ")+yi(r.bb)+" 亿 "+r.bb_ccy+"（"+r.bb_from.slice(0,7)+" 至 "+r.bb_end.slice(0,7)+"）"
       :(r.bb?"回购 "+yi(r.bb)+" 亿 "+r.bb_ccy:"没有回购")+"（"+(r.bb_ttm?"截至 "+r.bb_end.slice(0,7)+" 的 12 个月":"截至 "+r.bb_end.slice(0,7)+" 的财年")+"）", old);
     var y=o.it&&o.it.y&&o.it.y[String(o.fy1)], e=y?y[o.it.b==="GAAP"?"eps_g":"eps"]:null;
     if(y&&N(y.dps)&&N(e)&&e>0){
@@ -49,6 +49,7 @@
     }
     var n=(r.notes||[]).slice();
     if(!r.bb_ttm&&r.bb>0) n.unshift("回购金额是截至 "+r.bb_end.slice(0,7)+" 的上一财年数，没找到近 12 个月的披露；之后的回购节奏可能已经变了，股东回报率仅供参考");
+    (r.next_div||[]).slice().reverse().forEach(function(x){ n.unshift("已宣派、未除净：每股 "+x.amt+" "+x.ccy+(x.special?"（特别股息）":"")+"，除净日 "+x.ex+(x.payday?"，派付日 "+x.payday:"")+"；除净后计入近 12 个月股息率"); });
     if(r.bb_note) n.unshift(r.bb_note);
     if(N(r.hk90)) n.push("港交所披露近 90 天回购 "+r.hk90.toFixed(r.hk90<10?2:1)+" 亿港元，最近一次 "+r.hk90_last);
     n.push((hasT?"表里是当年实际付出的现金，多数公司付的是上一年的股息，所以和上面近 12 个月的分红率会有差别。":"")+"回购是毛额，没有扣股权激励增发。来源 Yahoo。");

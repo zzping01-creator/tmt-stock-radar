@@ -51,6 +51,7 @@ GitHub Actions（.github/workflows/daily.yml）
   ├─ scripts/pairs.py         配对与相对价值（只读 pe_band / prices / latest / consensus_ifind，不联网）→ data/pairs.json
   ├─ scripts/ic_track.py      实盘滚动 IC（只读 factors_history.csv + data/prices，不联网）→ data/ic_track.json
   └─ scripts/short_candidates.py  空头候选（只读 latest / pe_band / hk_short / hk_events / mkt/hk_ann / calendar 等，不联网）→ data/short_candidates.json
+  └─ scripts/hkex_facts.py / data_check.py  港交所硬事实（events_hk.py 调用）/ 每日数据核对 → data/data_check.json
   └─ scripts/us.py           全球股市板块（不含中概，config.yaml `us.stocks`）：Yahoo 行情 + 一致预期 + 池内截面打分 → data/us.json、data/us/detail/<代码>.json（复用 update.py 的因子和 score_cross）
   └─ scripts/us_extra.py     全球股市补充：已公布业绩日（Alpha派 公告列表 + Yahoo 已确认）、PE band（复用 pe_band.us_band，每周）、期权、13F 变化 → data/us/extra.json、data/us/peband/<代码>.json
 GitHub Pages：根目录下的静态 HTML，读 data/*.json
@@ -104,6 +105,14 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 | risk.html 恐慌与风险 | macro.json | 恐慌温度（中美各自指标三年分位的平均）、中国下跌压力（`pressure`，与恐慌温度并列展示，不替代；首页仍只用恐慌温度）、风险闸门（规则写在页面上）。VIX/VXN/MOVE/VXFXI/美元/人民币用 Yahoo；50ETF QVIX 用 akshare；信用利差用 FRED（API），取不到时用 IEF÷HYG 代理 |
 | macro.html 中美宏观 | macro.json | 美国：FRED 优先；FRED 对 GitHub 经常超时，自动改用财政部收益率曲线、BLS（CPI/就业）、纽约联储（EFFR、逆回购）、财政部 DTS（TGA），并缓存到 data/mkt/macro_us_cache.json。中国：国家统计局官网优先（akshare `macro_china_nbs_nation`，路径写在 macro.py 的 `NBS_JOBS`）：社零、工业增加值、服务业生产指数、固投、房地产投资与销售、进出口、调查失业率、M1/M2；统计局新站常晚一个月，东方财富只补口径一致的最新月（`merge_src` 中位差 >0.3 不续接）。PMI、CPI、PPI、信贷、中美国债收益率仍是东方财富（akshare），两融用 data/margin.json（东方财富全市场合计）。表格有“来源”列。**及时性（2026-12-18 核对）**：统计局、东方财富各项都在官方发布当天或次日更新到最新月；统计局数据库的**进出口**约晚两周，且 2026 年出口同比与海关公布值不一致（如 10 月 37.9 vs 35.2），所以进出口 / 贸易顺差改为**海关公布值（东方财富 RPT_ECONOMY_CUSTOMS）为主**；**社融**：商务部表（akshare macro_china_social_financing）2026-04 后停更，改从人民银行官网「金融统计数据报告」（pbc.gov.cn …/116219/116225/）解析存量、存量同比、当年累计增量，当月增量 = 累计差（只到 0.01 万亿，误差约 ±100 亿），缓存 mkt/pbc_sf.json，2026-04 及以前仍用商务部数；另加「社融存量同比」（2025-10 起逐月积累）。用户没有 iFinD EDB 权限，不用 EDB |
 | ai.html AI 行业 | ai_industry.json、ai_capex_hist.json、semi.json、ai_heat.json | **半导体景气**（2026-12-16 加）：台湾月营收用证交所 / 柜买中心 OpenAPI（只给最新月），历史用 FinMind 免费接口回补，缓存 mkt/tw_revenue.csv，名单在 config.yaml `tw_revenue`；MOPS 官网对 GitHub 超时。统计局集成电路、手机、电脑、光电子、基站、机器人产量和电子行业增加值 / 出口交货值。**AI 模型热度**：OpenRouter 排行页（解析页面里的无障碍文字表：本月前 10 模型、周度厂商份额，份额历史逐周积累在 mkt/openrouter_share.csv；不是官方接口，页面改版会失效）；Hugging Face API 各机构前 50 模型 30 天下载量（mkt/hf_downloads.csv 逐日）。行情部分：Yahoo 行情与季度现金流。名单在 config.yaml `ai_industry`（不写就用 macro.py 里的默认名单）。资本开支只列美国五家（腾讯/阿里/百度 Yahoo 没有季度现金流）；Yahoo 只给最近 5 个季度，历史在 ai_capex_hist.json 里逐季累积 |
+
+**每日数据核对（2026-12-24 用户同意：全面核对 + 每天自动检查）**：`scripts/data_check.py`（shareholder / rev_breadth 之后、home_market 之前，不联网、不花研值）→ data/data_check.json。错 = 基本确定不对或停更，首页「工作台变化」提示；看 = 异常但不一定错，只在 verify.html#check 列出。人工确认没问题的写 config.yaml `data_check.mute`（key + until + why）。阈值写在脚本里；新增数据文件时在 `FRESH` 补一行。
+- **港交所硬事实** `scripts/hkex_facts.py` → data/mkt/hk_facts.json（业绩公告日、董事会通告里的业绩日、派息表格、月报表股数），events_hk.py 每次运行增量更新（英文 PDF，解析类似问题先看这里）。二次上市的（京东、携程、腾讯音乐、新东方、微博、汽车之家、万国）没有月报表，回购也不逐日披露。
+- **业绩日**：港股历史以港交所业绩公告为准（近两年半，缺的补、错的改）；董事会通告一出就是「确定」，events_hk.py 之后每天轻量更新（`build(light=True)`，A 股行沿用每周一的结果），并同步 earnings_dates.json。只在美国上市的 10 只历史写在 config `earnings_calendar.us_history`。报告期按财年结束月推（`fiscal_year_end`），半年报公司标财年。网易云音乐、京东健康改为季报公司。上表里「只改已有记录、不新增」等旧说法以这里为准。
+- **回购**：只在香港上市的，加 config `shareholder.ndd_extra`（BOSS直聘、知乎、宝尊），近 12 个月回购 = 翌日披露报表逐日合计，不再用 Yahoo、也不用手工更新；其余仍是 `shareholder.buybacks`（`ndd_after` = 公告累计之后逐日累加，百度在用）。`clean_buybacks` 去掉 3 天内金额完全相同的更正 / 重发。人民币折港元用 fx_weekly，不再写死 1.08。
+- **市值**：港股优先 = 月报表已发行股数（扣库存股，含 A 股 / 特别投票权股）× 股价，月报表超过 70 天才退回 Yahoo（极智嘉 Yahoo 曾多算六成）。
+- **EPS**：Yahoo 实际值与公司公告不符的写 config `catalysts.eps_fix`。已核对最近约 5 季；2025 年 10 月以前的季度没核。
+- 局限：携程没披露 2026 年回购金额；京东 3Q26 按 0 算；A 股科技和全球股市只查停更，没有逐家核对。
 
 **下一年 PE 全站统一口径（2026-12-23 用户：「统一估值口径」；下面和上表里旧的说法以这段为准）**：`assets/peband_bbg.js` 是下一年 PE、5 年均值、σ、分位的**唯一来源**（`ZZPB.watch()` 自选股、`ZZPB.us()` 全球股市，页面用 `ZZPB.onReady(哪个, 重画函数)`），个股页、全球股市（排名表 / 板块中位数 / 个股）、配对页、空头候选（含首页前 5，重算在 `assets/shorts_val.js`）、观点跟踪（pe / pe_z 规则）都读它；**新页面要用 PE 也从这里取，不要另算**。
 - 口径：现价（latest.json / us.json）÷ BBG 下一财年 EPS（惯用口径），近 5 年月末 + 每周快照，无前视。**一只股票只用一家**：BBG 有当前 EPS 就整只用 BBG（不足 52 周只给当前 PE、不给 band；亏损不给 PE），没有 BBG 或口径对不上才整只退回 iFinD / Yahoo 并标来源。和原口径差 2.2 倍以上时再和 BBG 自己给的 PE 比，对得上就用（如 TEAM）。
@@ -214,7 +223,7 @@ GitHub Pages：根目录下的静态 HTML，读 data/*.json
 - [ ] 催化剂与预期差：港股小票缺季度预期 / 意外（Yahoo 没有）；收入意外、指引没接；产品发布靠 config 手动加。期权隐含要到 2 月业绩季前才会有数
 - [ ] 业绩事件研究 / 修正广度（2026-12-20 上线）：全球股市池也可加事件研究（Yahoo 有意外和期权）；广度的每日走势要积累；A 股月度历史首次回补后核对一次
 - [ ] 全球股市（2026-12-20 上线，含 PE band / 期权 / 13F / 业绩日历 / 板块地图）：等用户看分组 / 名单后调整；台韩日股是否留在池里待用户定；首页卡片未做；IV 分位攒满 20 天后出
-- [ ] 分红与股东回报：每次业绩后更新 config `shareholder.buybacks`（11 只中概的近 12 个月回购，下一批 2027 年 2–3 月）
+- [ ] 分红与股东回报：每次业绩后更新 config `shareholder.buybacks`（中概的近 12 个月回购，下一批 2027 年 2–3 月；到时 data_check 会提示哪几家要更新）
 - [ ] 业绩日历：Alpha派 正式启用后，港美股的确定日期会多很多；想加美股科技龙头（英伟达等）需要另找来源（iFinD 没有）
 
 ## 8. 迁移到私有仓库 + Cloudflare（2026-12-22 用户决定，进行中）

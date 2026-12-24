@@ -25,6 +25,7 @@ import requests
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hkex_facts  # noqa: E402
 from modules_ext import MASK  # noqa: E402  页面不显示的机构名
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +34,7 @@ MKT = DATA / "mkt"
 HKT = timezone(timedelta(hours=8))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0 Safari/537.36"}
 HKEX = "https://www1.hkexnews.hk"
-FX_HKD = {"HKD": 1.0, "USD": 7.8, "RMB": 1.08, "CNY": 1.08}  # 回购金额统一折成港元（美元按联系汇率，人民币取近似值）
+FX_HKD = hkex_facts.fx_hkd()  # 回购金额统一折成港元（最近一周汇率）
 DI = "https://di.hkex.com.hk/di/"
 WARN = []
 TODAY = datetime.now(HKT).date()
@@ -336,6 +337,7 @@ def main():
     done = set(bb["news_id"].astype(str))
     # 中文版 PDF 多用嵌入字体、提取不出文字，回购改读英文版：另按英文查一次"翌日披露报表 - 股份购回"
     en = load_json(MKT / "hk_bb_en.json", {})
+    en_all = {}  # 全部英文公告 → hkex_facts（业绩日、派息表格、月报表）
     for s in stocks:
         hk = str(s["hk_code"]).zfill(5)
         if hk not in ids:
@@ -346,6 +348,9 @@ def main():
         if rows is None:
             continue
         seen = {x["id"] for x in have}
+        en_all[hk] = [{"id": x["NEWS_ID"], "dt": datetime.strptime(x["DATE_TIME"], "%d/%m/%Y %H:%M").strftime("%Y-%m-%d %H:%M"),
+                       "cat": mask(clean(x.get("LONG_TEXT"))), "title": mask(clean(x.get("TITLE"))), "link": HKEX + x["FILE_LINK"]}
+                      for x in rows if str(x.get("FILE_TYPE", "")).upper() == "PDF"]
         for x in rows:
             cat = clean(x.get("LONG_TEXT"))
             if x["NEWS_ID"] in seen or "Next Day Disclosure" not in cat or not re.search(r"buy\s*-?\s*back|repurchase", cat, re.I):
@@ -356,6 +361,13 @@ def main():
         en[hk] = [a for a in have if a["dt"] >= (TODAY - timedelta(days=400)).isoformat()]
         time.sleep(0.2)
     write_json(MKT / "hk_bb_en.json", en)
+    try:
+        import earnings_cal
+        facts = hkex_facts.update(en_all, lambda u: get(u, timeout=60))
+        earnings_cal.sync_dates(cfg, facts, TODAY)
+        earnings_cal.build(cfg, light=True)
+    except Exception as e:  # noqa: BLE001
+        warn(f"披露易事实 / 业绩日历更新失败：{type(e).__name__}")
     todo = [(hk, a) for hk, lst in en.items() for a in lst if a["id"] not in done and a["ftype"].upper() == "PDF"]
     todo.sort(key=lambda x: x[1]["dt"], reverse=True)
     cap = int(opt.get("pdf_per_run", 150))
@@ -421,7 +433,7 @@ def main():
                 px[s["code"]] = float(d["close"].iloc[-1])
             except Exception:  # noqa: BLE001
                 pass
-    bbv = bb[bb["shares"].fillna(0) > 0].copy()
+    bbv = hkex_facts.clean_buybacks(bb)
     bbv["date"] = bbv["date"].astype(str)
     bbv["amt_hkd"] = bbv["amount"] * bbv["ccy"].map(lambda c: FX_HKD.get(str(c).upper(), 1.0))
     out_stocks, daily = [], {}

@@ -4,12 +4,14 @@
 
 覆盖：自选股（47 只，港股 / 中概）+ config.yaml 里 earnings_calendar.a_tech 的 A 股科技公司。
 日期来源与状态：
-  确定  Alpha派 公告（董事会会议通告 / 业绩发布公告，modules.py 已解析进 earnings_dates.json）
+  确定  港交所披露易的董事会会议通告（hkex_facts.py，每天更新；同一期优先于其他来源）
+        Alpha派 公告（董事会会议通告 / 业绩发布公告，modules.py 已解析进 earnings_dates.json）
         Alpha派 会议日程里的"业绩会 / 业绩电话会"（intel.json，日期在今天之后）
   预约  同花顺 iFinD 定期报告预约（预计）披露日期（A 股为交易所预约披露时间表）
   预测  以上都没有时推算：有去年同期业绩日 → 去年同期 + 52 周（同一星期几）；
         否则 → 上次业绩日 + 典型间隔（季报公司 9–16 周，半年报公司 22–29 周）。A 股不晚于法定截止日。
-港股已发布的业绩日用港交所披露易公告日期核对，不一致时以港交所为准（只核对近半年）。
+港股已发布的业绩日以港交所披露易公告为准（近两年半，缺的补、错的改）；只在美国上市的用 config `earnings_calendar.us_history`
+（公司公告核对过的）。整体每周更新一次；events_hk.py 每次运行后另做一次轻量更新（light：不调 iFinD，只重算自选股，A 股行沿用）。
 历史业绩日（已发布）累积保存在 data/earnings_history.json，用来推算明年同期。
 日志只打印数量，不打印接口返回内容。
 """
@@ -65,17 +67,20 @@ def pnext(y, q, step=1):
     return y, q
 
 
-def period_of(d, semi=False):
-    """港股 / 中概：按业绩发布日期推断刚结束的报告期（自然季度）。"""
-    if semi:
-        return (d.year - 1, 4) if d.month <= 6 else (d.year, 2)
-    if d.month <= 4:
-        return d.year - 1, 4
-    if d.month <= 6:
-        return d.year, 1
-    if d.month <= 9:
-        return d.year, 2
-    return d.year, 3
+def period_of(d, semi=False, fye=12):
+    """港股 / 中概：发布日期 → 报告期 (年, 季)。取发布日至少 10 天前结束的最近一个财季（按财年结束月 fye 对齐）。
+    季报公司标自然季度（3 月年结的阿里 9 月季 = 3Q）；半年报公司标财年：中期 = 1H、全年 = FY（东方甄选 5 月年结，11 月止半年 = 1H27）。"""
+    step = 6 if semi else 3
+    y, m = d.year, d.month
+    for _ in range(12):
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+        if (m - fye) % step == 0 and (d - _month_end(y, m)).days >= 10:
+            break
+    if not semi:
+        return y, (m + 2) // 3
+    return (y if m <= fye else y + 1), 4 if m == fye else 2
 
 
 def weekday_adj(d):
@@ -169,33 +174,41 @@ def ifind_hk_appoint(codes, periods):
 
 
 # ---------- 港交所公告核对 ----------
-HKEX_CAT = re.compile(r"(季度|中期|末期)業績")
-
-
-def hkex_dates(anns, semi=False):
-    """披露易业绩公告（events_hk.py 缓存 mkt/hk_ann.json，约近半年）→ {报告期: 发布日}；同一期取最早一份。"""
-    out = {}
-    for a in anns or []:
-        if not HKEX_CAT.search(a.get("cat") or "") or re.search(r"補充|补充|說明會|说明会", a.get("title") or ""):
-            continue
-        try:
-            d = date.fromisoformat((a.get("dt") or "")[:10])
-        except ValueError:
-            continue
-        lb = plabel(*period_of(d, semi), semi)
-        if lb not in out or d < out[lb]:
-            out[lb] = d
-    return out
-
-
-def fix_by_hkex(h, hk):
-    """已记录的业绩日与港交所公告不一致时，以港交所为准；返回改了几条。只改已有记录，不新增。"""
-    n = 0
-    for lb, d in hk.items():
-        if lb in h and h[lb]["date"] != d.isoformat():
-            h[lb] = {"date": d.isoformat(), "src": "港交所公告"}
-            n += 1
+def fix_by_hkex(h, results, per):
+    """披露易业绩公告（hk_facts.json）→ 历史业绩日：缺的补、不一致的以港交所为准。返回改了几条已有记录。"""
+    off, n = {}, 0
+    for x in results or []:
+        d = date.fromisoformat(x["pub"][:10])
+        lb = per(d)
+        off[lb] = min(off.get(lb, d), d)
+    for lb, d in off.items():
+        n += lb in h and h[lb]["date"] != d.isoformat()
+        h[lb] = {"date": d.isoformat(), "src": "港交所公告"}
     return n
+
+
+def sync_dates(cfg, facts, today):
+    """港交所的业绩日写进 earnings_dates.json（催化剂日历、打分页「刚发业绩」用）：有未来通告用通告日，否则近 45 天已发布的用实际发布日。"""
+    earn, n = load("earnings_dates.json", {}) or {}, 0
+    import hkex_facts
+    for s in cfg["stocks"]:
+        if not s["code"].endswith(".HK"):
+            continue
+        hk = str(s.get("hk_code") or "").zfill(5)
+        b = hkex_facts.next_board(facts, hk, today)
+        res = (facts.get(hk) or {}).get("results") or []
+        if b:
+            new = {"date": b[0].isoformat(), "published": b[1], "kind": "董事会会议通告"}
+        elif res and (today - date.fromisoformat(res[0]["pub"][:10])).days <= 45:
+            new = {"date": res[0]["pub"][:10], "published": res[0]["pub"][:10], "kind": "业绩公告"}
+        else:
+            continue
+        old = earn.get(s["code"]) or {}
+        if old.get("date") != new["date"]:
+            earn[s["code"]] = {**new, "checked": today.isoformat(), "source": "港交所公告"}
+            n += 1
+    save("earnings_dates.json", earn)
+    print(f"  业绩日期按港交所更新 {n} 只")
 
 
 # ---------- 主流程 ----------
@@ -210,13 +223,17 @@ def due(cfg, today):
     wd = int((cfg.get("earnings_calendar") or {}).get("run_weekday", 0))
     if today.weekday() != wd:
         return False
-    return not str(old.get("generated_at", "")).startswith(today.isoformat())
+    return not str(old.get("full_at") or old.get("generated_at", "")).startswith(today.isoformat())
 
 
-def build(cfg, offline=False):
-    print("== 科技公司业绩日历")
+def build(cfg, offline=False, light=False):
+    print("== 科技公司业绩日历" + ("（轻量更新）" if light else ""))
+    import hkex_facts
     today = datetime.now(HKT).date()
-    if not due(cfg, today):
+    old = load("earnings_calendar.json", {}) or {}
+    if light and not old:
+        return None
+    if not light and not due(cfg, today):
         print("  每周更新一次，本次跳过")
         return None
     ec = cfg.get("earnings_calendar") or {}
@@ -224,7 +241,8 @@ def build(cfg, offline=False):
     fye = {k: int(v) for k, v in (ec.get("fiscal_year_end") or {}).items()}
     hist = load("earnings_history.json", {}) or {}
     earn = load("earnings_dates.json", {}) or {}
-    hk_ann = load("mkt/hk_ann.json", {}) or {}
+    facts = hkex_facts.load()
+    us_hist = ec.get("us_history") or {}
     n_fix = 0
     intel = load("intel.json", {}) or {}
     meets = {r["code"]: r.get("meetings") or [] for r in intel.get("rows") or []}
@@ -240,7 +258,7 @@ def build(cfg, offline=False):
         comps.append({"code": s["code"], "name": s["name"], "group": "自选股", "market": "港股" if s["code"].endswith(".HK") else "美股",
                       "sector": s.get("sector"), "sub": s.get("sub"), "a_code": s.get("a_code"), "semi": s["code"] in semis,
                       "hk_code": str(s.get("hk_code") or "").zfill(5) if s["code"].endswith(".HK") else None})
-    for s in ec.get("a_tech") or []:
+    for s in [] if light else ec.get("a_tech") or []:
         comps.append({"code": s["code"], "name": s["name"], "group": "A股科技", "market": "A股", "sector": "A股科技",
                       "sub": s.get("sub"), "a_code": s["code"], "semi": False})
 
@@ -252,13 +270,22 @@ def build(cfg, offline=False):
         past.append(_prev(past[-1]))
     fut = [pnext(*cur), pnext(*cur, step=2)]
     periods = [(p, "actual") for p in past] + [(p, "appoint") for p in [cur] + fut]
-    a_data, ifind_on = ({}, False) if offline else ifind_a_dates(a_codes, periods)
-    hk_appoint = {} if offline else ifind_hk_appoint([c["code"] for c in comps if c["market"] == "港股"], [cur] + fut)
+    a_data, ifind_on = ({}, False) if offline or light else ifind_a_dates(a_codes, periods)
+    hk_appoint = {} if offline or light else ifind_hk_appoint([c["code"] for c in comps if c["market"] == "港股"], [cur] + fut)
 
+    oldrow = {r["code"]: r for r in old.get("rows") or []}
     rows, n_src = [], {"确定": 0, "预约": 0, "预测": 0, "暂无": 0}
     for c in comps:
         code, semi = c["code"], c["semi"]
         upcoming = []  # (date, status, src, period_label)
+
+        def per(d, semi=semi, m=fye.get(code, 12)):
+            return plabel(*period_of(d, semi, m), semi)
+
+        if c["market"] != "A股":  # 报告期按发布日重算一遍（财年口径改过，旧标签会错位）
+            hist[code] = {per(date.fromisoformat(v["date"])): v for v in (hist.get(code) or {}).values()}
+            for x in us_hist.get(code) or []:
+                hist[code][per(date.fromisoformat(str(x)))] = {"date": str(x), "src": "公司公告"}
         # 1) Alpha派 业绩会（会议日即业绩日，最可靠）
         for m in meets.get(code) or []:
             if not (MEET_PAT.search(m.get("title") or "") or "业绩会" in (m.get("type") or "")):
@@ -267,7 +294,7 @@ def build(cfg, offline=False):
                 d = date.fromisoformat((m.get("time") or "")[:10])
             except ValueError:
                 continue
-            lb = plabel(*period_of(d, semi), semi)
+            lb = per(d)
             if d < today:
                 add_hist(code, lb, d, "Alpha派 业绩会")
             else:
@@ -276,7 +303,7 @@ def build(cfg, offline=False):
         e = earn.get(code) or {}
         if e.get("date"):
             d = date.fromisoformat(e["date"])
-            lb = plabel(*period_of(d, semi), semi)
+            lb = per(d)
             if d < today:
                 add_hist(code, lb, d, "Alpha派 公告")
             else:
@@ -292,11 +319,19 @@ def build(cfg, offline=False):
                     upcoming.append((d, "预约", "同花顺 iFinD 预约披露日期", lb))
         for d in hk_appoint.get(code) or []:
             if d >= today:
-                upcoming.append((d, "预约", "同花顺 iFinD 预计披露日期", plabel(*period_of(d, semi), semi)))
+                upcoming.append((d, "预约", "同花顺 iFinD 预计披露日期", per(d)))
 
-        h = hist.get(code) or {}
+        if light:  # iFinD 预约日期沿用上次完整更新的结果
+            o = oldrow.get(code) or {}
+            if o.get("status") == "预约" and o["date"] >= today.isoformat():
+                upcoming.append((date.fromisoformat(o["date"]), "预约", o["src"], o["period"]))
+        h = hist.setdefault(code, {})
         if c.get("hk_code"):
-            n_fix += fix_by_hkex(h, hkex_dates(hk_ann.get(c["hk_code"]), semi))
+            n_fix += fix_by_hkex(h, (facts.get(c["hk_code"]) or {}).get("results"), per)
+            b = hkex_facts.next_board(facts, c["hk_code"], today)
+            if b:  # 交易所通告最权威：同一期的其他来源不再用
+                lb = per(b[0])
+                upcoming = [u for u in upcoming if u[3] != lb] + [(b[0], "确定", f"港交所公告（董事会会议通告，{b[1]} 发布）", lb)]
         hd = sorted(((date.fromisoformat(v["date"]), lb, v["src"]) for lb, v in h.items()), reverse=True)
         last = hd[0] if hd else None
         row = {"code": code, "name": c["name"], "group": c["group"], "market": c["market"], "sector": c["sector"], "sub": c["sub"],
@@ -310,7 +345,7 @@ def build(cfg, offline=False):
             d, st, src, lb = upcoming[0]
             row.update(date=d.isoformat(), status=st, src=src, period=lb, note="")
         elif last:
-            ly, lq = pparse(last[1]) or period_of(last[0], semi)
+            ly, lq = pparse(last[1]) or period_of(last[0], semi, fye.get(code, 12))
             ny, nq = pnext(ly, lq, 2 if semi else 1)
             lb = plabel(ny, nq, semi)
             same = h.get(plabel(ny - 1, nq, semi))
@@ -339,15 +374,23 @@ def build(cfg, offline=False):
         n_src[row["status"]] += 1
         rows.append(row)
 
+    if light:
+        for r in old.get("rows") or []:
+            if r["group"] == "A股科技":
+                r["days"] = (date.fromisoformat(r["date"]) - today).days if r.get("date") else None
+                n_src[r["status"]] = n_src.get(r["status"], 0) + 1
+                rows.append(r)
+        ifind_on = old.get("ifind", False)
     rows.sort(key=lambda r: (r["date"] or "9999", r["status"] != "确定", r["name"]))
     recent = sorted([r for r in rows if r.get("last_date") and (today - date.fromisoformat(r["last_date"])).days <= 45],
                     key=lambda r: r["last_date"], reverse=True)
     save("earnings_history.json", hist)
     print(f"  按港交所公告更正历史业绩日 {n_fix} 条")
-    out = {"generated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M"), "today": today.isoformat(),
+    now = datetime.now(HKT).strftime("%Y-%m-%d %H:%M")
+    out = {"generated_at": now, "full_at": (old.get("full_at") or old.get("generated_at")) if light else now, "today": today.isoformat(),
            "rows": rows, "recent": [{k: r[k] for k in ("code", "name", "group", "market", "last_date", "last_period", "last_src")}
                                     for r in recent],
-           "counts": n_src, "groups": sorted({c["group"] for c in comps}, key=lambda g: g != "自选股"),
+           "counts": n_src, "groups": sorted({r["group"] for r in rows}, key=lambda g: g != "自选股"),
            "ifind": ifind_on, "alphapai_n": sum(1 for v in earn.values() if v.get("date"))}
     save("earnings_calendar.json", out)
     print(f"  公司 {len(rows)} 家：确定 {n_src['确定']}，预约 {n_src['预约']}，预测 {n_src['预测']}，暂无 {n_src['暂无']}；"
@@ -382,4 +425,5 @@ def _prev(p):
 
 if __name__ == "__main__":
     import yaml
-    build(yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8")), offline="--offline" in sys.argv)
+    build(yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8")), offline="--offline" in sys.argv,
+          light="--light" in sys.argv)

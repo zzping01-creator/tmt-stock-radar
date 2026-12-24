@@ -376,6 +376,9 @@ def build(cfg, offline=False):
     hke = load(DATA / "hk_events.json", {})
     cons = load(DATA / "consensus_detail.json", {})
     cache_p = MKT / "catalyst_hist.json"
+    fixes = {}
+    for fx in (cfg.get("catalysts") or {}).get("eps_fix") or []:
+        fixes.setdefault(fx["code"], []).append(fx)
     cache = load(cache_p, {})  # code → {date: {est, act, surp}}
     yq_p = MKT / "catalyst_yahoo.json"
     ycache = load(yq_p, {})  # 上次 Yahoo 结果，失败时沿用
@@ -417,6 +420,10 @@ def build(cfg, offline=False):
         hc = cache.setdefault(code, {})
         for h in y.get("hist", []) or []:
             hc[h["date"]] = {k: h.get(k) for k in ("est", "act", "surp")}
+        for fx in fixes.get(code, []):  # 公司公告核对过的实际 EPS（config catalysts.eps_fix），覆盖 Yahoo 的错数
+            near = [x for x in hc if abs((date.fromisoformat(x) - date.fromisoformat(str(fx["date"]))).days) <= 3]
+            for x in near or [str(fx["date"])]:
+                hc[x] = {"est": None if fx.get("drop_est") else (hc.get(x) or {}).get("est"), "act": fx["act"], "surp": None}
         dates = dict(hc)
         for per, v in (ehist.get(code) or {}).items():
             d = v.get("date")

@@ -240,6 +240,12 @@ jobs:
           IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/rev_breadth.py
 
+      # 每日数据核对：业绩日 / 回购 / 分红 / 股本 / EPS 对照港交所公告，各文件有没有停更；不联网，首页有问题时提示
+      - name: Check data
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        run: python scripts/data_check.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'
