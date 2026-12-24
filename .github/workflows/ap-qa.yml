@@ -1,0 +1,28 @@
+name: Alpha派 问答（分支，密文）
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/probe/ap_qa_questions.json"]
+# 靠余额差算每条研值，同一时间只能有一个在跑
+concurrency:
+  group: alphapai-qa
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pyyaml cryptography
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+      - name: 逐条提问
+        env:
+          ALPHAPAI_API_KEY: ${{ secrets.ALPHAPAI_API_KEY }}
+        run: python scripts/probe/ap_qa.py
