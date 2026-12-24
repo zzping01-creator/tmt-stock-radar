@@ -57,7 +57,7 @@
     function chips(){ var c=$("chips"); c.innerHTML=""; D.items.forEach(function(x){ var b=el("button",{type:"button",cls:x.code===SEL?"on":""},x.name); b.addEventListener("click",function(){ SEL=x.code; P.pick(SEL); draw(); }); c.appendChild(b); }); }
     function overview(){
       var cols=[{key:"name",label:"公司",left:true,fmt:function(r){return r.name;}},
-        {key:"date",label:"业绩日（推算）",fmt:function(r){return (r.next.date||"—").slice(5);},sort:function(r){return r.next.date;}},
+        {key:"date",label:"业绩日",fmt:function(r){return (r.next.date||"—").slice(5)+(r.next.status==="预测"?"（推算）":"");},sort:function(r){return r.next.date;}},
         {key:"rev",label:"收入差",cls:"num",fmt:function(r){return gap(r.totals[0]);},sort:function(r){return r.totals[0].d;}},
         {key:"np",label:"净利润差",cls:"num",fmt:function(r){return gap(np(r));},sort:function(r){return np(r).d;}},
         {key:"fy",label:"下一财年净利润差",cls:"num",fmt:function(r){return gap(r.fy[1]);},sort:function(r){return r.fy[1].d;}},
