@@ -257,6 +257,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          START=$(git rev-parse HEAD)
           cp -r data /tmp/data_new
           ok=0
           for i in 1 2 3; do
@@ -269,6 +270,8 @@ jobs:
             git reset -q --hard origin/main
             # 只覆盖本次生成的文件，不整个替换 data/：别人刚推的手工数据（如 data/my_models）不能被旧副本删掉（2026-12-17 出过一次）
             cp -r /tmp/data_new/. data/
+            # 本次运行期间别人推送改过的数据文件，一律以对方为准（2026-12-24：排队中的旧运行把刚补全的回购记录盖回旧版）
+            git diff --name-only --diff-filter=d "$START" origin/main -- data | while IFS= read -r f; do git checkout -q origin/main -- "$f"; done
             git checkout -q origin/main -- data/my_models 2>/dev/null || true
             git checkout -q origin/main -- data/industry_db 2>/dev/null || true
             git checkout -q origin/main -- data/views.enc.json 2>/dev/null || true   # 网页上编辑的观点

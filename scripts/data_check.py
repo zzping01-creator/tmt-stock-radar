@@ -4,7 +4,7 @@
 
 核对依据是港交所公告（data/mkt/hk_facts.json、hk_buyback.csv，events_hk.py 每次更新）和各数据之间的互相印证：
   业绩日  网站日期 vs 港交所业绩公告 / 董事会通告；推算日已过仍没有公告；只在美国上市的 vs Yahoo 已公布 EPS 的日期
-  回购    网站近 12 个月回购 vs 翌日披露报表合计；手工核对过的金额在新业绩后是否还没更新；有没有没解析的报表
+  回购    网站近 12 个月回购 vs 翌日披露报表合计；手工核对过的金额在新业绩后是否还没更新；有没有没解析的报表、历史记录有没有丢
   分红    Yahoo 派息 vs 港交所派息表格（漏记、金额不符）
   股本    市值 ÷ 股价 vs 月报表已发行股数；没有月报表的看隐含股数有没有突变
   EPS     业绩出来后有没有实际值；实际值离预期太远；下一财年预期 7 天内跳变但没有新业绩
@@ -81,7 +81,8 @@ def check_dates(k, stocks, facts, hist, cal, yh):
             k.add("业绩日", c + ":late", "看", nm, "推算的业绩日已过，仍没有看到公告", c)
 
 
-def check_buyback(k, stocks, bb, bb_en, sh, cfg, hist):
+def check_buyback(k, stocks, bb, bb_en, sh, cfg, hist, old):
+    ref = dict(old)
     man = {b["code"]: b for b in (cfg.get("shareholder") or {}).get("buybacks") or []}
     d0 = (k.today - timedelta(days=365)).isoformat()
     hkd = lambda a, c: a * FX.get(str(c), 1.0)  # noqa: E731
@@ -99,6 +100,11 @@ def check_buyback(k, stocks, bb, bb_en, sh, cfg, hist):
             y = x[x["hk"] == s["hk"]]
             n = sum(hkd(a, q) for a, q in zip(y["amount"], y["ccy"])) / 1e8
             shown = hkd(o.get("bb") or 0, o.get("bb_ccy"))
+            # 滚动合计只会慢慢变；一次少掉三成多半是历史记录丢了（2026-12-24 出过）。报错期间参照值不更新
+            if ref.get(c, 0) - n > 1 and n < ref[c] * 0.7:
+                k.add("回购", c + ":lost", "错", nm, f"近 12 个月披露合计从 {ref[c]:.1f} 亿港元掉到 {n:.1f} 亿，回购记录可能丢了", c)
+            else:
+                ref[c] = round(n, 2)
             if n > shown * 1.1 and n - shown > 0.3:
                 k.add("回购", c, "错", nm, f"网站近 12 个月回购约 {shown:.1f} 亿港元，港交所披露合计 {n:.1f} 亿", c)
             late = [a for a in bb_en.get(s["hk"], []) if a["id"] not in parsed and str(a.get("ftype", "")).upper() == "PDF"
@@ -108,6 +114,7 @@ def check_buyback(k, stocks, bb, bb_en, sh, cfg, hist):
         m, last = man.get(c), last_result(hist, c)
         if m and last and last > D(m["end"]) + timedelta(days=70) and not m.get("ndd_after"):
             k.add("回购", c + ":man", "看", nm, f"{last} 已发新业绩，手工核对的回购金额还停在 {m['end']}，要更新", c)
+    return ref
 
 
 def check_dividend(k, stocks, facts, raw):
@@ -224,21 +231,23 @@ def main():
     yh = load("mkt/catalyst_hist.json")
     latest = {s["code"]: s for s in load("latest.json").get("stocks") or []}
     bb = pd.read_csv(DATA / "mkt" / "hk_buyback.csv", dtype={"hk": str, "news_id": str})
-    k, shares = Check(today), prev.get("shares") or {}
+    k, shares, bb12 = Check(today), prev.get("shares") or {}, prev.get("bb12") or {}
     failed = []
 
     def run(name, fn):
-        nonlocal shares
+        nonlocal shares, bb12
         try:
             r = fn()
             if name == "股本":
                 shares = {**shares, **r}
+            if name == "回购":
+                bb12 = r
         except Exception as e:  # noqa: BLE001  一项出错不影响其他项
             failed.append(name)
             k.add(name, "check", "错", "核对脚本", f"「{name}」这一项没跑成（{type(e).__name__}）")
 
     run("业绩日", lambda: check_dates(k, stocks, facts, hist, load("earnings_calendar.json"), yh))
-    run("回购", lambda: check_buyback(k, stocks, bb, load("mkt/hk_bb_en.json"), load("shareholder.json").get("stocks") or {}, cfg, hist))
+    run("回购", lambda: check_buyback(k, stocks, bb, load("mkt/hk_bb_en.json"), load("shareholder.json").get("stocks") or {}, cfg, hist, bb12))
     run("分红", lambda: check_dividend(k, stocks, facts, load("mkt/shareholder_raw.json")))
     run("股本", lambda: check_shares(k, stocks, facts, latest, shares))
     run("EPS", lambda: check_eps(k, stocks, hist, yh, load("revisions.json")))
@@ -256,7 +265,7 @@ def main():
     n = {lv: sum(1 for i in items if i["level"] == lv) for lv in ("错", "看")}
     OUT.write_text(json.dumps({"generated_at": now.strftime("%Y-%m-%d %H:%M"), "counts": n,
                                "areas": [{"area": a, "n": c, "bad": sum(1 for i in items if i["area"] == a)} for a, c in k.areas.items()],
-                               "items": items, "muted": muted, "shares": shares}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                               "items": items, "muted": muted, "shares": shares, "bb12": bb12}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"数据核对：查 {sum(k.areas.values())} 项，错 {n['错']}，看 {n['看']}，已忽略 {len(muted)}，没跑成 {len(failed)}", flush=True)
 
 

@@ -463,7 +463,7 @@ def fetch_13f(cfg, budget=420):
                 continue
             fails = 0
             if new:
-                allf = pd.concat([old] + new, ignore_index=True).sort_values("acc").drop_duplicates(["period", "cusip"], keep="last")
+                allf = pd.concat([old] + new, ignore_index=True).astype({"acc": str}).sort_values("acc").drop_duplicates(["period", "cusip"], keep="last")
                 keepp = sorted(allf["period"].unique())[-nq:]
                 allf[allf["period"].isin(keepp)].to_csv(p, index=False, compression="gzip")
                 newf += len(new)
