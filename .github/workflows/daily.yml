@@ -16,7 +16,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["*.html", "assets/**", "config.yaml", "scripts/**", ".github/workflows/daily.yml", "data/my_models/**", "data/industry_db/**", "data/views.enc.json", "data/bbg/**", "cloudflare/**"]
+    paths: ["*.html", "assets/**", "config.yaml", "scripts/**", ".github/workflows/daily.yml", "data/my_models/**", "data/industry_db/**", "data/views.enc.json", "data/previews.enc.json", "data/bbg/**", "cloudflare/**"]
 
 permissions:
   contents: write
@@ -49,7 +49,7 @@ jobs:
           full=1
           if [ "${{ github.event_name }}" = "push" ]; then
             changed=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || echo "scripts/")
-            if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '\.html$|^assets/|\.md$|^data/my_models/|^data/industry_db/|^data/views\.enc\.json$|^data/bbg/|^scripts/bbg[a-z_]*\.py$|^scripts/cf_deploy\.py$|^cloudflare/'; then full=0; fi
+            if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '\.html$|^assets/|\.md$|^data/my_models/|^data/industry_db/|^data/views\.enc\.json$|^data/previews\.enc\.json$|^scripts/previews[a-z_]*\.(py|js)$|^data/bbg/|^scripts/bbg[a-z_]*\.py$|^scripts/cf_deploy\.py$|^cloudflare/'; then full=0; fi
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           [ "$full" = "1" ] && echo "完整运行" || echo "只改了页面：跳过数据更新，直接部署"
@@ -240,6 +240,12 @@ jobs:
           IFIND_REFRESH_TOKEN: ${{ secrets.IFIND_REFRESH_TOKEN }}
         run: python scripts/rev_breadth.py
 
+      # 每日数据核对：业绩日 / 回购 / 分红 / 股本 / EPS 对照港交所公告，各文件有没有停更；不联网，首页有问题时提示
+      - name: Check data
+        if: steps.mode.outputs.full == '1'
+        continue-on-error: true
+        run: python scripts/data_check.py
+
       # 首页市场总览：只汇总上面各步生成的 data/*.json，不联网
       - name: Build home market overview
         if: steps.mode.outputs.full == '1'
@@ -266,6 +272,7 @@ jobs:
             git checkout -q origin/main -- data/my_models 2>/dev/null || true
             git checkout -q origin/main -- data/industry_db 2>/dev/null || true
             git checkout -q origin/main -- data/views.enc.json 2>/dev/null || true   # 网页上编辑的观点
+            git checkout -q origin/main -- data/previews.enc.json 2>/dev/null || true   # 业绩前瞻底稿（本地生成的密文）
             git checkout -q origin/main -- data/bbg 2>/dev/null || true   # Bloomberg 一致预期（本地生成的密文）
           done
           [ "$ok" = "1" ] || { echo "数据推送失败"; exit 1; }

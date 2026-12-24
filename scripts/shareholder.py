@@ -6,6 +6,7 @@
   派息比率   = 近 12 个月派息总额 ÷ 近 12 个月归母净利润（报表口径）；亏损不算
   回购收益率 = 最近 12 个月回购金额 ÷ 总市值。金额取现金流量表滚动数；Yahoo 没有的用 config `shareholder.buybacks`
                （从公司公告拼的近 12 个月数）；都没有才用上一财年，页面标红提示偏旧
+               港交所翌日披露报表能覆盖全部回购的（只在香港上市的，和 config `shareholder.ndd_extra`）直接用报表逐日合计
   股东回报率 = 股息率 + 回购收益率（回购是毛额，没有扣股权激励带来的增发）
   另给 ROE（Yahoo，归母净利润 ÷ 平均股东权益）和近 4 个财年的现金分红 / 回购 / 净利润。
 来源：Yahoo（派息记录、现金流量表、利润表），缓存 data/mkt/shareholder_raw.json，每 6 天刷新；股价、市值每次用最新的重算。
@@ -19,7 +20,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import pandas as pd
 import yaml
+
+import hkex_facts
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -124,6 +128,12 @@ def div_notes(div, w, today):
     return out[:2]
 
 
+def ndd_sum(bb, hk, start, usd):
+    """翌日披露报表：start（不含）之后的回购合计，折成亿港元。"""
+    x = bb[(bb["hk"] == hk) & (bb["date"] > start)]
+    return float(sum(a * usd[{"RMB": "CNY"}.get(c, c)] / usd["HKD"] for a, c in zip(x["amount"], x["ccy"]))) / 1e8
+
+
 def build(r, price, mcap, usd, today, man=None):
     """mcap = 总市值，单位是股价货币的元。"""
     fx = None
@@ -150,8 +160,12 @@ def build(r, price, mcap, usd, today, man=None):
     bfx = fx
     o["bb_ccy"] = r["fin_ccy"]
     # 公司公告核对过的近 12 个月回购（config shareholder.buybacks）：Yahoo 没有同样新的滚动数时才用
-    if man and not (o["bb_ttm"] and o["bb_end"] >= str(man["end"])) and (today - date.fromisoformat(str(man["end"]))).days <= 200:
-        bb, o["bb_end"], o["bb_ttm"], o["bb_src"] = float(man["amount"]) * 1e8, str(man["end"]), True, "公告"
+    if man and man.get("ndd"):
+        bb, o["bb_end"], o["bb_ttm"], o["bb_src"] = man["amount"] * 1e8, man["end"], True, "港交所翌日披露报表"
+        o["bb_ccy"], o["bb_from"] = "HKD", man["from"]
+        bfx = usd["HKD"] / usd[r["ccy"]] if usd.get(r["ccy"]) else None
+    elif man and not (o["bb_ttm"] and o["bb_end"] >= str(man["end"])) and (today - date.fromisoformat(str(man["end"]))).days <= 200:
+        bb, o["bb_end"], o["bb_ttm"], o["bb_src"] = float(man["amount"]) * 1e8, str(man["end"]), True, "公司公告"
         o["bb_ccy"], o["bb_from"], o["bb_note"] = man["ccy"], str(man["from"]), man.get("text")
         o["bb_min"] = bool(man.get("min"))
         bfx = usd[man["ccy"]] / usd[r["ccy"]] if usd.get(man["ccy"]) and usd.get(r["ccy"]) else None
@@ -189,6 +203,26 @@ def main():
     hke = {s["code"]: s for s in load_json(DATA / "hk_events.json", {}).get("stocks", [])}
     today, out = datetime.now(HKT).date(), {}
     bbm = {b["code"]: b for b in (cfg.get("shareholder") or {}).get("buybacks") or []}
+    facts = hkex_facts.load()
+    try:
+        nd = hkex_facts.clean_buybacks(pd.read_csv(DATA / "mkt" / "hk_buyback.csv", dtype={"hk": str, "news_id": str}))
+        nd["hk"], nd["date"] = nd["hk"].str.zfill(5), nd["date"].astype(str)
+    except Exception:  # noqa: BLE001
+        nd = None
+    extra = set((cfg.get("shareholder") or {}).get("ndd_extra") or [])
+    d0 = (today - timedelta(days=365)).isoformat()
+    for s in cfg.get("stocks", []) if nd is not None else []:
+        c, hk = s["code"], str(s.get("hk_code") or "").zfill(5)
+        if not c.endswith(".HK"):
+            continue
+        if c in extra or str(s.get("consensus_code") or c).endswith(".HK"):
+            bbm[c] = {"ndd": True, "amount": ndd_sum(nd, hk, d0, usd), "from": d0, "end": today.isoformat()}
+        elif (bbm.get(c) or {}).get("ndd_after"):  # 公司公告到某日的累计 + 之后的翌日披露
+            m = dict(bbm[c])
+            m["amount"] = round(m["amount"] + ndd_sum(nd, hk, str(m["ndd_after"]), usd) * usd["HKD"] / usd[m["ccy"]], 3)
+            m["end"] = max([str(m["end"])] + list(nd[nd["hk"] == hk]["date"]))
+            bbm[c] = m
+    hk_of = {s["code"]: str(s.get("hk_code") or "").zfill(5) for s in cfg.get("stocks", []) if s["code"].endswith(".HK")}
     manual = {}
     for n in (cfg.get("shareholder") or {}).get("notes") or []:
         if 0 <= (today - date.fromisoformat(str(n["date"]))).days < 365:
@@ -201,6 +235,9 @@ def main():
         out[c] = build(r, price, mcap, usd, today, bbm.get(c))
         if manual.get(c):
             out[c]["notes"] = manual[c]
+        nx = [x for x in hkex_facts.dividends(facts, hk_of.get(c)) if x["ex"] > today.isoformat()]
+        if nx:  # 已宣派、还没除净的（港交所派息表格）
+            out[c]["next_div"] = [{"ex": x["ex"], "amt": x["amt"], "ccy": x["ccy"], "special": x["special"], "payday": x["payday"]} for x in nx[::-1]]
         h = hke.get(c)
         if h and h.get("bb_90d"):
             out[c]["hk90"], out[c]["hk90_last"] = h["bb_90d"], h.get("bb_last")

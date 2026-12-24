@@ -26,6 +26,9 @@ import pandas as pd
 import requests
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hkex_facts  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 PRICES = DATA / "prices"
@@ -815,6 +818,7 @@ def fundamental_raw(cons, price, pe_5y, name=""):
 
 
 USD_HKD = 7.8
+FACTS_HK = hkex_facts.load()  # 港交所月报表股数
 
 
 def adv_hkd(px, code, cpx=None, cons_code=None, n=20):
@@ -831,10 +835,15 @@ def adv_hkd(px, code, cpx=None, cons_code=None, n=20):
 
 
 def mcap_hkd(cons, sb_all, hk_code, price):
-    """市值（港元）。优先 Yahoo 市值；没有时港股用港股通持股反推总股本 × 股价。"""
+    """市值（港元）。港股优先用港交所月报表的已发行股数（扣库存股，含 A 股 / 特别投票权股）× 股价；
+    没有月报表的（二次上市）用 Yahoo 市值；再没有用港股通持股反推总股本 × 股价。"""
+    if hk_code:
+        x = hkex_facts.month_shares(FACTS_HK, str(hk_code).zfill(5), datetime.now(HKT).date())
+        if x:
+            return float(price) * x["net"]
     m, ccy = cons.get("market_cap"), cons.get("mcap_ccy")
     if m:
-        return float(m) * (USD_HKD if ccy == "USD" else (1.0 if ccy in (None, "HKD") else 1.08))
+        return float(m) * (USD_HKD if ccy == "USD" else (1.0 if ccy in (None, "HKD") else hkex_facts.fx_hkd().get(ccy, 1.0)))
     if hk_code and sb_all is not None and len(sb_all):
         h = sb_all[(sb_all["hk_code"] == hk_code) & sb_all["shares"].notna() & (sb_all["pct"] > 0)].sort_values("date")
         if len(h):

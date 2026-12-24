@@ -17,6 +17,12 @@
     <div class="kpis" id="kpis"></div>
     <div class="lead" id="lead" style="margin-top:8px"></div>
   </section>
+  <section class="sec" id="check">
+    <div class="sec-h"><h2>每日数据核对</h2><span class="sub">业绩日、回购、分红、股本对照港交所公告，加上 EPS、行情和各数据有没有停更。每次更新自动跑，首页只提示"错"</span><span class="right" id="chk-dt"></span></div>
+    <div class="kpis" id="chk-k"></div>
+    <div id="chk-t" style="margin-top:8px"></div>
+    <div class="note" id="chk-n" style="margin-top:6px"></div>
+  </section>
   <div class="grid2">
     <section class="sec">
       <div class="sec-h"><h2>五分组：新方案 vs 旧方案</h2><span class="right">未来 20 日相对收益，%</span></div>
@@ -73,6 +79,18 @@
   Z.foot("回测用线上打分代码在历史数据上重算，不含未来信息；样本为 47 只股票、约一年，因子是在同一段数据上挑选的，结论仅供参考。");
   function ic(v){ return Z.isNum(v)?Z.span(Z.sgn(v,3),"num "+Z.cls(v)):"—"; }
   function tcell(st){ if(!st) return "—"; var s=Z.span(Z.sgn(st.t,1),"num"); if(Math.abs(st.t)>=2){ s.style.fontWeight="700"; s.style.color=st.t>0?C.RED:C.INK; } return s; }
+  Z.load("data/data_check.json").then(function(d){
+    document.getElementById("chk-dt").textContent="核对于 "+d.generated_at+" HKT";
+    var K=document.getElementById("chk-k"), T=document.getElementById("chk-t");
+    d.areas.forEach(function(a){ kpi(K,a.area,a.bad?a.bad+" 条":"正常","查了 "+a.n+" 项",a.bad?C.RED:null); });
+    if(!d.items.length) T.appendChild(el("div",{cls:"note"},"全部通过，没有需要看的。"));
+    d.items.forEach(function(i){ var r=el("div",{style:"padding:7px 0;border-bottom:1px solid #eee;font-size:13.5px;line-height:1.6"});
+      r.appendChild(el("b",{style:"display:inline-block;margin-right:8px;color:"+(i.level==="错"?C.RED:C.G3)},i.level==="错"?"错":"看一眼"));
+      if(i.code) r.appendChild(el("a",{href:"score.html#"+i.code,style:"margin-right:8px"},i.name)); else r.appendChild(el("span",{style:"margin-right:8px"},i.name));
+      r.appendChild(document.createTextNode(i.text)); r.appendChild(el("span",{cls:"note",style:"margin-left:8px"},i.area+" · "+i.since.slice(5)+" 起")); T.appendChild(r); });
+    document.getElementById("chk-n").textContent="错 = 基本能确定网站数字不对或停更；看一眼 = 异常但不一定错。"+((d.muted||[]).length?"已人工确认、不再提示："+d.muted.map(function(m){ return m.name+"（"+m.why+"）"; }).join("；")+"。":"");
+    if(location.hash==="#check") document.getElementById("check").scrollIntoView();
+  }).catch(function(){ document.getElementById("check").style.display="none"; });
   Z.load("data/verify.json").then(function(d){
     Z.setMeta({updated:d.generated_at});
     document.getElementById("dt").textContent="回测区间 "+d.period[0]+" 至 "+d.period[1];

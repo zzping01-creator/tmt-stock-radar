@@ -51,6 +51,19 @@
 :where(#tab-pead) .pc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
 @media(max-width:960px){:where(#tab-pead) .pc{grid-template-columns:minmax(0,1fr)}}
 :where(#tab-pead) .det h3{font-size:15px;margin:0 0 6px}
+.pvc{background:#fff;border-top:3px solid #800000;padding:12px 0 0;font-size:13px;line-height:1.6;color:#222}
+.pvc .pvh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.pvc h3{margin:0;font-size:18px}.pvc .pvh .m{font-size:12.5px;color:#666}
+.pvc .vd{margin:8px 0 4px;font-size:14.5px;line-height:1.65;font-weight:600;color:#1a1a1a}
+.pvc .stale{border:1px solid #800000;color:#800000;padding:4px 8px;margin:8px 0;font-size:12.5px}
+.pvc h4{margin:14px 0 4px;font-size:13.5px;color:#800000}.pvc h4 small{font-weight:400;color:#777;font-size:11.5px;margin-left:8px}
+.pvc .g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 24px}
+@media(max-width:900px){.pvc .g{grid-template-columns:minmax(0,1fr)}}
+.pvc ul{margin:0;padding-left:16px}.pvc li{margin:2px 0}.pvc .src{font-size:11.5px;color:#777;margin-top:4px}
+.pvc .pvscroll{overflow-x:auto}.pvc table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.45}
+.pvc th{font-size:11.5px;color:#666;font-weight:600;text-align:right;padding:4px 5px;border-bottom:1px solid #999;white-space:nowrap}
+.pvc td{text-align:right;padding:4px 5px;border-bottom:1px solid #eee;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pvc th.l,.pvc td.l{text-align:left}.pvc td.in{padding-left:16px;color:#555}
+.pvc .w td{white-space:normal;vertical-align:top;min-width:76px}.pvc .w td.k{font-weight:600}.pvc .w td.up{color:#800000}.pvc .w td.dn{color:#2f7d55}
 </style>
 </head>
 <body>
@@ -112,6 +125,25 @@
     </div>
   </section>
   </div>
+  <div class="tabp" id="tab-preview">
+  <section class="sec">
+    <div class="sec-h"><h2>十家重点公司业绩前瞻</h2><span class="sub" id="pv-meta">读取中…</span></div>
+    <div id="pv-ov"></div>
+    <div class="note" style="margin-top:6px">差 = 我的 ÷ 市场 − 1，红高绿低。点一行或下面的名字看这家的一页底稿。</div>
+  </section>
+  <section class="sec">
+    <div class="chips" id="pv-chips"></div>
+    <div id="pv-body" style="margin-top:10px"></div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><h2>口径说明</h2></div>
+    <div class="note">
+      · <b>我的</b>：我的财务模型；<b>市场</b>：收入、毛利率、净利润、EPS 用最新一份 Bloomberg 一致预期；标 * 的营业利润和全部分部用模型文件里自带的一致预期，日期较早，两者不要混比。<br>
+      · 阿里按公司财季（自然年 4Q26 = FY2027 第 3 季），下一财年 = FY2028。EPS 有 ADR 的按每 ADS。基数为负或变化超过 300% 的同比不显示。<br>
+      · <b>更新</b>：数字由脚本从模型、Bloomberg、业绩日历重取；文字是手写底稿，业绩日换到下一季度后会提示重写。
+    </div>
+  </section>
+  </div>
   <div class="tabp" id="tab-pead">
   <div id="pd-banners"></div>
 
@@ -164,7 +196,8 @@
 <script src="assets/vault.js"></script>
 <script src="assets/bbg.js"></script>
 <script src="assets/tab_catalyst.js"></script>
+<script src="assets/tab_preview.js"></script>
 <script src="assets/tab_pead.js"></script>
-<script>ZZ.merge("catalyst",[["catalyst","催化剂与预期差"],["pead","业绩事件研究"]]);</script>
+<script>ZZ.merge("catalyst",[["catalyst","催化剂与预期差"],["preview","业绩前瞻底稿"],["pead","业绩事件研究"]]);</script>
 </body>
 </html>

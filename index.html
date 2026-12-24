@@ -178,6 +178,13 @@
       li.appendChild(el("a",{href:"views.html"},"看详情 →"));
       var em=CU.querySelector("li.note"); if(em) CU.removeChild(em); CU.appendChild(li); }).catch(function(){}); }
 
+    // 每日数据核对：基本确定有错时才提示
+    Z.load("data/data_check.json").then(function(K){ var bad=(K.items||[]).filter(function(i){ return i.level==="错"; }); if(!bad.length) return;
+      var li=el("li",{id:"dq"}); li.appendChild(el("b",null,"数据异常 "+bad.length+" 条："));
+      li.appendChild(document.createTextNode(bad.slice(0,3).map(function(i){ return i.name+(i.name===i.area||i.area==="更新"?"停更":"的"+i.area); }).join("、")+(bad.length>3?" 等":"")+" "));
+      li.appendChild(el("a",{href:"verify.html#check"},"看明细 →"));
+      var em=CU.querySelector("li.note"); if(em) CU.removeChild(em); CU.appendChild(li); }).catch(function(){});
+
     // 风险闸门
     var G=document.getElementById("gates"), GC={red:C.RED,yellow:"#c9a227",green:C.GREEN};
     var gl=el("span",{cls:"note",style:"align-self:center;margin-right:4px"},"风险闸门"); G.appendChild(gl);

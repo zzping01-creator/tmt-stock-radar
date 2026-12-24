@@ -252,6 +252,13 @@ def model_period(per):
     return None
 
 
+def fiscal_period(per, fye):
+    """自然季度 → 公司财季（财年按结束年份记）：3 月年结时 4Q26 → 3Q27。"""
+    q, y = int(per[0]), int(per[2:])
+    k = (fye - q * 3) % 12  # 季末到财年结束还差几个月
+    return f"{4 - k // 3}Q{y + (q * 3 + k > 12):02d}"
+
+
 def mine_vs_cons(code, row):
     """我的模型（data/my_models/<代码>.json）当期预测 vs Yahoo 当季一致预期。
     比较增速（与货币无关）；去年同期 EPS 与 Yahoo 的 yearAgoEps 差 10% 以内（同口径）才比绝对值。"""
@@ -260,6 +267,11 @@ def mine_vs_cons(code, row):
     mp = model_period(nx.get("period"))
     if not m or not mp:
         return None
+    if m.get("fiscal") == "FY" and mp[1:2] == "Q":  # 阿里等模型的列是公司财季，业绩日历是自然季度（2026-12-24 修）
+        fye = (load(MKT / "pe_band_meta.json", {}).get(code) or {}).get("fy_end")
+        if not fye:
+            return None
+        mp = fiscal_period(mp, int(fye))
     P = [x["p"] for x in m.get("periods", [])]
     pp_ = prev_period(mp)
     if mp not in P or pp_ not in P:
@@ -276,7 +288,7 @@ def mine_vs_cons(code, row):
         a, b = val(k, i), val(k, j)
         return (a / b - 1) * 100 if a is not None and b and b > 0 and a > 0 else None
 
-    out = {"period": mp, "est": bool(m["periods"][i].get("est")), "unit": m.get("unit"),
+    out = {"period": nx["period"] if mp[1:2] == "Q" else mp, "model_period": mp, "est": bool(m["periods"][i].get("est")), "unit": m.get("unit"),
            "ver": (m.get("version") or {}).get("uploaded") or m.get("updated"),
            "ver_note": (m.get("version") or {}).get("note")}
     eps_k = "ng_eps" if S.get("ng_eps") else "eps"
@@ -364,6 +376,9 @@ def build(cfg, offline=False):
     hke = load(DATA / "hk_events.json", {})
     cons = load(DATA / "consensus_detail.json", {})
     cache_p = MKT / "catalyst_hist.json"
+    fixes = {}
+    for fx in (cfg.get("catalysts") or {}).get("eps_fix") or []:
+        fixes.setdefault(fx["code"], []).append(fx)
     cache = load(cache_p, {})  # code → {date: {est, act, surp}}
     yq_p = MKT / "catalyst_yahoo.json"
     ycache = load(yq_p, {})  # 上次 Yahoo 结果，失败时沿用
@@ -405,6 +420,10 @@ def build(cfg, offline=False):
         hc = cache.setdefault(code, {})
         for h in y.get("hist", []) or []:
             hc[h["date"]] = {k: h.get(k) for k in ("est", "act", "surp")}
+        for fx in fixes.get(code, []):  # 公司公告核对过的实际 EPS（config catalysts.eps_fix），覆盖 Yahoo 的错数
+            near = [x for x in hc if abs((date.fromisoformat(x) - date.fromisoformat(str(fx["date"]))).days) <= 3]
+            for x in near or [str(fx["date"])]:
+                hc[x] = {"est": None if fx.get("drop_est") else (hc.get(x) or {}).get("est"), "act": fx["act"], "surp": None}
         dates = dict(hc)
         for per, v in (ehist.get(code) or {}).items():
             d = v.get("date")
