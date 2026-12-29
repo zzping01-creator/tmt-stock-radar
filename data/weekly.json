@@ -1,5 +1,5 @@
 {
-"generated_at": "2026-12-28 18:43",
+"generated_at": "2026-12-29 08:33",
 "stocks": {
 "0700.HK": {
 "as_of": "2026-12-28",
@@ -172,9 +172,9 @@
 }
 },
 "PDD": {
-"as_of": "2026-12-24",
-"price": 90.13,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 89.34,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": 0,
 "weeks": 5,
@@ -187,12 +187,12 @@
 "macd_pos": false,
 "vol_x": 0.5262,
 "daily": {
-"k": 1,
+"k": 0,
 "above20": true,
-"macd_up": true,
-"ma20": 87.8155
+"macd_up": false,
+"ma20": 87.861
 },
-"combo": "日线偏强",
+"combo": "日线不明",
 "conflict": false,
 "support": {
 "p": 87.56,
@@ -440,8 +440,8 @@
 }
 },
 "YMM": {
-"as_of": "2026-12-24",
-"price": 9.1,
+"as_of": "2026-12-28",
+"price": 8.88,
 "n_weeks": 288,
 "week_end": "2026-12-25",
 "state": 1,
@@ -458,7 +458,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 9.252
+"ma20": 9.24
 },
 "combo": "日线回调",
 "conflict": true,
@@ -474,8 +474,8 @@
 }
 },
 "PONY": {
-"as_of": "2026-12-24",
-"price": 3.04,
+"as_of": "2026-12-28",
+"price": 2.855,
 "n_weeks": 109,
 "week_end": "2026-12-25",
 "state": -1,
@@ -492,7 +492,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 3.04
+"ma20": 3.0097
 },
 "combo": "日线不明",
 "conflict": false,
@@ -504,8 +504,8 @@
 }
 },
 "GCT": {
-"as_of": "2026-12-24",
-"price": 65.32,
+"as_of": "2026-12-28",
+"price": 63.19,
 "n_weeks": 228,
 "week_end": "2026-12-25",
 "state": 1,
@@ -522,7 +522,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 68.7908
+"ma20": 68.6358
 },
 "combo": "日线回调",
 "conflict": true,
@@ -772,9 +772,9 @@
 }
 },
 "VIPS": {
-"as_of": "2026-12-24",
-"price": 11.8,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 11.65,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 7,
@@ -790,7 +790,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 12.156
+"ma20": 12.0795
 },
 "combo": "日线同向",
 "conflict": false,
@@ -806,9 +806,9 @@
 }
 },
 "TAL": {
-"as_of": "2026-12-24",
-"price": 9.94,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 9.79,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 8,
@@ -824,7 +824,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 9.7925
+"ma20": 9.7755
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -834,9 +834,9 @@
 "last": "2024-11-15"
 },
 "resist": {
-"p": 10.19,
+"p": 9.9433,
 "n": 3,
-"last": "2026-03-06"
+"last": "2025-10-10"
 }
 },
 "9901.HK": {
@@ -972,9 +972,9 @@
 }
 },
 "DOYU": {
-"as_of": "2026-12-24",
-"price": 3.0,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 2.93,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 14,
@@ -990,7 +990,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 3.098
+"ma20": 3.0785
 },
 "combo": "日线不明",
 "conflict": false,
@@ -1002,9 +1002,9 @@
 }
 },
 "MOMO": {
-"as_of": "2026-12-24",
-"price": 4.17,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 4.05,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 51,
@@ -1020,7 +1020,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 4.0295
+"ma20": 4.016
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -1032,9 +1032,9 @@
 }
 },
 "IQ": {
-"as_of": "2026-12-24",
-"price": 0.464,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 0.4377,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 19,
@@ -1050,7 +1050,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 0.4803
+"ma20": 0.4773
 },
 "combo": "日线不明",
 "conflict": false,
@@ -1062,9 +1062,9 @@
 }
 },
 "HUYA": {
-"as_of": "2026-12-24",
-"price": 2.0,
-"n_weeks": 366,
+"as_of": "2026-12-28",
+"price": 1.95,
+"n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
 "weeks": 38,
@@ -1077,22 +1077,22 @@
 "macd_pos": false,
 "vol_x": 0.4609,
 "daily": {
-"k": 1,
-"above20": true,
+"k": 0,
+"above20": false,
 "macd_up": true,
-"ma20": 1.998
+"ma20": 1.996
 },
-"combo": "日线反弹",
-"conflict": true,
+"combo": "日线不明",
+"conflict": false,
 "support": {
 "p": 1.82,
 "n": 1,
 "last": "2026-11-27"
 },
 "resist": {
-"p": 2.18,
-"n": 2,
-"last": "2026-06-26"
+"p": 2.02,
+"n": 1,
+"last": "2026-09-11"
 }
 },
 "2518.HK": {
