@@ -1,9 +1,9 @@
 {
-"generated_at": "2026-12-31 18:31",
+"generated_at": "2027-01-01 08:26",
 "stocks": {
 "0700.HK": {
 "as_of": "2026-12-31",
-"price": 350.6,
+"price": 349.0,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -20,7 +20,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 347.39
+"ma20": 347.31
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -37,7 +37,7 @@
 },
 "9988.HK": {
 "as_of": "2026-12-31",
-"price": 81.4,
+"price": 81.05,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -54,7 +54,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 83.4425
+"ma20": 83.425
 },
 "combo": "日线不明",
 "conflict": false,
@@ -71,7 +71,7 @@
 },
 "9999.HK": {
 "as_of": "2026-12-31",
-"price": 173.9,
+"price": 173.3,
 "n_weeks": 342,
 "week_end": "2026-12-25",
 "state": -1,
@@ -88,7 +88,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 169.62
+"ma20": 169.59
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -105,7 +105,7 @@
 },
 "9618.HK": {
 "as_of": "2026-12-31",
-"price": 105.2,
+"price": 104.6,
 "n_weeks": 341,
 "week_end": "2026-12-25",
 "state": -1,
@@ -122,7 +122,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 104.5825
+"ma20": 104.5525
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -139,7 +139,7 @@
 },
 "3690.HK": {
 "as_of": "2026-12-31",
-"price": 70.05,
+"price": 69.9,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -156,7 +156,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 68.7225
+"ma20": 68.715
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -172,8 +172,8 @@
 }
 },
 "PDD": {
-"as_of": "2026-12-30",
-"price": 86.02,
+"as_of": "2026-12-31",
+"price": 86.48,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": 0,
@@ -190,7 +190,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 87.7265
+"ma20": 87.7065
 },
 "combo": "日线偏弱",
 "conflict": false,
@@ -207,7 +207,7 @@
 },
 "9888.HK": {
 "as_of": "2026-12-31",
-"price": 56.8,
+"price": 56.6,
 "n_weeks": 301,
 "week_end": "2026-12-25",
 "state": -1,
@@ -224,7 +224,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 61.4625
+"ma20": 61.4525
 },
 "combo": "日线同向",
 "conflict": false,
@@ -237,7 +237,7 @@
 },
 "1024.HK": {
 "as_of": "2026-12-31",
-"price": 22.18,
+"price": 22.12,
 "n_weeks": 308,
 "week_end": "2026-12-25",
 "state": -1,
@@ -254,7 +254,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 21.715
+"ma20": 21.712
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -271,7 +271,7 @@
 },
 "9961.HK": {
 "as_of": "2026-12-31",
-"price": 329.0,
+"price": 327.0,
 "n_weeks": 297,
 "week_end": "2026-12-25",
 "state": 0,
@@ -288,7 +288,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 332.94
+"ma20": 332.84
 },
 "combo": "日线偏弱",
 "conflict": false,
@@ -305,7 +305,7 @@
 },
 "0780.HK": {
 "as_of": "2026-12-31",
-"price": 8.22,
+"price": 8.16,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -322,7 +322,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 8.4118
+"ma20": 8.4088
 },
 "combo": "日线不明",
 "conflict": false,
@@ -339,7 +339,7 @@
 },
 "1698.HK": {
 "as_of": "2026-12-31",
-"price": 41.28,
+"price": 40.76,
 "n_weeks": 223,
 "week_end": "2026-12-25",
 "state": 1,
@@ -353,17 +353,17 @@
 "macd_pos": true,
 "vol_x": 0.538,
 "daily": {
-"k": 0,
-"above20": true,
+"k": -1,
+"above20": false,
 "macd_up": false,
-"ma20": 40.99
+"ma20": 40.964
 },
-"combo": "日线不明",
-"conflict": false,
+"combo": "日线回调",
+"conflict": true,
 "support": {
-"p": 40.435,
-"n": 4,
-"last": "2026-08-14"
+"p": 38.12,
+"n": 1,
+"last": "2026-06-05"
 },
 "resist": {
 "p": 46.225,
@@ -373,7 +373,7 @@
 },
 "9626.HK": {
 "as_of": "2026-12-31",
-"price": 98.05,
+"price": 97.6,
 "n_weeks": 300,
 "week_end": "2026-12-25",
 "state": -1,
@@ -387,12 +387,12 @@
 "macd_pos": false,
 "vol_x": 0.5155,
 "daily": {
-"k": 0,
-"above20": true,
+"k": -1,
+"above20": false,
 "macd_up": false,
-"ma20": 97.9825
+"ma20": 97.96
 },
-"combo": "日线不明",
+"combo": "日线同向",
 "conflict": false,
 "support": {
 "p": 81.6,
@@ -400,14 +400,14 @@
 "last": "2026-11-27"
 },
 "resist": {
-"p": 104.6,
+"p": 98.9,
 "n": 1,
-"last": "2024-03-15"
+"last": "2024-08-23"
 }
 },
 "2076.HK": {
 "as_of": "2026-12-31",
-"price": 57.3,
+"price": 57.2,
 "n_weeks": 210,
 "week_end": "2026-12-25",
 "state": 1,
@@ -424,7 +424,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 57.975
+"ma20": 57.97
 },
 "combo": "日线不明",
 "conflict": false,
@@ -440,8 +440,8 @@
 }
 },
 "YMM": {
-"as_of": "2026-12-30",
-"price": 8.62,
+"as_of": "2026-12-31",
+"price": 8.65,
 "n_weeks": 288,
 "week_end": "2026-12-25",
 "state": 1,
@@ -458,7 +458,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 9.1885
+"ma20": 9.1435
 },
 "combo": "日线回调",
 "conflict": true,
@@ -474,8 +474,8 @@
 }
 },
 "PONY": {
-"as_of": "2026-12-30",
-"price": 2.68,
+"as_of": "2026-12-31",
+"price": 2.84,
 "n_weeks": 109,
 "week_end": "2026-12-25",
 "state": -1,
@@ -492,7 +492,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 2.9467
+"ma20": 2.9277
 },
 "combo": "日线不明",
 "conflict": false,
@@ -504,8 +504,8 @@
 }
 },
 "GCT": {
-"as_of": "2026-12-30",
-"price": 61.81,
+"as_of": "2026-12-31",
+"price": 64.68,
 "n_weeks": 228,
 "week_end": "2026-12-25",
 "state": 1,
@@ -522,7 +522,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 68.0963
+"ma20": 67.8463
 },
 "combo": "日线回调",
 "conflict": true,
@@ -535,7 +535,7 @@
 },
 "9899.HK": {
 "as_of": "2026-12-31",
-"price": 96.65,
+"price": 96.3,
 "n_weeks": 265,
 "week_end": "2026-12-25",
 "state": -1,
@@ -552,7 +552,7 @@
 "k": 0,
 "above20": true,
 "macd_up": false,
-"ma20": 94.06
+"ma20": 94.0425
 },
 "combo": "日线不明",
 "conflict": false,
@@ -569,7 +569,7 @@
 },
 "9911.HK": {
 "as_of": "2026-12-31",
-"price": 7.485,
+"price": 7.45,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -586,7 +586,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 8.0095
+"ma20": 8.0078
 },
 "combo": "日线同向",
 "conflict": false,
@@ -603,7 +603,7 @@
 },
 "6618.HK": {
 "as_of": "2026-12-31",
-"price": 37.2,
+"price": 37.1,
 "n_weeks": 316,
 "week_end": "2026-12-25",
 "state": 0,
@@ -620,7 +620,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 36.052
+"ma20": 36.047
 },
 "combo": "日线偏强",
 "conflict": false,
@@ -637,7 +637,7 @@
 },
 "0241.HK": {
 "as_of": "2026-12-31",
-"price": 2.7,
+"price": 2.695,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -654,7 +654,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 2.7193
+"ma20": 2.719
 },
 "combo": "日线不明",
 "conflict": false,
@@ -671,7 +671,7 @@
 },
 "1797.HK": {
 "as_of": "2026-12-31",
-"price": 27.2,
+"price": 27.12,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": 1,
@@ -688,7 +688,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 27.002
+"ma20": 26.998
 },
 "combo": "日线同向",
 "conflict": false,
@@ -705,7 +705,7 @@
 },
 "2618.HK": {
 "as_of": "2026-12-31",
-"price": 9.595,
+"price": 9.575,
 "n_weeks": 292,
 "week_end": "2026-12-25",
 "state": -1,
@@ -722,7 +722,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 9.2052
+"ma20": 9.2042
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -739,7 +739,7 @@
 },
 "2400.HK": {
 "as_of": "2026-12-31",
-"price": 44.96,
+"price": 44.92,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": 0,
@@ -756,7 +756,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 41.711
+"ma20": 41.709
 },
 "combo": "日线偏强",
 "conflict": false,
@@ -772,8 +772,8 @@
 }
 },
 "VIPS": {
-"as_of": "2026-12-30",
-"price": 11.6,
+"as_of": "2026-12-31",
+"price": 11.62,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -787,14 +787,18 @@
 "macd_pos": false,
 "vol_x": 0.5791,
 "daily": {
-"k": -1,
+"k": 0,
 "above20": false,
-"macd_up": false,
-"ma20": 11.9735
+"macd_up": true,
+"ma20": 11.9205
 },
-"combo": "日线同向",
+"combo": "日线不明",
 "conflict": false,
-"support": null,
+"support": {
+"p": 11.5,
+"n": 1,
+"last": "2024-08-23"
+},
 "resist": {
 "p": 12.08,
 "n": 2,
@@ -802,8 +806,8 @@
 }
 },
 "TAL": {
-"as_of": "2026-12-30",
-"price": 9.75,
+"as_of": "2026-12-31",
+"price": 9.76,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -817,13 +821,13 @@
 "macd_pos": false,
 "vol_x": 0.341,
 "daily": {
-"k": 0,
-"above20": false,
+"k": 1,
+"above20": true,
 "macd_up": true,
-"ma20": 9.757
+"ma20": 9.7525
 },
-"combo": "日线不明",
-"conflict": false,
+"combo": "日线反弹",
+"conflict": true,
 "support": {
 "p": 9.26,
 "n": 1,
@@ -837,7 +841,7 @@
 },
 "9901.HK": {
 "as_of": "2026-12-31",
-"price": 35.46,
+"price": 35.38,
 "n_weeks": 320,
 "week_end": "2026-12-25",
 "state": -1,
@@ -854,7 +858,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 36.208
+"ma20": 36.204
 },
 "combo": "日线不明",
 "conflict": false,
@@ -905,7 +909,7 @@
 },
 "9898.HK": {
 "as_of": "2026-12-31",
-"price": 39.1,
+"price": 38.84,
 "n_weeks": 264,
 "week_end": "2026-12-25",
 "state": -1,
@@ -922,7 +926,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 39.472
+"ma20": 39.459
 },
 "combo": "日线不明",
 "conflict": false,
@@ -968,8 +972,8 @@
 }
 },
 "DOYU": {
-"as_of": "2026-12-30",
-"price": 2.845,
+"as_of": "2026-12-31",
+"price": 2.94,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -986,7 +990,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 3.0423
+"ma20": 3.0318
 },
 "combo": "日线不明",
 "conflict": false,
@@ -998,8 +1002,8 @@
 }
 },
 "MOMO": {
-"as_of": "2026-12-30",
-"price": 3.99,
+"as_of": "2026-12-31",
+"price": 4.02,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1016,7 +1020,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 3.9865
+"ma20": 3.9835
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -1028,8 +1032,8 @@
 }
 },
 "IQ": {
-"as_of": "2026-12-30",
-"price": 0.43,
+"as_of": "2026-12-31",
+"price": 0.427,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1046,7 +1050,7 @@
 "k": 0,
 "above20": false,
 "macd_up": true,
-"ma20": 0.4726
+"ma20": 0.4698
 },
 "combo": "日线不明",
 "conflict": false,
@@ -1058,8 +1062,8 @@
 }
 },
 "HUYA": {
-"as_of": "2026-12-30",
-"price": 1.85,
+"as_of": "2026-12-31",
+"price": 1.87,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1076,7 +1080,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 1.986
+"ma20": 1.979
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1093,7 +1097,7 @@
 },
 "2518.HK": {
 "as_of": "2026-12-31",
-"price": 45.5,
+"price": 45.48,
 "n_weeks": 302,
 "week_end": "2026-12-25",
 "state": 1,
@@ -1110,7 +1114,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 44.074
+"ma20": 44.073
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1161,7 +1165,7 @@
 },
 "0772.HK": {
 "as_of": "2026-12-31",
-"price": 20.8,
+"price": 20.76,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": 0,
@@ -1178,7 +1182,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 20.419
+"ma20": 20.417
 },
 "combo": "日线偏强",
 "conflict": false,
@@ -1195,7 +1199,7 @@
 },
 "0777.HK": {
 "as_of": "2026-12-31",
-"price": 7.105,
+"price": 7.085,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1212,7 +1216,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 7.0463
+"ma20": 7.0453
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -1222,14 +1226,14 @@
 "last": "2026-06-26"
 },
 "resist": {
-"p": 7.425,
+"p": 7.165,
 "n": 1,
-"last": "2026-10-23"
+"last": "2026-09-11"
 }
 },
 "1896.HK": {
 "as_of": "2026-12-31",
-"price": 2.78,
+"price": 2.8,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1246,7 +1250,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 3.0105
+"ma20": 3.0115
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1293,7 +1297,7 @@
 },
 "0941.HK": {
 "as_of": "2026-12-31",
-"price": 80.3,
+"price": 80.25,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1310,7 +1314,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 78.2225
+"ma20": 78.22
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -1327,7 +1331,7 @@
 },
 "0728.HK": {
 "as_of": "2026-12-31",
-"price": 4.725,
+"price": 4.715,
 "n_weeks": 365,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1344,7 +1348,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 4.4295
+"ma20": 4.429
 },
 "combo": "日线反弹",
 "conflict": true,
@@ -1361,7 +1365,7 @@
 },
 "2513.HK": {
 "as_of": "2026-12-31",
-"price": 341.0,
+"price": 340.4,
 "n_weeks": 51,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1378,7 +1382,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 419.68
+"ma20": 419.65
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1395,7 +1399,7 @@
 },
 "0100.HK": {
 "as_of": "2026-12-31",
-"price": 184.0,
+"price": 183.7,
 "n_weeks": 51,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1412,7 +1416,7 @@
 "k": -1,
 "above20": false,
 "macd_up": false,
-"ma20": 203.98
+"ma20": 203.965
 },
 "combo": "日线同向",
 "conflict": false,
@@ -1463,7 +1467,7 @@
 },
 "9698.HK": {
 "as_of": "2026-12-31",
-"price": 13.11,
+"price": 13.05,
 "n_weeks": 321,
 "week_end": "2026-12-25",
 "state": -1,
@@ -1480,7 +1484,7 @@
 "k": 1,
 "above20": true,
 "macd_up": true,
-"ma20": 12.8925
+"ma20": 12.8895
 },
 "combo": "日线反弹",
 "conflict": true,
